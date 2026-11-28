@@ -1,11 +1,16 @@
 import json
 import math
+import os
 from pathlib import Path
 import statistics
+import subprocess
 from tempfile import TemporaryDirectory
 import unittest
+from unittest import mock
 
-from pair_analysis import counter_tables, read_runs, summarize_run, verdicts
+import pair_analysis
+from pair_analysis import (PLAN_PATH, arm_cells, by_bins, comparison_table, counter_tables, read_runs,
+                           registration_commit, summarize_run, verdicts, views)
 from pair_measures import ANALYSIS, DECISIONS, combine, distance_bin, distance_sums, judge, measures, paired, pooled
 from pair_register import COUNTERS, predictions
 from pair_sources import ARMS, E1, S1, TU_ARMS, pair_universe
@@ -70,6 +75,18 @@ class DecisionDefinitions(unittest.TestCase):
         self.assertAlmostEqual(result['absolute_value_error'], statistics.mean(map(abs, errors)), places=9)
         self.assertNotEqual(result['absolute_value_error'], abs(result['value_error']))
         self.assertEqual(result['success'], 0.4)
+
+    def test_overestimation_compares_with_the_best_action_value(self):
+        between = record((1, 1), (1, 3), 2, 0, 930.0)
+        above = record((1, 1), (1, 3), 2, 4, 960.0)
+        attached = ANALYSIS.attach([between, above], model())
+        self.assertLess(attached[0]['q_star'], 930.0)
+        self.assertLess(930.0, attached[0]['v_star'])
+        self.assertLess(attached[1]['v_star'], 960.0)
+        result = measures(combine(distance_sums(attached).values()))
+        self.assertEqual(result['overestimation'], 0.5)
+        weighted = [dict(item, weight=0.5) for item in attached]
+        self.assertEqual(result['overestimation'], DECISIONS.decision_metrics(weighted)['estimate_above_v'])
 
     def test_fallback_counts_neither_as_optimal_nor_as_non_optimal(self):
         only_fallback = ANALYSIS.attach([cases()[2]], model())
@@ -165,6 +182,111 @@ class Verdicts(unittest.TestCase):
         cells, summary = verdicts(plan, [row, other])
         self.assertEqual(cells[0]['verdict'], 'supported')
         self.assertEqual(summary['P3'], dict(cells=1, supported=1, contradicted=0, inconclusive=0))
+
+
+TOY_PAIRS = {'open': {1: 2, 2: 2, 6: 1}, 'aliased': {2: 3, 5: 1}}
+TOY_CONFIGS = {'open': dict(group='no_aliasing', targets=[1000, 3000]), 'aliased': dict(group='aliasing', targets=[1000])}
+TOY_OPTIMAL = {
+    ('open', S1, 1000): {1: [2, 1, 2, 2, 1], 2: [2, 2, 1, 2, 0]},
+    ('open', E1, 1000): {1: [0, 1, 1, 0, 0], 2: [1, 0, 0, 1, 0]},
+    ('aliased', S1, 1000): {2: [0, 1, 0, 1, 0]},
+    ('aliased', E1, 1000): {2: [3, 3, 2, 3, 3]},
+}
+
+
+def toy_optimal(task, arm, seed, point, distance):
+    listed = TOY_OPTIMAL.get((task, arm, point), {}).get(distance)
+    if listed is not None:
+        return listed[seed - 42]
+    return (seed + distance + ARMS.index(arm) + point // 1000) % (TOY_PAIRS[task][distance] + 1)
+
+
+def toy_pairs():
+    return {(task, arm, seed): {point: {d: sums(n, toy_optimal(task, arm, seed, point, d)) for d, n in TOY_PAIRS[task].items()}
+                                for point in TOY_CONFIGS[task]['targets']}
+            for task in TOY_CONFIGS for arm in ARMS for seed in range(42, 47)}
+
+
+def toy_differences(differences):
+    mean = statistics.mean(differences)
+    half = T4 * statistics.stdev(differences) / math.sqrt(len(differences))
+    return mean, mean - half, mean + half
+
+
+class EndToEnd(unittest.TestCase):
+    def setUp(self):
+        self.comparisons = comparison_table(arm_cells(toy_pairs(), TOY_CONFIGS, by_bins), 'bin')
+        self.index = {(item['contrast'], item['group'], item['bin'], item['checkpoint'], item['measure']): item
+                      for item in self.comparisons}
+
+    def test_views_keep_groups_apart(self):
+        self.assertEqual(list(views(TOY_CONFIGS)), [('no_aliasing', 1000, ['open']), ('no_aliasing', 3000, ['open']),
+                                                   ('aliasing', 1000, ['aliased'])])
+        cells = {(item['group'], item['checkpoint']) for item in self.comparisons}
+        self.assertEqual(cells, {('no_aliasing', 1000), ('no_aliasing', 3000), ('aliasing', 1000)})
+
+    def test_her_copies_take_left_minus_right_per_seed(self):
+        near = self.index['S+1 - E+1', 'no_aliasing', '1-2', 1000, 'F']
+        self.assertEqual((near['family'], near['left'], near['right']), ('her_copies', S1, E1))
+        self.assertEqual((near['mazes'], near['pairs'], near['n']), (1, 4, 5))
+        expected = [0.75, 0.5, 0.5, 0.75, 0.25]
+        for got, want in zip(near['seed_differences'], expected):
+            self.assertAlmostEqual(got, want, places=12)
+        mean, low, high = toy_differences(expected)
+        self.assertAlmostEqual(near['mean'], mean, places=12)
+        self.assertAlmostEqual(near['ci_low'], low, places=12)
+        self.assertAlmostEqual(near['ci_high'], high, places=12)
+        self.assertGreater(low, 0)
+        aliased = self.index['S+1 - E+1', 'aliasing', '1-2', 1000, 'F']
+        expected = [-1.0, -2 / 3, -2 / 3, -2 / 3, -1.0]
+        for got, want in zip(aliased['seed_differences'], expected):
+            self.assertAlmostEqual(got, want, places=12)
+        self.assertEqual((aliased['mazes'], aliased['pairs']), (1, 3))
+        self.assertLess(aliased['ci_high'], 0)
+
+    def test_verdicts_read_the_registered_cells(self):
+        cell = dict(contrast='S+1 - E+1', measure='F', predicted_sign=1, bin='1-2', checkpoint=1000)
+        plan = dict(predictions=[dict(id='toy', cells=[dict(cell, group='no_aliasing'), dict(cell, group='aliasing')])])
+        cells, summary = verdicts(plan, self.comparisons)
+        self.assertEqual([item['verdict'] for item in cells], ['supported', 'contradicted'])
+        self.assertEqual(summary['toy'], dict(cells=2, supported=1, contradicted=1, inconclusive=0))
+
+
+class Registration(unittest.TestCase):
+    def git(self, folder, *args):
+        environment = dict(os.environ, GIT_AUTHOR_NAME='toy', GIT_AUTHOR_EMAIL='toy@example.invalid',
+                           GIT_COMMITTER_NAME='toy', GIT_COMMITTER_EMAIL='toy@example.invalid')
+        return subprocess.run(['/usr/bin/git', '-C', str(folder), *args], check=True, capture_output=True, text=True,
+                              env=environment).stdout.strip()
+
+    def repository(self, folder):
+        self.git(folder, 'init', '-q')
+        plan = Path(folder) / PLAN_PATH
+        plan.parent.mkdir(parents=True)
+        plan.write_text('{"version": 1}\n')
+        self.git(folder, 'add', PLAN_PATH)
+        self.git(folder, 'commit', '-q', '-m', 'Register')
+        return plan
+
+    def test_single_clean_commit_is_the_registration(self):
+        with TemporaryDirectory() as folder, mock.patch.object(pair_analysis, 'REPO', Path(folder)):
+            self.repository(folder)
+            self.assertEqual(registration_commit(), self.git(folder, 'rev-parse', 'HEAD'))
+
+    def test_plan_committed_twice_is_refused(self):
+        with TemporaryDirectory() as folder, mock.patch.object(pair_analysis, 'REPO', Path(folder)):
+            plan = self.repository(folder)
+            plan.write_text('{"version": 2}\n')
+            self.git(folder, 'commit', '-q', '-am', 'Change')
+            with self.assertRaisesRegex(ValueError, 'committed once'):
+                registration_commit()
+
+    def test_plan_with_local_changes_is_refused(self):
+        with TemporaryDirectory() as folder, mock.patch.object(pair_analysis, 'REPO', Path(folder)):
+            plan = self.repository(folder)
+            plan.write_text('{"version": 2}\n')
+            with self.assertRaisesRegex(ValueError, 'unchanged'):
+                registration_commit()
 
 
 def row(step, starts, test_pairs=3):

@@ -6095,8 +6095,8 @@ is an estimate above V* over non-fallback decisions. Pairs are grouped by
 shortest distance: 1–2, 3–4, 5–6 and 7 or more. Pooled views give each pair
 weight 1 across the mazes of an aliasing group; the 4M point is Woods14 alone.
 Comparisons are per-seed differences of pooled measures, with t(4) intervals.
-No registered test pair lies beyond L, and fallback shares stay at or below
-0.026.
+No registered test pair lies beyond L. The seed mean of the fallback share stays at
+or below 0.026 in every pooled cell; single seeds reach 0.064.
 
 A prediction cell is supported when its interval lies on the predicted side of
 zero, contradicted when it lies on the other side, and inconclusive otherwise.
