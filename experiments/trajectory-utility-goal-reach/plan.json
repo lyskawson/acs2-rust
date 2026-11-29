@@ -1,0 +1,600 @@
+{
+  "study": "trajectory-utility-goal-reach",
+  "stage": "draft_before_cost_pilot",
+  "sources_sha256": {
+    "trajectory-utility-pair-decisions/plan.json": "0284fef61fae016c74866e227a7be146cb8af366380298ec59132b6457b63de4",
+    "trajectory-utility-proportions/plan.json": "fd2e1be123e78ba97400b76d028e0b361346eb7bfb5928d0aa14c97d853d2248",
+    "trajectory-utility-proportions/final-plan.json": "db5c71750b28996460996d832c98cb2b8c26ff9ac6b9ca36862c2a44a3a1bdcc",
+    "per-goal-reward-ablation/plan.json": "7d9606634a9b114922c84c77d9acea358964ebe5e0e3ff27b590b3713684ac66"
+  },
+  "base": {
+    "agent": "acs2tuher_random_goal",
+    "tu_share": "3/4",
+    "routes": {
+      "original": "1/3",
+      "hindsight": "1/6",
+      "trajectory_utility": "1/2"
+    },
+    "candidates": 8,
+    "refresh_steps": 2000,
+    "update": "S+1",
+    "fallback": "Original goal when an assigned TU goal is missing or inadmissible."
+  },
+  "reach_filter": {
+    "source": "Same candidate source and sampling without replacement as the unrestricted baseline; existing exclusion of the original desired goal and goals reached at the start applies. Classify by equality with the achieved goals in stored states 1 through episode length. No evaluation pairs enter the filter.",
+    "none": "Unrestricted baseline.",
+    "unreached": "Only goals never reached after the stored start.",
+    "reached": "Only goals reached after the stored start. The existing prefix admissibility rule still applies to each sampled transition.",
+    "empty": "No assignment. Every TU request for it falls back to the original goal and increments TU fallbacks."
+  },
+  "arms": [
+    {
+      "label": "acs2tuher_random_goal_unreached_p3of4",
+      "agent": "acs2tuher_random_goal_unreached",
+      "reach_filter": "unreached",
+      "tu_share": "3/4",
+      "archive_identity": null,
+      "counters": true
+    },
+    {
+      "label": "acs2tuher_random_goal_reached_p3of4",
+      "agent": "acs2tuher_random_goal_reached",
+      "reach_filter": "reached",
+      "tu_share": "3/4",
+      "archive_identity": null,
+      "counters": true
+    },
+    {
+      "label": "acs2tuher_random_goal_p3of4",
+      "agent": "acs2tuher_random_goal",
+      "reach_filter": "none",
+      "tu_share": "3/4",
+      "archive_identity": "acs2tuher_random_goal_p3of4",
+      "counters": true
+    },
+    {
+      "label": "acs2tuher_random_goal_p0of1",
+      "agent": "acs2tuher_random_goal",
+      "reach_filter": "none",
+      "tu_share": "0",
+      "archive_identity": "acs2her_shortened_per_goal_reward",
+      "counters": true
+    }
+  ],
+  "seeds": [
+    42,
+    43,
+    44,
+    45,
+    46,
+    47,
+    48,
+    49,
+    50,
+    51,
+    52,
+    53,
+    54,
+    55,
+    56,
+    57,
+    58,
+    59,
+    60,
+    61
+  ],
+  "per_pair_test_seeds": [
+    42,
+    43,
+    44,
+    45,
+    46,
+    47,
+    48,
+    49,
+    50,
+    51,
+    52,
+    53,
+    54,
+    55,
+    56,
+    57,
+    58,
+    59,
+    60,
+    61
+  ],
+  "mazes": {
+    "maze4": {
+      "group": "no_aliasing",
+      "cap": 5,
+      "checkpoints": [
+        1000,
+        3000,
+        10000,
+        30000,
+        100000,
+        300000,
+        1000000,
+        2000000
+      ],
+      "test_pairs": 162
+    },
+    "maze5": {
+      "group": "no_aliasing",
+      "cap": 8,
+      "checkpoints": [
+        1000,
+        3000,
+        10000,
+        30000,
+        100000,
+        300000,
+        1000000,
+        2000000
+      ],
+      "test_pairs": 222
+    },
+    "maze6": {
+      "group": "no_aliasing",
+      "cap": 10,
+      "checkpoints": [
+        1000,
+        3000,
+        10000,
+        30000,
+        100000,
+        300000,
+        1000000,
+        2000000
+      ],
+      "test_pairs": 222
+    },
+    "maze7": {
+      "group": "no_aliasing",
+      "cap": 10,
+      "checkpoints": [
+        1000,
+        3000,
+        10000,
+        30000,
+        100000,
+        300000,
+        1000000,
+        2000000
+      ],
+      "test_pairs": 216
+    },
+    "woods14": {
+      "group": "no_aliasing",
+      "cap": 18,
+      "checkpoints": [
+        1000,
+        3000,
+        10000,
+        30000,
+        100000,
+        300000,
+        1000000,
+        2000000,
+        4000000
+      ],
+      "test_pairs": 57
+    },
+    "mazema": {
+      "group": "no_aliasing",
+      "cap": 9,
+      "checkpoints": [
+        1000,
+        3000,
+        10000,
+        30000,
+        100000,
+        300000,
+        1000000,
+        2000000
+      ],
+      "test_pairs": 45
+    },
+    "mazea_alcs": {
+      "group": "no_aliasing",
+      "cap": 6,
+      "checkpoints": [
+        1000,
+        3000,
+        10000,
+        30000,
+        100000,
+        300000,
+        1000000,
+        2000000
+      ],
+      "test_pairs": 92
+    },
+    "mazef1_alcs": {
+      "group": "no_aliasing",
+      "cap": 3,
+      "checkpoints": [
+        1000,
+        3000,
+        10000,
+        30000,
+        100000,
+        300000,
+        1000000,
+        2000000
+      ],
+      "test_pairs": 6
+    },
+    "mazef2_alcs": {
+      "group": "no_aliasing",
+      "cap": 4,
+      "checkpoints": [
+        1000,
+        3000,
+        10000,
+        30000,
+        100000,
+        300000,
+        1000000,
+        2000000
+      ],
+      "test_pairs": 7
+    }
+  },
+  "protocol": "Inherit the four-block roles, caps, budgets, checkpoints, knowledge, read-only evaluation and thesis names from fixed-share 6b and its original ablation registration. Evaluate the test at both the registered cap and 100 steps, using the registered pairing. Record every test pair for every seed.",
+  "runs": 720,
+  "archive_identity_seed42": [
+    {
+      "task": "maze4",
+      "arm": "acs2her_shortened_per_goal_reward",
+      "seed": 42,
+      "archive": "per-goal-reward",
+      "path": "study/pilot/attempts/maze4_c5_pairs_acs2her_shortened_per_goal_reward_s42_a01/measurement/maze4_c5_pairs_acs2her_shortened_per_goal_reward_s42/rows.jsonl",
+      "sha256": "952a51ce0ed43dbfdeacb796da3d8ebb695b697f69e2f270a589275835a6aacc",
+      "kind": "index:per-goal-reward-ablation"
+    },
+    {
+      "task": "maze4",
+      "arm": "acs2tuher_random_goal_p3of4",
+      "seed": 42,
+      "archive": "trajectory-utility-proportions",
+      "path": "pilot/wave-00/attempts/maze4_c5_pairs_acs2tuher_random_goal_tu75_s42_a01/measurement/maze4_c5_pairs_acs2tuher_random_goal_s42/rows.jsonl",
+      "sha256": "4a52f92818917b9efef0b2ffc42f30fd8b0d57c5a2c15ebbbbe3586949c3e170",
+      "kind": "fixed-share:pilot"
+    },
+    {
+      "task": "maze5",
+      "arm": "acs2her_shortened_per_goal_reward",
+      "seed": 42,
+      "archive": "per-goal-reward",
+      "path": "study/pilot/attempts/maze5_c8_pairs_acs2her_shortened_per_goal_reward_s42_a01/measurement/maze5_c8_pairs_acs2her_shortened_per_goal_reward_s42/rows.jsonl",
+      "sha256": "110234ce413622074405f3be27ef47d7493b66774cda267d1e7a0257f940fbac",
+      "kind": "index:per-goal-reward-ablation"
+    },
+    {
+      "task": "maze5",
+      "arm": "acs2tuher_random_goal_p3of4",
+      "seed": 42,
+      "archive": "trajectory-utility-proportions",
+      "path": "pilot/wave-00/attempts/maze5_c8_pairs_acs2tuher_random_goal_tu75_s42_a01/measurement/maze5_c8_pairs_acs2tuher_random_goal_s42/rows.jsonl",
+      "sha256": "771cb30447c09f4420f9fac27ba36bfd1f9672737a54b4823d055cf02879e132",
+      "kind": "fixed-share:pilot"
+    },
+    {
+      "task": "maze6",
+      "arm": "acs2her_shortened_per_goal_reward",
+      "seed": 42,
+      "archive": "per-goal-reward",
+      "path": "study/pilot/attempts/maze6_c10_pairs_acs2her_shortened_per_goal_reward_s42_a01/measurement/maze6_c10_pairs_acs2her_shortened_per_goal_reward_s42/rows.jsonl",
+      "sha256": "5398df814ba085c10cb434685f17a9f0c668257ffa612420ca4bfd5c4e470625",
+      "kind": "index:per-goal-reward-ablation"
+    },
+    {
+      "task": "maze6",
+      "arm": "acs2tuher_random_goal_p3of4",
+      "seed": 42,
+      "archive": "trajectory-utility-proportions",
+      "path": "pilot/wave-00/attempts/maze6_c10_pairs_acs2tuher_random_goal_tu75_s42_a01/measurement/maze6_c10_pairs_acs2tuher_random_goal_s42/rows.jsonl",
+      "sha256": "9e2320a1784c7f6975d92cd3394075b1ec8127dd8844c6eac02cec4a51e4a5ac",
+      "kind": "fixed-share:pilot"
+    },
+    {
+      "task": "maze7",
+      "arm": "acs2her_shortened_per_goal_reward",
+      "seed": 42,
+      "archive": "per-goal-reward",
+      "path": "study/pilot/attempts/maze7_c10_pairs_acs2her_shortened_per_goal_reward_s42_a01/measurement/maze7_c10_pairs_acs2her_shortened_per_goal_reward_s42/rows.jsonl",
+      "sha256": "bd968670c8ed0427a60f3a25b67a6a7578b673551159649836e9a5d9eb4e5f5b",
+      "kind": "index:per-goal-reward-ablation"
+    },
+    {
+      "task": "maze7",
+      "arm": "acs2tuher_random_goal_p3of4",
+      "seed": 42,
+      "archive": "trajectory-utility-proportions",
+      "path": "pilot/wave-00/attempts/maze7_c10_pairs_acs2tuher_random_goal_tu75_s42_a01/measurement/maze7_c10_pairs_acs2tuher_random_goal_s42/rows.jsonl",
+      "sha256": "9bd0c6f608431131495bc5078a890ccd1788fe63485236eaaa49d35ae7ff2874",
+      "kind": "fixed-share:pilot"
+    },
+    {
+      "task": "mazea_alcs",
+      "arm": "acs2her_shortened_per_goal_reward",
+      "seed": 42,
+      "archive": "per-goal-reward-ablation",
+      "path": "grid-complete/attempts/mazea_alcs_c6_pairs_acs2her_shortened_per_goal_reward_s42_a01/measurement/mazea_alcs_c6_pairs_acs2her_shortened_per_goal_reward_s42/rows.jsonl",
+      "sha256": "7efb35e81eb87abe1344b7156b4c30a81ea7a967ca7a12ce670d7be70979e88f",
+      "kind": "index:per-goal-reward-ablation"
+    },
+    {
+      "task": "mazea_alcs",
+      "arm": "acs2tuher_random_goal_p3of4",
+      "seed": 42,
+      "archive": "trajectory-utility-proportions",
+      "path": "pilot/wave-00/attempts/mazea_alcs_c6_pairs_acs2tuher_random_goal_tu75_s42_a01/measurement/mazea_alcs_c6_pairs_acs2tuher_random_goal_s42/rows.jsonl",
+      "sha256": "58cd73946f6e63b583a8e1813fbe4a004bbb605270980e1a85cf792da5cf7472",
+      "kind": "fixed-share:pilot"
+    },
+    {
+      "task": "mazef1_alcs",
+      "arm": "acs2her_shortened_per_goal_reward",
+      "seed": 42,
+      "archive": "per-goal-reward-ablation",
+      "path": "grid-complete/attempts/mazef1_alcs_c3_pairs_acs2her_shortened_per_goal_reward_s42_a01/measurement/mazef1_alcs_c3_pairs_acs2her_shortened_per_goal_reward_s42/rows.jsonl",
+      "sha256": "aacffeb390593ea2e0007ecd3a5655be366e8b280bb3f501a25227b169e116fd",
+      "kind": "index:per-goal-reward-ablation"
+    },
+    {
+      "task": "mazef1_alcs",
+      "arm": "acs2tuher_random_goal_p3of4",
+      "seed": 42,
+      "archive": "trajectory-utility-proportions",
+      "path": "pilot/wave-00/attempts/mazef1_alcs_c3_pairs_acs2tuher_random_goal_tu75_s42_a01/measurement/mazef1_alcs_c3_pairs_acs2tuher_random_goal_s42/rows.jsonl",
+      "sha256": "be3ed0d88c8df3ae19ba7370cfda211d05a3a4fbd9811f75ae68cf9154a330f3",
+      "kind": "fixed-share:pilot"
+    },
+    {
+      "task": "mazef2_alcs",
+      "arm": "acs2her_shortened_per_goal_reward",
+      "seed": 42,
+      "archive": "per-goal-reward-ablation",
+      "path": "grid-complete/attempts/mazef2_alcs_c4_pairs_acs2her_shortened_per_goal_reward_s42_a01/measurement/mazef2_alcs_c4_pairs_acs2her_shortened_per_goal_reward_s42/rows.jsonl",
+      "sha256": "66ab7d33aad852391fa1edca89f2c045174df45cd04fa9eb841b91264e569b03",
+      "kind": "index:per-goal-reward-ablation"
+    },
+    {
+      "task": "mazef2_alcs",
+      "arm": "acs2tuher_random_goal_p3of4",
+      "seed": 42,
+      "archive": "trajectory-utility-proportions",
+      "path": "pilot/wave-00/attempts/mazef2_alcs_c4_pairs_acs2tuher_random_goal_tu75_s42_a01/measurement/mazef2_alcs_c4_pairs_acs2tuher_random_goal_s42/rows.jsonl",
+      "sha256": "e80181c3f1da72d67a2201e2415c67fb1fe8a085f42c2f3f34f875f5fd964fdf",
+      "kind": "fixed-share:pilot"
+    },
+    {
+      "task": "mazema",
+      "arm": "acs2her_shortened_per_goal_reward",
+      "seed": 42,
+      "archive": "per-goal-reward",
+      "path": "study/pilot/attempts/mazema_c9_pairs_acs2her_shortened_per_goal_reward_s42_a01/measurement/mazema_c9_pairs_acs2her_shortened_per_goal_reward_s42/rows.jsonl",
+      "sha256": "37946d973a31342e2310a4ee674fec4c993f4a8c347fbab7aaa52fc4ad0d3365",
+      "kind": "index:per-goal-reward-ablation"
+    },
+    {
+      "task": "mazema",
+      "arm": "acs2tuher_random_goal_p3of4",
+      "seed": 42,
+      "archive": "trajectory-utility-proportions",
+      "path": "pilot/wave-00/attempts/mazema_c9_pairs_acs2tuher_random_goal_tu75_s42_a01/measurement/mazema_c9_pairs_acs2tuher_random_goal_s42/rows.jsonl",
+      "sha256": "a8a6cb1afae608f0f4d780ce0a642dedb0f2e3241dd1645c0a05daa24c7b8c87",
+      "kind": "fixed-share:pilot"
+    },
+    {
+      "task": "woods14",
+      "arm": "acs2her_shortened_per_goal_reward",
+      "seed": 42,
+      "archive": "per-goal-reward",
+      "path": "study/pilot/attempts/woods14_c18_pairs_acs2her_shortened_per_goal_reward_s42_a01/measurement/woods14_c18_pairs_acs2her_shortened_per_goal_reward_s42/rows.jsonl",
+      "sha256": "be9c8c7ee3fa5701f58ee005235b6d1bf01a8091842bb7d881ae9b84819cc30d",
+      "kind": "index:per-goal-reward-ablation"
+    },
+    {
+      "task": "woods14",
+      "arm": "acs2tuher_random_goal_p3of4",
+      "seed": 42,
+      "archive": "trajectory-utility-proportions",
+      "path": "pilot/wave-00/attempts/woods14_c18_pairs_acs2tuher_random_goal_tu75_s42_a01/measurement/woods14_c18_pairs_acs2tuher_random_goal_s42/rows.jsonl",
+      "sha256": "11ad39ad621b6b4eb6b8c41374014b40d31ff6496659e3c8a2dfdbfb55a7a033",
+      "kind": "fixed-share:pilot"
+    }
+  ],
+  "counters": {
+    "checkpoints": "Cumulative at every checkpoint; diagnostics only.",
+    "value_updates_per_goal": "Number of per-classifier goal-value writes, by goal in the full maze goal universe and by realized route.",
+    "reward_updates": "Per-classifier goal-value writes by realized route on a transition entering the update goal.",
+    "copy_first_reach": "By realized copy route, count draws from a transition to the first goal reach at 1, 2, 3\u20134, 5\u20138 and 9+ steps. Count copies that never reach the goal separately. Original draws and fallbacks do not enter the copy histogram."
+  },
+  "pilot": {
+    "seed": 42,
+    "cells": 36,
+    "full_budget": true,
+    "cpu_hour_limit_including_reservations": 10,
+    "max_running_jobs": 40,
+    "seconds_per_cell_by_maze": {
+      "maze4": 360,
+      "maze5": 480,
+      "maze6": 600,
+      "maze7": 720,
+      "woods14": 300,
+      "mazema": 240,
+      "mazea_alcs": 300,
+      "mazef1_alcs": 180,
+      "mazef2_alcs": 240
+    },
+    "reservation_seconds": 13680,
+    "archive_cost_sha256": "234755a53c2435f1231134874b6d716c546eb407682e3843d5debcf315fcada7",
+    "pilot_limits_basis": "Per maze use the larger seed-42 historical allocation CPU of unrestricted Random goal and S+1; multiply by 1.80, add 120 seconds and round up to minutes with a three-minute minimum."
+  },
+  "forecast": {
+    "attempt_spread": 1.8,
+    "method": "Estimate each registered seed cost by scaling its archived process CPU by the full pilot new-arm to seed-42 archived process CPU ratio. For each cell use unrestricted Random goal as the archive for all nonzero arms and S+1 for zero. For time limits take the maximum archived allocation CPU-to-seed-42 process CPU ratio per maze and reference arm (floored at one), scale the larger of actual pilot allocation and predicted costs using that ratio on pilot process CPU, apply 1.80, add 120 seconds and round up to minutes. Reconcile pilot and reservations separately."
+  },
+  "analysis": {
+    "test_cap": "registered",
+    "primary": "Equally weighted mean of every registered checkpoint success within seed.",
+    "final": "Success at the last registered checkpoint.",
+    "contrasts": [
+      [
+        "acs2tuher_random_goal_unreached_p3of4",
+        "acs2tuher_random_goal_reached_p3of4"
+      ],
+      [
+        "acs2tuher_random_goal_unreached_p3of4",
+        "acs2tuher_random_goal_p0of1"
+      ],
+      [
+        "acs2tuher_random_goal_reached_p3of4",
+        "acs2tuher_random_goal_p0of1"
+      ]
+    ],
+    "interval": {
+      "paired_seeds": 20,
+      "confidence": 0.95,
+      "df": 19,
+      "critical_value": 2.093024054408263,
+      "scope": "Marginal and two-sided per maze and outcome."
+    },
+    "labels_and_verdicts": "Use the ablation rules unchanged, as in 6b, including the joint ceiling and ceil(n/2) for direction.",
+    "distance": {
+      "definitions": "Use F, signed value error and success as in trajectory-utility-pair-decisions. Within seed, pool with equal weight per pair in each bin and checkpoint, using the no-aliasing mazes with that checkpoint. Undefined seed cells make the comparison undefined.",
+      "bins": [
+        {
+          "name": "1-2",
+          "low": 1,
+          "high": 2
+        },
+        {
+          "name": "3-4",
+          "low": 3,
+          "high": 4
+        },
+        {
+          "name": "5-6",
+          "low": 5,
+          "high": 6
+        },
+        {
+          "name": "7+",
+          "low": 7,
+          "high": null
+        }
+      ],
+      "contrasts": [
+        [
+          "acs2tuher_random_goal_unreached_p3of4",
+          "acs2tuher_random_goal_reached_p3of4"
+        ],
+        [
+          "acs2tuher_random_goal_unreached_p3of4",
+          "acs2tuher_random_goal_p0of1"
+        ],
+        [
+          "acs2tuher_random_goal_reached_p3of4",
+          "acs2tuher_random_goal_p0of1"
+        ]
+      ],
+      "archived_comparisons": [
+        [
+          "acs2tuher_random_goal_unreached_p3of4",
+          "acs2er_episodic_per_goal_reward"
+        ],
+        [
+          "acs2tuher_random_goal_reached_p3of4",
+          "acs2er_episodic_per_goal_reward"
+        ]
+      ],
+      "archived_interval": {
+        "seeds": [
+          42,
+          43,
+          44,
+          45,
+          46
+        ],
+        "df": 4,
+        "confidence": 0.95,
+        "critical_value": 2.7764451051977987
+      }
+    },
+    "prediction_rule": "As in trajectory-utility-pair-decisions: a cell is supported when the paired interval excludes zero in the predicted direction, contradicted when it excludes zero in the opposite direction, and inconclusive otherwise, including missing cells. Report verdict counts.",
+    "predictions": {
+      "G1": {
+        "contrast": [
+          "acs2tuher_random_goal_unreached_p3of4",
+          "acs2tuher_random_goal_reached_p3of4"
+        ],
+        "measure": "success",
+        "checkpoints": [
+          100000
+        ],
+        "bins": [
+          "5-6",
+          "7+"
+        ],
+        "sign": "positive"
+      },
+      "G2": {
+        "contrast": [
+          "acs2tuher_random_goal_unreached_p3of4",
+          "acs2tuher_random_goal_p0of1"
+        ],
+        "measure": "success",
+        "checkpoints": [
+          100000
+        ],
+        "bins": [
+          "5-6",
+          "7+"
+        ],
+        "sign": "positive"
+      },
+      "G3": {
+        "contrast": [
+          "acs2tuher_random_goal_reached_p3of4",
+          "acs2tuher_random_goal_unreached_p3of4"
+        ],
+        "measure": "F",
+        "checkpoints": [
+          1000,
+          3000,
+          10000
+        ],
+        "bins": [
+          "1-2"
+        ],
+        "sign": "positive"
+      },
+      "G4": {
+        "contrast": [
+          "acs2tuher_random_goal_p0of1",
+          "acs2tuher_random_goal_unreached_p3of4"
+        ],
+        "measure": "Spearman correlation across all free-cell goals of total value writes with mean shortest-path distance to the other free cells, using average ranks for ties. A constant rank variable gives an undefined seed cell.",
+        "checkpoints": [
+          100000
+        ],
+        "sign": "negative",
+        "threshold": "Supported if at least five mazes support the direction, contradicted if at least five contradict it, inconclusive otherwise. Report all nine paired t(19) intervals and verdict counts."
+      }
+    },
+    "descriptive": [
+      "Requested and realized TU share (of all draws), TU fallbacks and the cumulative counters.",
+      "Success at both caps, failure-charged mean steps and mean shortest path of the same pairs, and their ratio.",
+      "First checkpoint mean reaches 0.95 and first checkpoint followed only by means at or above 0.95.",
+      "Total process CPU, TU CPU, 100-step evaluation CPU, allocation CPU and peak RSS."
+    ],
+    "other": "Label every other analysis post hoc."
+  },
+  "authorization": "Register this draft before the pilot. Register the final plan after the pilot. Run seeds beyond the pilot only after explicit approval with a CPU-hour limit."
+}
