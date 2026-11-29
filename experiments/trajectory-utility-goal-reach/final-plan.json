@@ -1,0 +1,338 @@
+{
+  "study": "trajectory-utility-goal-reach",
+  "stage": "grid_pending_approval",
+  "draft_sha256": "a08720843bef971b57e3b0a61565317e76eaa7932b1095017524bd980a855216",
+  "definitions": "The pinned draft fixes the treatments, maze protocol, diagnostics, analysis, contrasts and predictions. The inherited protocol uses the registered training distribution and the three evaluation blocks: training, validation and test.",
+  "measurement": {
+    "commit": "19791d60d9f2317b19141b27612ad7b94b091556",
+    "binary_sha256": "d6885901bad2653d270937b8fd18a8dc9def91efb21e8841c623000445e0ce5a",
+    "target": "x86_64-unknown-linux-musl"
+  },
+  "pilot": {
+    "seed": 42,
+    "full_budget_cells": 36,
+    "checkpoint_rows": 292,
+    "archive_identity_cells": 18,
+    "archive_identity_rows": 146,
+    "archive_identity_differences": 0,
+    "archive_identity_scope": "All deterministic registered fields with pair records. The S+1 archive has the registered cap. The fixed-share Random goal archive also covers the 100-step cap.",
+    "allocation_cpu_seconds_including_both_attempts_and_builds": 4642,
+    "earlier_failed_attempt_cpu_seconds": 182,
+    "successful_attempt_build_cpu_seconds": 173,
+    "successful_attempt_measurement_cpu_seconds": 4287,
+    "peak_pilot_commitment_seconds": 14462,
+    "pilot_limit_cpu_seconds": 36000
+  },
+  "evidence_sha256": {
+    "cluster-sha256.txt": "920a963181b2552bc648c98a218f9351e7e5a7ddb2608a5027e1b4503dfc61a9",
+    "retry/accounting.psv": "a3bf494e5a2dbe99a95af7f6e44c98a41e78313982fbdbd0a4c4bf86d788ec07",
+    "retry/earlier-accounting.psv": "7b1ec501f5cc618384e2dc9e9a1831011333da19e2674e56b2d00be5952f80c3",
+    "costs/forecast.json": "2e26cb8a60e12c5b9191be683b3694c8fb65db88d2e43fce2b67c0ba6b60faaa",
+    "costs/forecast-runs.csv": "1929498e8add816b96fda5a4152ec166aed4636fd3664a74cd78dd8bae2b4ae3",
+    "costs/pilot-costs.csv": "af48229e96e0d3446cddd7b3961097acb7ca85214535f3719c40a8ae4d5b15c7",
+    "costs/time-limits.csv": "71cdada6b03a8d4eac7e0144985e0e62f3150516a36f55e63a32f8c784dec347",
+    "costs/archive-identity.json": "a213a427d40d2a5397ae076742326aae0a37a88c963e7f816bf3da25e430610e"
+  },
+  "forecast": {
+    "runs": 720,
+    "pilot_runs_reused": 36,
+    "seeds_reused": [
+      42
+    ],
+    "remaining_runs": 684,
+    "remaining_seeds": [
+      43,
+      44,
+      45,
+      46,
+      47,
+      48,
+      49,
+      50,
+      51,
+      52,
+      53,
+      54,
+      55,
+      56,
+      57,
+      58,
+      59,
+      60,
+      61
+    ],
+    "attempt_spread": 1.8,
+    "process_forecast_seconds": 84081.05617641447,
+    "allocation_forecast_seconds": 85659.9689489815,
+    "remaining_allocation_forecast_seconds": 81372.9689489815,
+    "limit_model": "For each maze and arm use the larger of pilot allocation CPU and pilot process CPU times the largest archived allocation-to-seed-42-process ratio (floored at 1). Multiply by 1.80, add 120 seconds, then round up to a minute.",
+    "time_limits": [
+      {
+        "task": "maze4",
+        "arm": "acs2tuher_random_goal_unreached_p3of4",
+        "time_limit_seconds": 480,
+        "remaining_runs": 19,
+        "reservation_seconds": 9120
+      },
+      {
+        "task": "maze4",
+        "arm": "acs2tuher_random_goal_reached_p3of4",
+        "time_limit_seconds": 420,
+        "remaining_runs": 19,
+        "reservation_seconds": 7980
+      },
+      {
+        "task": "maze4",
+        "arm": "acs2tuher_random_goal_p3of4",
+        "time_limit_seconds": 480,
+        "remaining_runs": 19,
+        "reservation_seconds": 9120
+      },
+      {
+        "task": "maze4",
+        "arm": "acs2tuher_random_goal_p0of1",
+        "time_limit_seconds": 420,
+        "remaining_runs": 19,
+        "reservation_seconds": 7980
+      },
+      {
+        "task": "maze5",
+        "arm": "acs2tuher_random_goal_unreached_p3of4",
+        "time_limit_seconds": 720,
+        "remaining_runs": 19,
+        "reservation_seconds": 13680
+      },
+      {
+        "task": "maze5",
+        "arm": "acs2tuher_random_goal_reached_p3of4",
+        "time_limit_seconds": 600,
+        "remaining_runs": 19,
+        "reservation_seconds": 11400
+      },
+      {
+        "task": "maze5",
+        "arm": "acs2tuher_random_goal_p3of4",
+        "time_limit_seconds": 660,
+        "remaining_runs": 19,
+        "reservation_seconds": 12540
+      },
+      {
+        "task": "maze5",
+        "arm": "acs2tuher_random_goal_p0of1",
+        "time_limit_seconds": 600,
+        "remaining_runs": 19,
+        "reservation_seconds": 11400
+      },
+      {
+        "task": "maze6",
+        "arm": "acs2tuher_random_goal_unreached_p3of4",
+        "time_limit_seconds": 660,
+        "remaining_runs": 19,
+        "reservation_seconds": 12540
+      },
+      {
+        "task": "maze6",
+        "arm": "acs2tuher_random_goal_reached_p3of4",
+        "time_limit_seconds": 600,
+        "remaining_runs": 19,
+        "reservation_seconds": 11400
+      },
+      {
+        "task": "maze6",
+        "arm": "acs2tuher_random_goal_p3of4",
+        "time_limit_seconds": 660,
+        "remaining_runs": 19,
+        "reservation_seconds": 12540
+      },
+      {
+        "task": "maze6",
+        "arm": "acs2tuher_random_goal_p0of1",
+        "time_limit_seconds": 600,
+        "remaining_runs": 19,
+        "reservation_seconds": 11400
+      },
+      {
+        "task": "maze7",
+        "arm": "acs2tuher_random_goal_unreached_p3of4",
+        "time_limit_seconds": 600,
+        "remaining_runs": 19,
+        "reservation_seconds": 11400
+      },
+      {
+        "task": "maze7",
+        "arm": "acs2tuher_random_goal_reached_p3of4",
+        "time_limit_seconds": 540,
+        "remaining_runs": 19,
+        "reservation_seconds": 10260
+      },
+      {
+        "task": "maze7",
+        "arm": "acs2tuher_random_goal_p3of4",
+        "time_limit_seconds": 660,
+        "remaining_runs": 19,
+        "reservation_seconds": 12540
+      },
+      {
+        "task": "maze7",
+        "arm": "acs2tuher_random_goal_p0of1",
+        "time_limit_seconds": 660,
+        "remaining_runs": 19,
+        "reservation_seconds": 12540
+      },
+      {
+        "task": "mazea_alcs",
+        "arm": "acs2tuher_random_goal_unreached_p3of4",
+        "time_limit_seconds": 300,
+        "remaining_runs": 19,
+        "reservation_seconds": 5700
+      },
+      {
+        "task": "mazea_alcs",
+        "arm": "acs2tuher_random_goal_reached_p3of4",
+        "time_limit_seconds": 300,
+        "remaining_runs": 19,
+        "reservation_seconds": 5700
+      },
+      {
+        "task": "mazea_alcs",
+        "arm": "acs2tuher_random_goal_p3of4",
+        "time_limit_seconds": 300,
+        "remaining_runs": 19,
+        "reservation_seconds": 5700
+      },
+      {
+        "task": "mazea_alcs",
+        "arm": "acs2tuher_random_goal_p0of1",
+        "time_limit_seconds": 300,
+        "remaining_runs": 19,
+        "reservation_seconds": 5700
+      },
+      {
+        "task": "mazef1_alcs",
+        "arm": "acs2tuher_random_goal_unreached_p3of4",
+        "time_limit_seconds": 240,
+        "remaining_runs": 19,
+        "reservation_seconds": 4560
+      },
+      {
+        "task": "mazef1_alcs",
+        "arm": "acs2tuher_random_goal_reached_p3of4",
+        "time_limit_seconds": 240,
+        "remaining_runs": 19,
+        "reservation_seconds": 4560
+      },
+      {
+        "task": "mazef1_alcs",
+        "arm": "acs2tuher_random_goal_p3of4",
+        "time_limit_seconds": 240,
+        "remaining_runs": 19,
+        "reservation_seconds": 4560
+      },
+      {
+        "task": "mazef1_alcs",
+        "arm": "acs2tuher_random_goal_p0of1",
+        "time_limit_seconds": 240,
+        "remaining_runs": 19,
+        "reservation_seconds": 4560
+      },
+      {
+        "task": "mazef2_alcs",
+        "arm": "acs2tuher_random_goal_unreached_p3of4",
+        "time_limit_seconds": 240,
+        "remaining_runs": 19,
+        "reservation_seconds": 4560
+      },
+      {
+        "task": "mazef2_alcs",
+        "arm": "acs2tuher_random_goal_reached_p3of4",
+        "time_limit_seconds": 240,
+        "remaining_runs": 19,
+        "reservation_seconds": 4560
+      },
+      {
+        "task": "mazef2_alcs",
+        "arm": "acs2tuher_random_goal_p3of4",
+        "time_limit_seconds": 240,
+        "remaining_runs": 19,
+        "reservation_seconds": 4560
+      },
+      {
+        "task": "mazef2_alcs",
+        "arm": "acs2tuher_random_goal_p0of1",
+        "time_limit_seconds": 240,
+        "remaining_runs": 19,
+        "reservation_seconds": 4560
+      },
+      {
+        "task": "mazema",
+        "arm": "acs2tuher_random_goal_unreached_p3of4",
+        "time_limit_seconds": 240,
+        "remaining_runs": 19,
+        "reservation_seconds": 4560
+      },
+      {
+        "task": "mazema",
+        "arm": "acs2tuher_random_goal_reached_p3of4",
+        "time_limit_seconds": 240,
+        "remaining_runs": 19,
+        "reservation_seconds": 4560
+      },
+      {
+        "task": "mazema",
+        "arm": "acs2tuher_random_goal_p3of4",
+        "time_limit_seconds": 240,
+        "remaining_runs": 19,
+        "reservation_seconds": 4560
+      },
+      {
+        "task": "mazema",
+        "arm": "acs2tuher_random_goal_p0of1",
+        "time_limit_seconds": 240,
+        "remaining_runs": 19,
+        "reservation_seconds": 4560
+      },
+      {
+        "task": "woods14",
+        "arm": "acs2tuher_random_goal_unreached_p3of4",
+        "time_limit_seconds": 300,
+        "remaining_runs": 19,
+        "reservation_seconds": 5700
+      },
+      {
+        "task": "woods14",
+        "arm": "acs2tuher_random_goal_reached_p3of4",
+        "time_limit_seconds": 300,
+        "remaining_runs": 19,
+        "reservation_seconds": 5700
+      },
+      {
+        "task": "woods14",
+        "arm": "acs2tuher_random_goal_p3of4",
+        "time_limit_seconds": 300,
+        "remaining_runs": 19,
+        "reservation_seconds": 5700
+      },
+      {
+        "task": "woods14",
+        "arm": "acs2tuher_random_goal_p0of1",
+        "time_limit_seconds": 300,
+        "remaining_runs": 19,
+        "reservation_seconds": 5700
+      }
+    ]
+  },
+  "scheduler": {
+    "partition": "lem-cpu-normal",
+    "cpus_per_run": 1,
+    "memory_mib": 2048,
+    "cpu_model": "AMD EPYC 9554 64-Core Processor",
+    "max_running_jobs": 40,
+    "arrays": 20,
+    "array_policy": "Group runs by time limit. For each limit in descending order, sort by task, arm and seed and split into arrays of at most 40. Chain the arrays with afterok and remove jobs with permanently unmet dependencies. Submit the approved chain together.",
+    "remaining_cpu_seconds_reserved": 278160,
+    "already_spent_cpu_seconds": 4642,
+    "minimum_combined_cpu_seconds": 282802,
+    "minimum_requires": "Reuse the pinned binary. Budget each additional build or retry separately if required."
+  },
+  "authorization": "Pending. Run no seed beyond 42 until explicitly approved with a CPU-hour limit covering spent CPU and all new reservations."
+}
