@@ -366,6 +366,15 @@ impl<const S: usize, const G: usize, const M: usize, R: RandomSource, P: RandomS
     }
 
     pub fn train_episode(&mut self, env: &mut impl ReplayEnvironment<S, G, M>, time: u64) {
+        self.train_episode_observed(env, time, |_, _| {});
+    }
+
+    pub(crate) fn train_episode_observed(
+        &mut self,
+        env: &mut impl ReplayEnvironment<S, G, M>,
+        time: u64,
+        mut observe: impl FnMut(&Self, &DrawnSample<G, M>),
+    ) {
         let (_, steps) = self.collect_episode(env);
         if !self.ready_for_replay(steps) {
             return;
@@ -400,6 +409,7 @@ impl<const S: usize, const G: usize, const M: usize, R: RandomSource, P: RandomS
                 }
                 for drawn in pass.samples {
                     self.observe_and_learn(&drawn, episode_end);
+                    observe(self, &drawn);
                 }
             }
             return;
@@ -410,6 +420,7 @@ impl<const S: usize, const G: usize, const M: usize, R: RandomSource, P: RandomS
             .expect("valid task replay objective");
         for drawn in draws {
             self.observe_and_learn(&drawn, episode_end);
+            observe(self, &drawn);
         }
     }
 
@@ -493,6 +504,9 @@ pub trait EpisodicAgent<const S: usize, const G: usize, const M: usize> {
         self.learner_mut().train_episode(env, time);
     }
     fn trajectory_utility(&self) -> Option<crate::acs2tuher::Measurements> {
+        None
+    }
+    fn goal_reach(&self) -> Option<&crate::acs2tuher::GoalReachCounters<G>> {
         None
     }
 }

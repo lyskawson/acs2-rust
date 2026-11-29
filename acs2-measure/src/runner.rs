@@ -3,7 +3,7 @@ use std::time::{Duration, Instant};
 
 use acs2_agents::acs2er::Agent as Acs2ErAgent;
 use acs2_agents::acs2er::replay::ReplayConfiguration;
-use acs2_agents::acs2tuher::{Measure as UtilityMeasure, UtilityConfiguration, UtilityRandom};
+use acs2_agents::acs2tuher::{Measure as UtilityMeasure, ReachFilter, UtilityConfiguration, UtilityRandom};
 use acs2_core::learning::replay::ReplaySample;
 use acs2_core::learning::action_selection::{ActionSelector, BestAction, EpsilonGreedy};
 use acs2_agents::acs2::Agent;
@@ -82,6 +82,14 @@ impl AgentKind {
             "acs2tuher_mean_value" if proportion == 2.0 / 3.0 => Ok(Self::Acs2TuHer(UtilityConfiguration::pilot(UtilityMeasure::MeanValue))),
             "acs2tuher_trial_update" if proportion == 2.0 / 3.0 => Ok(Self::Acs2TuHer(UtilityConfiguration::pilot(UtilityMeasure::TrialUpdate))),
             "acs2tuher_random_goal" if proportion == 2.0 / 3.0 => Ok(Self::Acs2TuHer(UtilityConfiguration::pilot(UtilityMeasure::RandomGoal))),
+            "acs2tuher_random_goal_unreached" if proportion == 2.0 / 3.0 => Ok(Self::Acs2TuHer(UtilityConfiguration {
+                reach_filter: ReachFilter::Unreached,
+                ..UtilityConfiguration::pilot(UtilityMeasure::RandomGoal)
+            })),
+            "acs2tuher_random_goal_reached" if proportion == 2.0 / 3.0 => Ok(Self::Acs2TuHer(UtilityConfiguration {
+                reach_filter: ReachFilter::Reached,
+                ..UtilityConfiguration::pilot(UtilityMeasure::RandomGoal)
+            })),
             "acs2her_shortened" => Ok(Self::Acs2HerShortened { proportion }),
             "acs2her_values" => Ok(Self::Acs2HerValues { proportion }),
             "acs2her_values_shortened" => Ok(Self::Acs2HerValuesShortened { proportion }),
@@ -106,7 +114,7 @@ impl AgentKind {
             Self::Acs2HerShortenedGoalRules => "acs2her_shortened_goal_rules",
             Self::Acs2HerShortenedRandomRules => "acs2her_shortened_random_rules",
             Self::Acs2HerShortenedPerGoalReward => "acs2her_shortened_per_goal_reward",
-            Self::Acs2TuHer(parameters) => parameters.measure.name(),
+            Self::Acs2TuHer(parameters) => parameters.name(),
             Self::Acs2HerShortened { .. } => "acs2her_shortened",
             Self::Acs2HerValues { .. } => "acs2her_values",
             Self::Acs2HerValuesShortened { .. } => "acs2her_values_shortened",
@@ -188,6 +196,9 @@ pub trait GoalAgent<const S: usize, const G: usize, const M: usize> {
     fn online_updates(&self) -> u64;
     fn replay_updates(&self) -> u64;
     fn trajectory_utility(&self) -> Option<Value> {
+        None
+    }
+    fn goal_reach(&self) -> Option<Value> {
         None
     }
     fn learning_update_counts(&self) -> Option<Value> {
@@ -1426,6 +1437,9 @@ fn run_inner<T, A, F, const S: usize, const G: usize, const M: usize>(
         }
         if let Some(utility) = agent.trajectory_utility() {
             row["trajectory_utility"] = utility;
+        }
+        if let Some(counters) = agent.goal_reach() {
+            row["goal_reach"] = counters;
         }
         if let Some(heads) = &eval.heads {
             row["heads"] = json!(heads.iter().map(|head| evaluation_json(head, pairs.len(), refs)).collect::<Vec<_>>());

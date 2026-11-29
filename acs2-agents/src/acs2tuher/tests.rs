@@ -156,14 +156,28 @@ fn candidates_are_distinct_real_training_goals_with_a_nonempty_prefix() {
     }
     let episode = store.episode(id).unwrap();
     let mut rng = rngs().candidates;
-    let all = sample_candidates(episode, store.candidates(), 8, &OBJECTIVE, &mut rng);
+    let all = sample_candidates(
+        episode,
+        store.candidates(),
+        8,
+        ReachFilter::None,
+        &OBJECTIVE,
+        &mut rng,
+    );
     assert_eq!(
         all.iter().copied().collect::<BTreeSet<_>>(),
         [2, 4, 5, 6, 7].map(goal).into()
     );
     let mut included = [0; 5];
     for _ in 0..2_500 {
-        let subset = sample_candidates(episode, store.candidates(), 4, &OBJECTIVE, &mut rng);
+        let subset = sample_candidates(
+            episode,
+            store.candidates(),
+            4,
+            ReachFilter::None,
+            &OBJECTIVE,
+            &mut rng,
+        );
         assert_eq!(subset.iter().collect::<BTreeSet<_>>().len(), 4);
         for &g in &subset {
             included[all.iter().position(|&allowed| g == allowed).unwrap()] += 1;
@@ -426,4 +440,177 @@ fn requested_route_shares_keep_the_original_draw_probability() {
             assert_eq!(totals.hindsight, 0);
         }
     }
+}
+
+#[test]
+fn reach_filter_restricts_the_existing_pool_and_empty_assignments_fall_back() {
+    let goals = (0..=9).map(goal).collect::<Vec<_>>();
+    let mut store = TrajectoryStore::new(30);
+    let id = store.insert(trajectory(9, &[0, 1, 2, 1, 0])).unwrap();
+    let learner = learner(&goals);
+    let mut utility = Utility::new(
+        UtilityConfiguration {
+            reach_filter: ReachFilter::Reached,
+            ..UtilityConfiguration::pilot(Measure::RandomGoal)
+        },
+        rngs(),
+        &goals,
+    );
+    utility.on_insertion(&store, id, &OBJECTIVE, &scoring(&learner), 4);
+    let empty = utility.assigned_goal(&store, id, &OBJECTIVE, &scoring(&learner), 4);
+    assert_eq!(empty, None);
+    let mut sampler = acs2_trajectory::Sampler::new(
+        learner.sampler().configuration(),
+        ChaChaRandomSource::from_seed(9),
+    );
+    let fallback = sampler
+        .draw_routed::<1, 1, 2>(
+            &store,
+            (id, 0),
+            &OBJECTIVE,
+            DrawRoute::TrajectoryUtility(empty),
+        )
+        .unwrap();
+    assert_eq!(fallback.goal, goal(9));
+    assert!(fallback.provenance.fallback);
+    assert_eq!(sampler.counters().fallbacks, 1);
+    let mut counters = GoalReachCounters::new(utility.configuration, &goals);
+    counters.record(store.episode(id).unwrap(), &fallback, 2);
+    assert_eq!(counters.tu_fallbacks, 1);
+    assert_eq!(counters.realized_draws.original, 1);
+    for g in [0, 1, 2, 4, 5] {
+        store.insert(trajectory(g, &[8, 3])).unwrap();
+    }
+    let episode = store.episode(id).unwrap();
+    for (filter, expected) in [
+        (ReachFilter::Reached, [1, 2]),
+        (ReachFilter::Unreached, [4, 5]),
+    ] {
+        let mut rng = rngs().candidates;
+        let candidates =
+            sample_candidates(episode, store.candidates(), 8, filter, &OBJECTIVE, &mut rng);
+        assert_eq!(
+            candidates.iter().copied().collect::<BTreeSet<_>>(),
+            expected.map(goal).into()
+        );
+        for candidate in candidates {
+            let prefix = first_reach(episode, &candidate, &OBJECTIVE);
+            assert_eq!(prefix.is_some(), filter == ReachFilter::Reached);
+            let copy = sampler
+                .draw_routed::<1, 1, 2>(
+                    &store,
+                    (id, 0),
+                    &OBJECTIVE,
+                    DrawRoute::TrajectoryUtility(Some(candidate)),
+                )
+                .unwrap();
+            assert_eq!(copy.goal, candidate);
+            if let Some(step) = prefix {
+                let fallback = sampler
+                    .draw_routed::<1, 1, 2>(
+                        &store,
+                        (id, step),
+                        &OBJECTIVE,
+                        DrawRoute::TrajectoryUtility(Some(candidate)),
+                    )
+                    .unwrap();
+                assert!(fallback.provenance.fallback);
+            }
+        }
+    }
+}
+
+#[test]
+fn goal_reach_counters_match_hand_counts_for_realized_routes() {
+    let goals = (0..=9).map(goal).collect::<Vec<_>>();
+    let mut store = TrajectoryStore::new(40);
+    let id = store
+        .insert(trajectory(9, &[0, 1, 2, 1, 3, 2, 1, 5, 5, 6, 8, 9]))
+        .unwrap();
+    let mut sampler = acs2_trajectory::Sampler::new(
+        SamplerConfiguration {
+            selection: Selection {
+                strategy: GoalStrategy::Final,
+                admissibility: Admissibility::CounterfactualEpisode,
+                candidate_filter: false,
+            },
+            relabeled_proportion: 2.0 / 3.0,
+            truncation: TruncationMode::Bootstrap,
+        },
+        ChaChaRandomSource::from_seed(7),
+    );
+    let mut counters =
+        GoalReachCounters::new(UtilityConfiguration::pilot(Measure::RandomGoal), &goals);
+    for (index, route, writes) in [
+        (10, DrawRoute::Original, 4),
+        (9, DrawRoute::TrajectoryUtility(Some(goal(8))), 2),
+        (8, DrawRoute::TrajectoryUtility(Some(goal(8))), 3),
+        (6, DrawRoute::TrajectoryUtility(Some(goal(8))), 5),
+        (4, DrawRoute::TrajectoryUtility(Some(goal(8))), 7),
+        (0, DrawRoute::TrajectoryUtility(Some(goal(8))), 11),
+        (0, DrawRoute::TrajectoryUtility(Some(goal(4))), 13),
+        (2, DrawRoute::TrajectoryUtility(Some(goal(1))), 17),
+        (2, DrawRoute::Hindsight, 19),
+        (0, DrawRoute::Hindsight, 23),
+        (3, DrawRoute::TrajectoryUtility(Some(goal(3))), 0),
+        (0, DrawRoute::TrajectoryUtility(Some(goal(3))), 0),
+    ] {
+        let sample = sampler
+            .draw_routed::<1, 1, 2>(&store, (id, index), &OBJECTIVE, route)
+            .unwrap();
+        counters.record(store.episode(id).unwrap(), &sample, writes);
+    }
+    assert_eq!(
+        counters.value_updates_per_goal[&goal(8)].trajectory_utility,
+        28
+    );
+    assert_eq!(
+        counters.value_updates_per_goal[&goal(4)].trajectory_utility,
+        13
+    );
+    for g in [0, 1, 2, 3, 5, 6, 7] {
+        assert_eq!(
+            counters.value_updates_per_goal[&goal(g)],
+            ByRoute::default()
+        );
+    }
+    assert_eq!(
+        counters.realized_draws,
+        ByRoute {
+            original: 2,
+            hindsight: 2,
+            trajectory_utility: 8
+        }
+    );
+    assert_eq!(
+        counters.value_updates_per_goal[&goal(9)],
+        ByRoute {
+            original: 21,
+            hindsight: 42,
+            trajectory_utility: 0
+        }
+    );
+    assert_eq!(
+        counters.reward_updates,
+        ByRoute {
+            original: 4,
+            hindsight: 0,
+            trajectory_utility: 2
+        }
+    );
+    assert_eq!(
+        counters.trajectory_utility,
+        CopyFirstReach {
+            lookahead: [2, 1, 2, 1, 1],
+            unreached: 1
+        }
+    );
+    assert_eq!(
+        counters.hindsight,
+        CopyFirstReach {
+            lookahead: [0, 0, 0, 0, 2],
+            unreached: 0
+        }
+    );
+    assert_eq!(counters.tu_fallbacks, 1);
 }

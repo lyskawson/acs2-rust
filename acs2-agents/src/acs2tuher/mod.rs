@@ -6,7 +6,9 @@ use acs2_core::ports::goal::Goal;
 use acs2_core::support::config::Configuration;
 use acs2_core::support::rng::RandomSource;
 use acs2_core::trial::TruncationMode;
-use acs2_trajectory::{DrawRoute, EpisodeId, GoalEvaluator, SampleOrigin, TrajectoryStore};
+use acs2_trajectory::{
+    DrawRoute, DrawnSample, EpisodeId, GoalEvaluator, SampleOrigin, TrajectoryStore,
+};
 
 use crate::acs2her::per_goal_reward;
 use crate::episodic_replay::{
@@ -15,7 +17,9 @@ use crate::episodic_replay::{
 
 use utility::{first_reach, sample_candidates, ObservationMatches, Scoring};
 
+mod goal_reach;
 mod utility;
+pub use goal_reach::{CopyFirstReach, GoalReachCounters, ReachFilter};
 
 #[cfg(test)]
 mod tests;
@@ -46,6 +50,8 @@ pub struct UtilityConfiguration {
     pub tu_share: f64,
     pub candidates: usize,
     pub refresh_steps: Option<u64>,
+    pub reach_filter: ReachFilter,
+    pub goal_reach_counters: bool,
 }
 
 impl UtilityConfiguration {
@@ -55,11 +61,24 @@ impl UtilityConfiguration {
             tu_share: 0.5,
             candidates: 8,
             refresh_steps: Some(2_000),
+            reach_filter: ReachFilter::None,
+            goal_reach_counters: false,
+        }
+    }
+
+    pub fn name(self) -> &'static str {
+        match self.reach_filter {
+            ReachFilter::None => self.measure.name(),
+            ReachFilter::Unreached => "acs2tuher_random_goal_unreached",
+            ReachFilter::Reached => "acs2tuher_random_goal_reached",
         }
     }
 
     pub fn validate(self) {
-        assert!((0.0..=1.0).contains(&self.tu_share), "TU copy share must be in [0, 1]");
+        assert!(
+            (0.0..=1.0).contains(&self.tu_share),
+            "TU copy share must be in [0, 1]"
+        );
         assert!(
             matches!(self.candidates, 4 | 8),
             "TU candidates must be 4 or 8"
@@ -67,6 +86,11 @@ impl UtilityConfiguration {
         assert!(
             matches!(self.refresh_steps, None | Some(2_000 | 5_000)),
             "TU refresh must be none, 2000 or 5000 steps"
+        );
+        assert!(
+            self.reach_filter == ReachFilter::None
+                || (self.measure == Measure::RandomGoal && self.tu_share > 0.0),
+            "a TU reach filter requires an active random goal route"
         );
     }
 
@@ -248,6 +272,7 @@ impl<const G: usize, P: RandomSource> Utility<G, P> {
             episode,
             store.candidates(),
             self.configuration.candidates,
+            self.configuration.reach_filter,
             evaluator,
             &mut self.rng.candidates,
         );
@@ -365,6 +390,7 @@ fn thread_cpu_nanoseconds() -> u64 {
 pub struct Agent<const S: usize, const G: usize, const M: usize, R, P> {
     base: per_goal_reward::Agent<S, G, M, R, P>,
     utility: Option<Utility<G, P>>,
+    goal_reach: Option<GoalReachCounters<G>>,
 }
 
 impl<const S: usize, const G: usize, const M: usize, R: RandomSource, P: RandomSource>
@@ -382,6 +408,11 @@ impl<const S: usize, const G: usize, const M: usize, R: RandomSource, P: RandomS
         if let Some((parameters, _)) = &utility {
             parameters.validate();
         }
+        let goal_reach = utility.as_ref().and_then(|(parameters, _)| {
+            parameters
+                .goal_reach_counters
+                .then(|| GoalReachCounters::new(*parameters, goals))
+        });
         let utility = utility.filter(|(parameters, _)| parameters.tu_share > 0.0);
         if utility.is_some() {
             assert_eq!(replay.truncation, TruncationMode::Bootstrap);
@@ -389,6 +420,7 @@ impl<const S: usize, const G: usize, const M: usize, R: RandomSource, P: RandomS
         Self {
             base: per_goal_reward::Agent::new(config, replay, goals, policy_rng, sampler_rng),
             utility: utility.map(|(config, rng)| Utility::new(config, rng, goals)),
+            goal_reach,
         }
     }
 
@@ -402,6 +434,7 @@ impl<const S: usize, const G: usize, const M: usize, R: RandomSource, P: RandomS
             return base;
         };
         let mut measurements = utility.measurements();
+        measurements.configuration.goal_reach_counters = false;
         measurements.cost.cpu_nanoseconds = 0;
         measurements.cost.scoring_cpu_nanoseconds = 0;
         measurements.cost.insertion_cpu_nanoseconds = 0;
@@ -414,6 +447,16 @@ impl<const S: usize, const G: usize, const M: usize, R: RandomSource, P: RandomS
             utility.rng.routes.capture_state(),
             utility.rng.candidates.capture_state()
         )
+    }
+}
+
+fn realized_route<const G: usize, const M: usize>(sample: &DrawnSample<G, M>) -> DrawRoute<G> {
+    if sample.provenance.origin == SampleOrigin::Original {
+        DrawRoute::Original
+    } else if sample.provenance.strategy == acs2_trajectory::GoalStrategy::TrajectoryUtility {
+        DrawRoute::TrajectoryUtility(Some(sample.goal))
+    } else {
+        DrawRoute::Hindsight
     }
 }
 
@@ -434,9 +477,9 @@ impl<const S: usize, const G: usize, const M: usize, R: RandomSource, P: RandomS
     type SamplerRandom = P;
 
     fn name(&self) -> &'static str {
-        self.utility.as_ref().map_or(self.base.name(), |utility| {
-            utility.configuration.measure.name()
-        })
+        self.utility
+            .as_ref()
+            .map_or(self.base.name(), |utility| utility.configuration.name())
     }
 
     fn learner(&self) -> &EpisodicReplay<S, G, M, R, P> {
@@ -449,7 +492,25 @@ impl<const S: usize, const G: usize, const M: usize, R: RandomSource, P: RandomS
 
     fn train_episode(&mut self, env: &mut impl ReplayEnvironment<S, G, M>, time: u64) {
         let Some(utility) = &mut self.utility else {
-            self.base.train_episode(env, time);
+            if let Some(counters) = &mut self.goal_reach {
+                let learner = self.base.learner_mut();
+                let mut before = scoring(learner).rewards.updates();
+                learner.train_episode_observed(env, time, |learner, sample| {
+                    let after = scoring(learner).rewards.updates();
+                    let episode = learner
+                        .store()
+                        .episode(sample.episode)
+                        .expect("drawn episode retained");
+                    counters.record(
+                        episode,
+                        sample,
+                        after.original + after.relabeled - before.original - before.relabeled,
+                    );
+                    before = after;
+                });
+            } else {
+                self.base.train_episode(env, time);
+            }
             return;
         };
         let learner = self.base.learner_mut();
@@ -467,13 +528,15 @@ impl<const S: usize, const G: usize, const M: usize, R: RandomSource, P: RandomS
             let route = match utility.configuration.route::<G>(&mut utility.rng.routes) {
                 DrawRoute::Original => DrawRoute::Original,
                 DrawRoute::Hindsight => DrawRoute::Hindsight,
-                DrawRoute::TrajectoryUtility(_) => DrawRoute::TrajectoryUtility(utility.assigned_goal(
-                    learner.store(),
-                    transition.0,
-                    env,
-                    &scoring(learner),
-                    now,
-                )),
+                DrawRoute::TrajectoryUtility(_) => {
+                    DrawRoute::TrajectoryUtility(utility.assigned_goal(
+                        learner.store(),
+                        transition.0,
+                        env,
+                        &scoring(learner),
+                        now,
+                    ))
+                }
             };
             let sample = learner.draw_routed(transition, env, route);
             utility.draw_requests.record(route, 1);
@@ -487,19 +550,29 @@ impl<const S: usize, const G: usize, const M: usize, R: RandomSource, P: RandomS
             let before = scoring(learner).rewards.updates();
             learner.observe_and_learn(&sample, now);
             let after = scoring(learner).rewards.updates();
-            let (origin, writes) = match sample.provenance.origin {
-                SampleOrigin::Original => (DrawRoute::Original, after.original - before.original),
-                SampleOrigin::Relabeled => (route, after.relabeled - before.relabeled),
-            };
-            utility.reward_updates.record(origin, writes);
+            let writes = after.original + after.relabeled - before.original - before.relabeled;
+            utility
+                .reward_updates
+                .record(realized_route(&sample), writes);
             *utility
                 .updates_per_goal
                 .get_mut(&sample.goal)
                 .expect("registered write goal") += writes;
+            if let Some(counters) = &mut self.goal_reach {
+                let episode = learner
+                    .store()
+                    .episode(sample.episode)
+                    .expect("drawn episode retained");
+                counters.record(episode, &sample, writes);
+            }
         }
     }
 
     fn trajectory_utility(&self) -> Option<Measurements> {
         self.utility.as_ref().map(Utility::measurements)
+    }
+
+    fn goal_reach(&self) -> Option<&GoalReachCounters<G>> {
+        self.goal_reach.as_ref()
     }
 }

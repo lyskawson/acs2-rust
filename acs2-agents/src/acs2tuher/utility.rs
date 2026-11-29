@@ -1,4 +1,4 @@
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use acs2_core::ports::goal::{Goal, GoalLayout};
 use acs2_core::representation::perception::Perception;
@@ -10,20 +10,30 @@ use acs2_trajectory::{GoalEvaluator, StoredEpisode};
 
 use crate::per_goal_reward::{bootstrap_with, GoalValue, PerGoalRewards};
 
-use super::{Cost, Measure};
+use super::{Cost, Measure, ReachFilter};
 
 pub(super) fn sample_candidates<const S: usize, const G: usize>(
     episode: &StoredEpisode<S, G>,
     observed_goals: &[Goal<G>],
     count: usize,
+    reach_filter: ReachFilter,
     evaluator: &dyn GoalEvaluator<S, G>,
     rng: &mut impl RandomSource,
 ) -> Vec<Goal<G>> {
+    let reached = (reach_filter != ReachFilter::None).then(|| {
+        (1..=episode.len())
+            .map(|state| episode.achieved(state))
+            .collect::<BTreeSet<_>>()
+    });
     let mut candidates = observed_goals
         .iter()
         .copied()
         .filter(|goal| {
-            *goal != episode.start().desired && !evaluator.is_reached(episode.achieved(0), goal)
+            *goal != episode.start().desired
+                && !evaluator.is_reached(episode.achieved(0), goal)
+                && reached.as_ref().is_none_or(|visited| {
+                    visited.contains(goal) == (reach_filter == ReachFilter::Reached)
+                })
         })
         .collect::<Vec<_>>();
     let count = count.min(candidates.len());

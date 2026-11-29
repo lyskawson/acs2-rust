@@ -62,11 +62,16 @@ impl Options {
         let mut tu_candidates = None;
         let mut tu_refresh = None;
         let mut tu_share = None;
+        let mut tu_goal_reach_counters = false;
         let mut second_test_cap = None;
         let mut args = std::env::args().skip(1);
         while let Some(flag) = args.next() {
             if flag == "--per-start" {
                 record_starts = true;
+                continue;
+            }
+            if flag == "--tu-goal-reach-counters" {
+                tu_goal_reach_counters = true;
                 continue;
             }
             let value = args
@@ -178,7 +183,11 @@ impl Options {
         let replay_plan = acs2_measure::replay_plan::parse(
             replay_schedule.as_deref().unwrap_or("constant"),
             replay_order.as_deref().unwrap_or("independent"));
-        if tu_candidates.is_some() || tu_refresh.is_some() || tu_share.is_some() {
+        if tu_goal_reach_counters {
+            assert!(agents.iter().all(|agent| matches!(agent, AgentKind::Acs2TuHer(_))),
+                "TU goal reach counters require TU presets");
+        }
+        if tu_candidates.is_some() || tu_refresh.is_some() || tu_share.is_some() || tu_goal_reach_counters {
             assert!(agents.iter().any(|agent| matches!(agent, AgentKind::Acs2TuHer(_))),
                 "TU parameters require a TU preset");
             for agent in &mut agents {
@@ -186,6 +195,7 @@ impl Options {
                     parameters.tu_share = tu_share.unwrap_or(parameters.tu_share);
                     parameters.candidates = tu_candidates.unwrap_or(parameters.candidates);
                     parameters.refresh_steps = tu_refresh.unwrap_or(parameters.refresh_steps);
+                    parameters.goal_reach_counters = tu_goal_reach_counters;
                     parameters.validate();
                 }
             }

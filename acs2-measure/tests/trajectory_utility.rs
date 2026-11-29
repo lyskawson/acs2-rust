@@ -1,5 +1,6 @@
 use acs2_agents::acs2tuher::{
-    Agent, Measure, UtilityConfiguration, UtilityRandom, CANDIDATE_STREAM, ROUTE_STREAM,
+    Agent, Measure, ReachFilter, UtilityConfiguration, UtilityRandom, CANDIDATE_STREAM,
+    ROUTE_STREAM,
 };
 use acs2_agents::episodic_replay::{EpisodicAgent, EpisodicReplay};
 use acs2_core::ports::goal::{Goal, GoalLayout};
@@ -24,12 +25,46 @@ const MEASURES: [Measure; 3] = [
     Measure::TrialUpdate,
     Measure::RandomGoal,
 ];
+const REACH_ARMS: [(ReachFilter, f64); 4] = [
+    (ReachFilter::Unreached, 0.75),
+    (ReachFilter::Reached, 0.75),
+    (ReachFilter::None, 0.75),
+    (ReachFilter::None, 0.0),
+];
+
+fn reach_arm(
+    reach_filter: ReachFilter,
+    tu_share: f64,
+    goal_reach_counters: bool,
+) -> UtilityConfiguration {
+    UtilityConfiguration {
+        reach_filter,
+        tu_share,
+        goal_reach_counters,
+        ..UtilityConfiguration::pilot(Measure::RandomGoal)
+    }
+}
 
 fn agent<const S: usize, const G: usize, const M: usize>(
     actions: usize,
     goals: &[Goal<G>],
     measure: Option<Measure>,
     share: f64,
+) -> Agent<S, G, M, ChaChaRandomSource, ChaChaRandomSource> {
+    configured_agent(
+        actions,
+        goals,
+        measure.map(|measure| UtilityConfiguration {
+            tu_share: share,
+            ..UtilityConfiguration::pilot(measure)
+        }),
+    )
+}
+
+fn configured_agent<const S: usize, const G: usize, const M: usize>(
+    actions: usize,
+    goals: &[Goal<G>],
+    parameters: Option<UtilityConfiguration>,
 ) -> Agent<S, G, M, ChaChaRandomSource, ChaChaRandomSource> {
     let preset = Preset::thesis();
     Agent::new(
@@ -38,9 +73,9 @@ fn agent<const S: usize, const G: usize, const M: usize>(
         goals,
         ChaChaRandomSource::from_seed_and_stream(SEED, AGENT_STREAM),
         ChaChaRandomSource::from_seed_and_stream(SEED, acs2_trajectory::SAMPLER_STREAM),
-        measure.map(|measure| {
+        parameters.map(|parameters| {
             (
-                UtilityConfiguration { tu_share: share, ..UtilityConfiguration::pilot(measure) },
+                parameters,
                 UtilityRandom {
                     routes: ChaChaRandomSource::from_seed_and_stream(SEED, ROUTE_STREAM),
                     candidates: ChaChaRandomSource::from_seed_and_stream(SEED, CANDIDATE_STREAM),
@@ -78,7 +113,8 @@ fn disabled_utility_reproduces_s_plus_one_rows_pair_records_and_state() {
                 ChaChaRandomSource::from_seed_and_stream(SEED, acs2_trajectory::SAMPLER_STREAM),
             ),
         );
-    let mut disabled = EpisodicGoalAgent(agent::<8, 2, 10>(8, goals, Some(Measure::MeanValue), 0.0));
+    let mut disabled =
+        EpisodicGoalAgent(agent::<8, 2, 10>(8, goals, Some(Measure::MeanValue), 0.0));
     let mut reference = Vec::new();
     let mut actual = Vec::new();
     let targets = [30, 300, 1_000];
@@ -128,12 +164,25 @@ fn all_utility_presets_evaluate_read_only_on_the_registered_pair_blocks() {
 fn all_utility_presets_act_greedily_with_exploration_point_eight() {
     let first = Goal::new([Symbol::Token(8)]);
     let second = Goal::new([Symbol::Token(9)]);
-    for (measure, share) in MEASURES.into_iter().map(|measure| (measure, 0.5)).chain(
-        [Measure::MeanValue, Measure::RandomGoal].into_iter().flat_map(|measure|
-            [0.25, 0.75, 1.0].into_iter().map(move |share| (measure, share))
+    for parameters in MEASURES
+        .into_iter()
+        .map(|measure| (measure, 0.5))
+        .chain(
+            [Measure::MeanValue, Measure::RandomGoal]
+                .into_iter()
+                .flat_map(|measure| {
+                    [0.25, 0.75, 1.0]
+                        .into_iter()
+                        .map(move |share| (measure, share))
+                }),
         )
-    ) {
-        let mut agent = agent::<2, 1, 3>(2, &[first, second], Some(measure), share);
+        .map(|(measure, tu_share)| UtilityConfiguration {
+            tu_share,
+            ..UtilityConfiguration::pilot(measure)
+        })
+        .chain(REACH_ARMS.map(|(filter, share)| reach_arm(filter, share, true)))
+    {
+        let mut agent = configured_agent::<2, 1, 3>(2, &[first, second], Some(parameters));
         let learner = agent.learner();
         let config = learner.config().clone();
         assert_eq!(config.epsilon, 0.8);
@@ -160,6 +209,7 @@ fn all_utility_presets_act_greedily_with_exploration_point_eight() {
         rewards.entry_mut(1, &second).r = 20.0;
         let measured = EpisodicGoalAgent(agent);
         let before = measured.0.snapshot();
+        let counters_before = measured.goal_reach();
         for seed in 42..92 {
             for (goal, expected) in [(first, (0, 5.0)), (second, (1, 20.0))] {
                 let state =
@@ -171,6 +221,7 @@ fn all_utility_presets_act_greedily_with_exploration_point_eight() {
             }
         }
         assert_eq!(measured.0.snapshot(), before);
+        assert_eq!(measured.goal_reach(), counters_before);
     }
 }
 
@@ -291,14 +342,19 @@ fn share_and_second_test_cap_preserve_state_and_all_registered_fields() {
         for share in [0.25, 0.5, 0.75, 1.0] {
             let make = || EpisodicGoalAgent(agent::<8, 2, 10>(8, goals, Some(measure), share));
             protocol.second_test = Some(&extended);
-            assert_protocol_evaluation_read_only(
-                &protocol, SEED, &targets, make, |agent| agent.0.snapshot()
-            );
+            assert_protocol_evaluation_read_only(&protocol, SEED, &targets, make, |agent| {
+                agent.0.snapshot()
+            });
             let run = |protocol: &acs2_measure::goal_protocol::TaskProtocol<'_, _>| {
                 let mut agent = make();
                 let mut rows = Vec::new();
                 run_goal_agent_protocol_with_sink(
-                    protocol, &mut agent, SEED, &targets, &RunMetadata::test("test"), true,
+                    protocol,
+                    &mut agent,
+                    SEED,
+                    &targets,
+                    &RunMetadata::test("test"),
+                    true,
                     &mut |row| rows.push(row),
                 );
                 (rows, agent.0.snapshot())
@@ -311,10 +367,16 @@ fn share_and_second_test_cap_preserve_state_and_all_registered_fields() {
                 let caps = actual.as_object_mut().unwrap().remove("test_caps").unwrap();
                 let test = &expected["evaluation_blocks"]["test"];
                 assert_eq!(caps["registered"]["success"], test["success"]);
-                assert!(caps["extended"]["success"].as_f64().unwrap() >= test["success"].as_f64().unwrap());
-                for (short, long) in test["starts"].as_array().unwrap().iter().zip(
-                    caps["extended"]["starts"].as_array().unwrap()
-                ) {
+                assert!(
+                    caps["extended"]["success"].as_f64().unwrap()
+                        >= test["success"].as_f64().unwrap()
+                );
+                for (short, long) in test["starts"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .zip(caps["extended"]["starts"].as_array().unwrap())
+                {
                     if short["success"] == true {
                         assert_eq!(short["success"], long["success"]);
                         assert_eq!(short["steps"], long["steps"]);
@@ -324,7 +386,10 @@ fn share_and_second_test_cap_preserve_state_and_all_registered_fields() {
                     let cost = row["trajectory_utility"]["cost"].as_object_mut().unwrap();
                     cost.retain(|key, _| !key.ends_with("cpu_seconds"));
                 }
-                assert_eq!(without_timing(actual).to_string(), without_timing(expected).to_string());
+                assert_eq!(
+                    without_timing(actual).to_string(),
+                    without_timing(expected).to_string()
+                );
             }
         }
     }
@@ -388,5 +453,137 @@ fn half_share_reproduces_archived_measures_rows_and_pair_records() {
                 .retain(|key, _| !key.ends_with("cpu_seconds"));
             assert_eq!(row.to_string(), expected.to_string(), "{kind:?}");
         }
+    }
+}
+
+fn without_nondeterministic_fields(row: Value) -> Value {
+    let mut row = without_timing(row);
+    for key in ["commit", "host", "source_state", "cpu_model", "goal_reach"] {
+        row.as_object_mut().unwrap().remove(key);
+    }
+    if let Some(cost) = row
+        .get_mut("trajectory_utility")
+        .and_then(|utility| utility.get_mut("cost"))
+        .and_then(Value::as_object_mut)
+    {
+        cost.retain(|key, _| !key.ends_with("cpu_seconds"));
+    }
+    if let Some(extended) = row
+        .get_mut("test_caps")
+        .and_then(|caps| caps.get_mut("extended"))
+        .and_then(Value::as_object_mut)
+    {
+        extended.remove("cumulative_cpu_seconds");
+    }
+    row
+}
+
+#[test]
+fn reach_controls_reproduce_the_original_archived_rows_including_pairs() {
+    let archived: Vec<Value> =
+        serde_json::from_str(include_str!("data/trajectory_utility_goal_reach_rows.json")).unwrap();
+    for record in archived {
+        let expected = &record["row"];
+        let task = expected["task"].as_str().unwrap();
+        let acs2_envs::roles::ResearchTask::GoalMaze(geometry) =
+            acs2_envs::roles::ResearchTask::named(task).unwrap()
+        else {
+            panic!("expected maze")
+        };
+        let cap = expected["cap"].as_u64().unwrap() as u32;
+        let distributions = acs2_measure::research_pairs::registered::<Coordinates, 2>(
+            task,
+            geometry,
+            cap,
+            "coordinates",
+        );
+        let extended = distributions.test.with_cap(100);
+        let mut protocol = acs2_measure::research_pairs::protocol(&distributions);
+        protocol.second_test = Some(&extended);
+        let share = if expected["agent"] == Measure::RandomGoal.name() {
+            0.75
+        } else {
+            0.0
+        };
+        let mut actual = Vec::new();
+        acs2_measure::runner::run_protocol_with_sink::<_, _, 8, 2, 10>(
+            &protocol,
+            AgentKind::Acs2TuHer(reach_arm(ReachFilter::None, share, true)),
+            SEED,
+            &[expected["nominal_step"].as_u64().unwrap()],
+            &RunMetadata::test("original-archive"),
+            acs2_measure::runner::RunSettings {
+                evaluate_points: true,
+                capture_final_state: false,
+            },
+            &mut |row| actual.push(row),
+        );
+        assert_eq!(actual.len(), 1);
+        let actual = actual.pop().unwrap();
+        assert!(actual["goal_reach"].is_object());
+        assert!(actual["test_caps"].is_object());
+        let mut actual = without_nondeterministic_fields(actual);
+        if expected.get("test_caps").is_none() {
+            actual.as_object_mut().unwrap().remove("test_caps");
+        }
+        assert_eq!(actual.to_string(), expected.to_string(), "share {share}");
+    }
+}
+
+#[test]
+fn goal_reach_counters_leave_all_four_arms_and_their_random_streams_unchanged() {
+    let distributions =
+        MazePairDistributions::<Coordinates, 2>::registered("maze4", &MAZE4, 5, "coordinates");
+    let protocol = distributions.protocol();
+    let goals = <_ as Task<8, 2, 10>>::training_goals(protocol.training).unwrap();
+    for (filter, share) in REACH_ARMS {
+        let run = |enabled| {
+            let mut agent = EpisodicGoalAgent(configured_agent::<8, 2, 10>(
+                8,
+                goals,
+                Some(reach_arm(filter, share, enabled)),
+            ));
+            let mut rows = Vec::new();
+            run_goal_agent_protocol_with_sink(
+                &protocol,
+                &mut agent,
+                SEED,
+                &[50, 400, 1_000],
+                &RunMetadata::test("counter-identity"),
+                true,
+                &mut |row| rows.push(row),
+            );
+            (rows, agent.0.snapshot())
+        };
+        let (actual, enabled_state) = run(true);
+        let (expected, disabled_state) = run(false);
+        assert_eq!(enabled_state, disabled_state);
+        assert_eq!(actual.len(), expected.len());
+        for (enabled, disabled) in actual.into_iter().zip(expected) {
+            let counters = &enabled["goal_reach"];
+            assert_eq!(
+                counters["value_updates_per_goal"].as_array().unwrap().len(),
+                goals.len()
+            );
+            assert_eq!(counters["reach_filter"], filter.name());
+            assert!(disabled.get("goal_reach").is_none());
+            assert_eq!(
+                without_nondeterministic_fields(enabled).to_string(),
+                without_nondeterministic_fields(disabled).to_string()
+            );
+        }
+        assert_protocol_evaluation_read_only(
+            &protocol,
+            SEED,
+            &[150, 500],
+            || {
+                EpisodicGoalAgent(configured_agent::<8, 2, 10>(
+                    8,
+                    goals,
+                    Some(reach_arm(filter, share, true)),
+                ))
+            },
+            |agent| format!("{}|{:?}", agent.0.snapshot(), agent.0.goal_reach()),
+        );
     }
 }

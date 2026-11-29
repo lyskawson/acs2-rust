@@ -1,5 +1,6 @@
 use acs2_agents::acs2tuher::{
-    ByRoute, Measurements, UtilityConfiguration, CANDIDATE_STREAM, ROUTE_STREAM,
+    ByRoute, CopyFirstReach, GoalReachCounters, Measurements, ReachFilter, UtilityConfiguration,
+    CANDIDATE_STREAM, ROUTE_STREAM,
 };
 use serde_json::{json, Value};
 
@@ -15,7 +16,45 @@ pub(super) fn parameters(config: UtilityConfiguration) -> Value {
     if config.tu_share != 0.5 {
         parameters["tu_share"] = json!(config.tu_share);
     }
+    if config.reach_filter != ReachFilter::None {
+        parameters["reach_filter"] = json!(config.reach_filter.name());
+    }
     parameters
+}
+
+pub(super) fn goal_reach<const G: usize>(stats: &GoalReachCounters<G>) -> Value {
+    let draws = stats.realized_draws;
+    let total = draws.original + draws.hindsight + draws.trajectory_utility;
+    let copy_reach = |copy: CopyFirstReach| {
+        json!({
+            "1": copy.lookahead[0], "2": copy.lookahead[1], "3-4": copy.lookahead[2],
+            "5-8": copy.lookahead[3], "9+": copy.lookahead[4], "unreached": copy.unreached,
+        })
+    };
+    let updates = stats
+        .value_updates_per_goal
+        .iter()
+        .map(|(goal, updates)| {
+            json!({
+                "goal": format!("{goal:?}"),
+                "updates": by_route(*updates),
+            })
+        })
+        .collect::<Vec<_>>();
+    json!({
+        "reach_filter": stats.reach_filter().name(),
+        "tu_share": stats.tu_share(),
+        "requested_tu_share": stats.tu_share() * (2.0 / 3.0),
+        "realized_tu_share": (total > 0).then(|| draws.trajectory_utility as f64 / total as f64),
+        "tu_fallbacks": stats.tu_fallbacks,
+        "realized_draws": by_route(draws),
+        "value_updates_per_goal": updates,
+        "reward_updates": by_route(stats.reward_updates),
+        "copy_first_reach": {
+            "hindsight": copy_reach(stats.hindsight),
+            "trajectory_utility": copy_reach(stats.trajectory_utility),
+        },
+    })
 }
 
 fn by_route(by_route: ByRoute) -> Value {

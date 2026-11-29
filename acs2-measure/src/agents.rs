@@ -100,6 +100,9 @@ impl<A: EpisodicAgent<S, G, M>, const S: usize, const G: usize, const M: usize> 
     fn trajectory_utility(&self) -> Option<Value> {
         self.0.trajectory_utility().map(trajectory_utility::measurements)
     }
+    fn goal_reach(&self) -> Option<Value> {
+        self.0.goal_reach().map(trajectory_utility::goal_reach)
+    }
     fn learning_update_counts(&self) -> Option<Value> {
         let counts = self.0.learner().counts();
         Some(
