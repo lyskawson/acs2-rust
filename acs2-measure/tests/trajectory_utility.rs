@@ -530,6 +530,52 @@ fn reach_controls_reproduce_the_original_archived_rows_including_pairs() {
 }
 
 #[test]
+fn zero_tu_share_reconciles_per_goal_original_and_relabeled_value_writes() {
+    let distributions =
+        MazePairDistributions::<Coordinates, 2>::registered("maze4", &MAZE4, 5, "coordinates");
+    let protocol = distributions.protocol();
+    let goals = <_ as Task<8, 2, 10>>::training_goals(protocol.training).unwrap();
+    let mut agent = EpisodicGoalAgent(configured_agent::<8, 2, 10>(
+        8,
+        goals,
+        Some(reach_arm(ReachFilter::None, 0.0, true)),
+    ));
+    let mut rows = Vec::new();
+    run_goal_agent_protocol_with_sink(
+        &protocol,
+        &mut agent,
+        SEED,
+        &[60, 1000],
+        &RunMetadata::test("zero-share-value-writes"),
+        false,
+        &mut |row| rows.push(row),
+    );
+    assert_eq!(rows.len(), 2);
+    let mut preceding = 0;
+    for row in rows {
+        assert_eq!(row["agent"], "acs2her_shortened_per_goal_reward");
+        let entries = row["goal_reach"]["value_updates_per_goal"]
+            .as_array()
+            .unwrap();
+        assert_eq!(entries.len(), goals.len());
+        let counts = |route: &'static str| {
+            entries
+                .iter()
+                .map(move |entry| entry["updates"][route].as_u64().unwrap())
+        };
+        let diagnostics = &row["replay_diagnostics"]["per_goal_rewards"]["reward_updates"];
+        let original = counts("original").sum::<u64>();
+        let relabeled = counts("hindsight").sum::<u64>();
+        assert_eq!(original, diagnostics["original"].as_u64().unwrap());
+        assert_eq!(relabeled, diagnostics["relabeled"].as_u64().unwrap());
+        assert!(original > 0 && relabeled > preceding);
+        assert!(counts("hindsight").filter(|&writes| writes > 0).count() > 1);
+        assert!(counts("trajectory_utility").all(|writes| writes == 0));
+        preceding = relabeled;
+    }
+}
+
+#[test]
 fn goal_reach_counters_leave_all_five_arms_and_their_random_streams_unchanged() {
     let distributions =
         MazePairDistributions::<Coordinates, 2>::registered("maze4", &MAZE4, 5, "coordinates");

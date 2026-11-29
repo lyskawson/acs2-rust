@@ -618,6 +618,57 @@ fn goal_reach_counters_match_hand_counts_for_realized_routes() {
 }
 
 #[test]
+fn goal_reach_histogram_uses_the_first_visit_at_each_bucket_boundary() {
+    let goals = [goal(8), goal(9)];
+    let mut store = TrajectoryStore::new(30);
+    let id = store
+        .insert(trajectory(9, &[0, 1, 2, 3, 4, 5, 6, 7, 6, 8, 7, 8, 9]))
+        .unwrap();
+    let stored = store.episode(id).unwrap();
+    let mut sampler = acs2_trajectory::Sampler::new(
+        SamplerConfiguration {
+            selection: Selection {
+                strategy: GoalStrategy::Future,
+                admissibility: Admissibility::CounterfactualEpisode,
+                candidate_filter: false,
+            },
+            relabeled_proportion: 2.0 / 3.0,
+            truncation: TruncationMode::Bootstrap,
+        },
+        ChaChaRandomSource::from_seed(7),
+    );
+    for (transition, expected) in [
+        (7, [0, 1, 0, 0, 0]),
+        (6, [0, 0, 1, 0, 0]),
+        (5, [0, 0, 1, 0, 0]),
+        (4, [0, 0, 0, 1, 0]),
+        (1, [0, 0, 0, 1, 0]),
+        (0, [0, 0, 0, 0, 1]),
+    ] {
+        let sample = sampler
+            .draw_routed::<1, 1, 2>(
+                &store,
+                (id, transition),
+                &OBJECTIVE,
+                DrawRoute::TrajectoryUtility(Some(goal(8))),
+            )
+            .unwrap();
+        assert!(!sample.provenance.fallback);
+        let mut counters =
+            GoalReachCounters::new(UtilityConfiguration::pilot(Measure::RandomGoal), &goals);
+        counters.record(stored, &sample, 1, false);
+        assert_eq!(
+            counters.trajectory_utility,
+            CopyFirstReach {
+                lookahead: expected,
+                unreached: 0
+            },
+            "transition {transition}"
+        );
+    }
+}
+
+#[test]
 fn dose_stream_forces_only_assigned_tu_draws_and_writes_to_the_original_route() {
     let goals = [0, 1, 2, 3, 4, 5, 9].map(goal);
     let mut learner = learner(&goals);
