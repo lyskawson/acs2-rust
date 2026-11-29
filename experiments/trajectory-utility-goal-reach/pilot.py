@@ -9,13 +9,17 @@ import time
 from reach_registration import HERE, REPO, STUDY, configuration, digest, pilot_runs, read, registered
 import collect
 from grid_launch import allocation_fields
-from grid_protocol import atomic_json, load_plan, require_budget, seconds, stop_phase
+from grid_protocol import TERMINAL, allocation_rows, atomic_json, load_plan, require_budget, seconds, stop_phase
+from grid_scope import SACCT_FIELDS
+import pair_schema
+from schema import per_pair_enabled
 from submit import execute, shared_reservation
 from validate_reach import cumulative, validate_row
 
 HOME = Path.home()
 CLONE = (HOME / 'acs2-tu').resolve()
-ROOT = (HOME / 'tu_runs' / STUDY).resolve()
+STUDY_ROOT = (HOME / 'tu_runs' / STUDY).resolve()
+ROOT = STUDY_ROOT
 BINARY = REPO / 'target/x86_64-unknown-linux-musl/release/acs2-measure'
 BUILD = HERE.parent / 'trajectory-utility-measures/build.sh'
 SCRIPT = HERE / 'measure.sh'
@@ -63,19 +67,46 @@ def base_command(limit, memory):
             f'--mem={memory}M', f'--time={limit // 60}', '--no-requeue']
 
 
-def start(commit):
+def stopped_pilot():
+    if not (STUDY_ROOT / 'STOP.json').exists():
+        raise ValueError('a retry requires a recorded failed pilot')
+    submissions = STUDY_ROOT / 'submissions'
+    build = read(submissions / 'build.json')
+    plans = [read(path) for path in sorted((STUDY_ROOT / 'assignments').glob('*.json'))]
+    arrays = {read(submissions / f"{plan['limit_seconds']}.json")['array_id']: plan for plan in plans}
+    expected = {str(build['array_id']): build['assignment']['limit_seconds']}
+    expected.update({f'{job}_{index}': plan['limit_seconds']
+                     for job, plan in arrays.items() for index in range(len(plan['runs']))})
+    ids = ','.join(map(str, [build['array_id'], *arrays]))
+    text = execute(['sacct', '--array', '-P', '-j', ids, '--format=' + SACCT_FIELDS])
+    found = [row for row in allocation_rows(text) if row['JobID'] in expected]
+    if (len(found) != len(expected) or {row['JobID'] for row in found} != set(expected)
+            or any(row['State'].split()[0].split('+')[0] not in TERMINAL
+                   or not 0 <= int(row['CPUTimeRAW']) <= expected[row['JobID']] for row in found)):
+        raise ValueError('earlier pilot jobs have not all settled')
+    return text, sum(int(row['CPUTimeRAW']) for row in found)
+
+
+def start(commit, retry=False):
+    global ROOT
     pinned(commit)
     plan, _, _ = registered()
     jobs = defaultdict(list)
     for run in pilot_runs():
         jobs[run['limit_seconds']].append(run)
     remaining = BUILD_LIMIT + sum(limit * len(runs) for limit, runs in jobs.items())
-    require_budget(0, dict(spent_seconds=0, reserved_seconds=0), remaining,
+    earlier, spent = stopped_pilot() if retry else (None, 0)
+    if retry:
+        ROOT = STUDY_ROOT / 'retry'
+    require_budget(0, dict(spent_seconds=spent, reserved_seconds=0), remaining,
                    plan['pilot']['cpu_hour_limit_including_reservations'])
     grant(remaining)
     ROOT.mkdir(parents=True, exist_ok=False)
     for directory in ('build', 'logs', 'assignments', 'submissions', 'attempts'):
         (ROOT / directory).mkdir()
+    if earlier is not None:
+        (ROOT / 'earlier-accounting.psv').write_text(earlier)
+        atomic_json(ROOT / 'earlier-usage.json', dict(allocation_cpu_seconds=spent))
     registration_sha256 = digest(HERE / 'plan.json')
     build_sha256 = digest(BUILD)
     build = submit(base_command(BUILD_LIMIT, 8192) + ['--job-name=tu-reach-build',
@@ -109,6 +140,10 @@ def allocation(array_id, task_id):
 
 
 def worker(path, sha):
+    global ROOT
+    ROOT = path.parent.parent
+    if ROOT not in (STUDY_ROOT, STUDY_ROOT / 'retry'):
+        raise ValueError('assignment is outside the pilot')
     stop = ROOT / 'STOP.json'
     if stop.exists():
         raise RuntimeError('pilot stopped')
@@ -167,6 +202,7 @@ def result_rows(attempt):
 
 
 def run_collector(manifest, commit, attempt):
+    pair_schema.enabled = per_pair_enabled
     collect.validate_row = validate_row
     collect.run(argparse.Namespace(manifest=manifest, binary=str(SCRIPT), commit=commit,
                                    output=attempt, index=0, sample_interval=0.2))
@@ -176,6 +212,8 @@ if __name__ == '__main__':
     action, *arguments = sys.argv[1:]
     if action == 'submit':
         start(*arguments)
+    elif action == 'retry':
+        start(*arguments, retry=True)
     elif action == 'worker':
         worker(Path(arguments[0]), arguments[1])
     elif action == 'collect':

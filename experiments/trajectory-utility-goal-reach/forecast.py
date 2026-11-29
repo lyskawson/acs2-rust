@@ -158,6 +158,10 @@ def write_csv(path, rows):
 
 
 def main(root, archives, output):
+    earlier_charge = 0
+    if (root / 'STOP.json').exists() and (root / 'retry/earlier-usage.json').is_file():
+        root = root / 'retry'
+        earlier_charge = read(root / 'earlier-usage.json')['allocation_cpu_seconds']
     if (root / 'STOP.json').exists():
         raise ValueError('pilot stopped; reconcile every attempt before forecasting')
     plan, _, _ = registered()
@@ -168,9 +172,10 @@ def main(root, archives, output):
     if digest(archive_cost_path) != plan['pilot']['archive_cost_sha256']:
         raise ValueError('archive cost evidence checksum differs')
     with archive_cost_path.open(newline='') as source:
-        estimates, limits, summary = forecast(csv.DictReader(source), costs, plan, spent)
+        estimates, limits, summary = forecast(csv.DictReader(source), costs, plan, spent + earlier_charge)
     summary.update(pilot_reserved_cpu_seconds=reservations, measurement_commit=build['assignment']['commit'],
                    build_charge_seconds=int(indexed[str(build['array_id'])]['CPUTimeRAW']),
+                   earlier_failed_pilot_charge_seconds=earlier_charge,
                    excluded_archive_fields=sorted(OMIT) + ['goal_reach', 'utility CPU', 'extended evaluation CPU',
                                                              'extended cap when absent from the original'])
     output.mkdir(parents=True, exist_ok=False)
