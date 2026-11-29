@@ -3,7 +3,10 @@ import csv
 import math
 from pathlib import Path
 
-from reach_registration import BLOCKS, RANDOM, S1, configuration, digest, pilot_runs, read, registered
+from reach_registration import (
+    AMENDMENT, BLOCKS, HERE, MATCHED, RANDOM, S1,
+    configuration, digest, label, pilot_runs, read, registered, verify_dose_sources,
+)
 from grid_protocol import allocation_rows, atomic_json
 from grid_identity import OMIT
 from validate_reach import compare_archive, cumulative, validate_row
@@ -13,6 +16,8 @@ import collect
 def account(root, runs):
     records = allocation_rows((root / 'accounting.psv').read_text())
     build = read(root / 'submissions/build.json')
+    if build['assignment']['amendment_sha256'] != digest(AMENDMENT):
+        raise ValueError('build does not match the amendment')
     expected = {str(build['array_id']): build['assignment']['limit_seconds']}
     allocations = {}
     for assignment in sorted((root / 'assignments').glob('*.json')):
@@ -40,10 +45,12 @@ def account(root, runs):
     return indexed, allocations, build, spent, sum(expected.values())
 
 
-def measure(root, archives, runs, plan, indexed, allocations, build):
+def measure(root, archives, runs, plan, indexed, allocations, build, previous):
     refs = {(ref['task'], ref['arm']): ref for ref in plan['archive_identity_seed42']}
     costs = {}
     identities = []
+    reproductions = []
+    realized = {}
     for run in runs:
         task, arm, seed = run['task'], run['arm'], run['seed']
         key = task, arm['label']
@@ -69,6 +76,18 @@ def measure(root, archives, runs, plan, indexed, allocations, build):
         for row, target in zip(rows, config['targets']):
             validate_row(row, config, arm['agent'], seed, manifest['measurement_commit'], target)
         cumulative(rows)
+        realized[key] = {row['nominal_step']: row['goal_reach']['realized_tu_share'] for row in rows}
+        if arm['agent'] != MATCHED:
+            earlier = root.parent / 'retry/attempts' / attempt.name / path.parent.name / path.name
+            checksum = digest(earlier)
+            if checksum != previous[key]:
+                raise ValueError(f'earlier pilot row checksum differs: {key}')
+            archived, tail = collect.complete_rows(earlier)
+            if tail or [row['nominal_step'] for row in archived] != config['targets']:
+                raise ValueError('earlier pilot has incomplete checkpoint sequence')
+            comparison = compare_archive(rows, archived, seed, config['targets'], BLOCKS, previous_pilot=True)
+            reproductions.append(dict(comparison, task=task, arm=arm['label'],
+                                      source_sha256=checksum, path=str(earlier)))
         source_arm = arm['archive_identity']
         if source_arm:
             ref = refs[task, source_arm]
@@ -93,7 +112,24 @@ def measure(root, archives, runs, plan, indexed, allocations, build):
                           utility_cpu_seconds=cost.get('cpu_seconds', 0),
                           extended_test_cpu_seconds=final['test_caps']['extended']['cumulative_cpu_seconds'],
                           rows=len(rows), rows_sha256=completion['sha256']['rows.jsonl'])
-    return costs, identities
+    if len(reproductions) != 36 or len(identities) != 18:
+        raise ValueError('identity scope is incomplete')
+    return costs, identities, reproductions, realized
+
+
+def dose_match(realized, plan):
+    output = []
+    matched = label(MATCHED, '3/4')
+    reached = label(RANDOM + '_reached', '3/4')
+    for task, maze in plan['mazes'].items():
+        q = plan['dose_control']['mazes'][task]['q_m']
+        for point in maze['checkpoints']:
+            m, r = realized[task, matched][point], realized[task, reached][point]
+            difference = m - r
+            output.append(dict(task=task, checkpoint=point, q_m=q, matched_share=m, reached_share=r,
+                               difference=difference, acceptance_checked=point >= 10_000,
+                               within_tolerance=abs(difference) <= 0.03))
+    return output
 
 
 def forecast(archive_costs, costs, plan, pilot_spent):
@@ -122,7 +158,8 @@ def forecast(archive_costs, costs, plan, pilot_spent):
         peak_allocation_ratio = max(1, *(source_rows[task, source, seed][1] / seed_42_process
                                          for seed in plan['seeds']))
         wall_basis = max(pilot['allocation_cpu_seconds'], pilot['process_cpu_seconds'] * peak_allocation_ratio)
-        limit = math.ceil((wall_basis * plan['forecast']['attempt_spread'] + 120) / 60) * 60
+        limit = math.ceil((wall_basis * plan['forecast']['attempt_spread']
+                           + plan['forecast']['overhead_seconds']) / 60) * 60
         total_reserved = limit * (len(plan['seeds']) - 1)
         limits.append(dict(task=task, arm=arm, historical_arm=source, process_ratio=process_ratio,
                            peak_allocation_to_seed42_process_ratio=peak_allocation_ratio, wall_basis_seconds=wall_basis,
@@ -136,9 +173,9 @@ def forecast(archive_costs, costs, plan, pilot_spent):
                                   allocation_state='measured' if seed == 42 else 'forecast',
                                   time_limit_seconds=limit))
     reserve = sum(limit['reservation_seconds'] for limit in limits)
-    if len(estimates) != plan['runs'] or len(limits) != 36:
-        raise ValueError('forecast does not cover all 720 runs')
-    summary = dict(runs=len(estimates), pilot_runs=36, remaining_runs=684,
+    if len(estimates) != plan['runs'] or len(limits) != plan['pilot']['cells']:
+        raise ValueError('forecast does not cover the amended grid')
+    summary = dict(runs=len(estimates), pilot_runs=len(limits), remaining_runs=len(estimates) - len(limits),
                    attempt_spread=plan['forecast']['attempt_spread'],
                    expected_process_cpu_seconds=sum(row['process_cpu_seconds'] for row in estimates),
                    expected_allocation_cpu_seconds=sum(row['allocation_cpu_seconds'] for row in estimates),
@@ -158,16 +195,34 @@ def write_csv(path, rows):
 
 
 def main(root, archives, output):
-    earlier_charge = 0
-    if (root / 'STOP.json').exists() and (root / 'retry/earlier-usage.json').is_file():
-        root = root / 'retry'
-        earlier_charge = read(root / 'earlier-usage.json')['allocation_cpu_seconds']
+    root, archives = root.resolve(), archives.resolve()
+    root = root / 'dose-control'
     if (root / 'STOP.json').exists():
         raise ValueError('pilot stopped; reconcile every attempt before forecasting')
     plan, _, _ = registered()
+    verify_dose_sources(root.parent, plan)
+    earlier_charge = read(root / 'earlier-usage.json')['allocation_cpu_seconds']
+    if earlier_charge != plan['pilot']['historical_spent_seconds']:
+        raise ValueError('pilot ledger omits previously spent CPU')
     runs = pilot_runs()
     indexed, allocations, build, spent, reservations = account(root, runs)
-    costs, identities = measure(root, archives, runs, plan, indexed, allocations, build)
+    if earlier_charge + reservations > plan['pilot']['cpu_hour_limit_including_reservations'] * 3600:
+        raise ValueError('cumulative pilot reservation exceeds its limit')
+    previous_path = root.parent / 'costs/pilot-costs.csv'
+    if digest(previous_path) != read(HERE / 'final-plan.json')['evidence_sha256']['costs/pilot-costs.csv']:
+        raise ValueError('earlier pilot evidence changed')
+    with previous_path.open(newline='') as source:
+        previous = {(row['task'], row['arm']): row['rows_sha256'] for row in csv.DictReader(source)}
+    costs, identities, reproductions, shares = measure(root, archives, runs, plan, indexed, allocations, build, previous)
+    output.mkdir(parents=True, exist_ok=False)
+    write_csv(output / 'pilot-costs.csv', list(costs.values()))
+    atomic_json(output / 'archive-identity.json', identities)
+    atomic_json(output / 'earlier-pilot-identity.json', reproductions)
+    matching = dose_match(shares, plan)
+    write_csv(output / 'dose-match.csv', matching)
+    failing = [row for row in matching if row['acceptance_checked'] and not row['within_tolerance']]
+    if failing:
+        raise ValueError(f'dose match missed the registered tolerance in {len(failing)} cells')
     archive_cost_path = archives / 'trajectory-utility-proportions/registered-analysis/run-costs.csv'
     if digest(archive_cost_path) != plan['pilot']['archive_cost_sha256']:
         raise ValueError('archive cost evidence checksum differs')
@@ -175,14 +230,15 @@ def main(root, archives, output):
         estimates, limits, summary = forecast(csv.DictReader(source), costs, plan, spent + earlier_charge)
     summary.update(pilot_reserved_cpu_seconds=reservations, measurement_commit=build['assignment']['commit'],
                    build_charge_seconds=int(indexed[str(build['array_id'])]['CPUTimeRAW']),
-                   earlier_failed_pilot_charge_seconds=earlier_charge,
+                   earlier_pilot_charge_seconds=earlier_charge,
+                   amended_pilot_charge_seconds=spent,
+                   peak_cumulative_pilot_commitment_seconds=earlier_charge + reservations,
+                   amended_pilot_measurement_cpu_seconds=spent - int(indexed[str(build['array_id'])]['CPUTimeRAW']),
+                   amendment_sha256=digest(AMENDMENT),
                    excluded_archive_fields=sorted(OMIT) + ['goal_reach', 'utility CPU', 'extended evaluation CPU',
                                                              'extended cap when absent from the original'])
-    output.mkdir(parents=True, exist_ok=False)
-    write_csv(output / 'pilot-costs.csv', list(costs.values()))
     write_csv(output / 'forecast-runs.csv', estimates)
     write_csv(output / 'time-limits.csv', limits)
-    atomic_json(output / 'archive-identity.json', identities)
     atomic_json(output / 'forecast.json', summary)
 
 

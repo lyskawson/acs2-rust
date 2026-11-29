@@ -3,7 +3,7 @@ use std::time::{Duration, Instant};
 
 use acs2_agents::acs2er::Agent as Acs2ErAgent;
 use acs2_agents::acs2er::replay::ReplayConfiguration;
-use acs2_agents::acs2tuher::{Measure as UtilityMeasure, ReachFilter, UtilityConfiguration, UtilityRandom};
+use acs2_agents::acs2tuher::{Measure as UtilityMeasure, ReachFilter, UtilityConfiguration, UtilityRandom, MATCHED_ARM};
 use acs2_core::learning::replay::ReplaySample;
 use acs2_core::learning::action_selection::{ActionSelector, BestAction, EpsilonGreedy};
 use acs2_agents::acs2::Agent;
@@ -84,6 +84,13 @@ impl AgentKind {
             "acs2tuher_random_goal" if proportion == 2.0 / 3.0 => Ok(Self::Acs2TuHer(UtilityConfiguration::pilot(UtilityMeasure::RandomGoal))),
             "acs2tuher_random_goal_unreached" if proportion == 2.0 / 3.0 => Ok(Self::Acs2TuHer(UtilityConfiguration {
                 reach_filter: ReachFilter::Unreached,
+                ..UtilityConfiguration::pilot(UtilityMeasure::RandomGoal)
+            })),
+            MATCHED_ARM if proportion == 2.0 / 3.0 => Ok(Self::Acs2TuHer(UtilityConfiguration {
+                reach_filter: ReachFilter::Unreached,
+                tu_share: 0.75,
+                goal_reach_counters: true,
+                dose_fallback_probability: Some(0.0),
                 ..UtilityConfiguration::pilot(UtilityMeasure::RandomGoal)
             })),
             "acs2tuher_random_goal_reached" if proportion == 2.0 / 3.0 => Ok(Self::Acs2TuHer(UtilityConfiguration {
@@ -919,10 +926,7 @@ where T: Task<S, G, M>, F: FnMut(Value),
         AgentKind::Acs2HerShortenedPerGoalReward | AgentKind::Acs2TuHer(_) => {
             let goals = task.training_goals().expect("per-goal rewards require an explicit finite goal set");
             let utility = match kind {
-                AgentKind::Acs2TuHer(parameters) => Some((parameters, UtilityRandom {
-                    routes: ChaChaRandomSource::from_seed_and_stream(seed, acs2_agents::acs2tuher::ROUTE_STREAM),
-                    candidates: ChaChaRandomSource::from_seed_and_stream(seed, acs2_agents::acs2tuher::CANDIDATE_STREAM),
-                })),
+                AgentKind::Acs2TuHer(parameters) => Some((parameters, UtilityRandom::seeded(seed, parameters))),
                 _ => None,
             };
             let mut agent = crate::agents::EpisodicGoalAgent(

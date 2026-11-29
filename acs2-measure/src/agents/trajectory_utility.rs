@@ -1,6 +1,6 @@
 use acs2_agents::acs2tuher::{
     ByRoute, CopyFirstReach, GoalReachCounters, Measurements, ReachFilter, UtilityConfiguration,
-    CANDIDATE_STREAM, ROUTE_STREAM,
+    CANDIDATE_STREAM, DOSE_FALLBACK_STREAM, ROUTE_STREAM,
 };
 use serde_json::{json, Value};
 
@@ -18,6 +18,10 @@ pub(super) fn parameters(config: UtilityConfiguration) -> Value {
     }
     if config.reach_filter != ReachFilter::None {
         parameters["reach_filter"] = json!(config.reach_filter.name());
+    }
+    if let Some(probability) = config.dose_fallback_probability {
+        parameters["dose_fallback_probability"] = json!(probability);
+        parameters["dose_fallback_stream"] = json!(DOSE_FALLBACK_STREAM);
     }
     parameters
 }
@@ -47,9 +51,10 @@ pub(super) fn goal_reach<const G: usize>(stats: &GoalReachCounters<G>) -> Value 
         "requested_tu_share": stats.tu_share() * (2.0 / 3.0),
         "realized_tu_share": (total > 0).then(|| draws.trajectory_utility as f64 / total as f64),
         "tu_fallbacks": stats.tu_fallbacks,
+        "forced_tu_fallbacks": stats.forced_tu_fallbacks,
         "realized_draws": by_route(draws),
         "value_updates_per_goal": updates,
-        "reward_updates": by_route(stats.reward_updates),
+        "reward_carrying_updates": by_route(stats.reward_carrying_updates),
         "copy_first_reach": {
             "hindsight": copy_reach(stats.hindsight),
             "trajectory_utility": copy_reach(stats.trajectory_utility),

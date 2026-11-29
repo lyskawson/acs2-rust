@@ -65,6 +65,7 @@ fn rngs() -> UtilityRandom<ChaChaRandomSource> {
     UtilityRandom {
         routes: ChaChaRandomSource::from_seed_and_stream(42, ROUTE_STREAM),
         candidates: ChaChaRandomSource::from_seed_and_stream(42, CANDIDATE_STREAM),
+        dose_fallback: None,
     }
 }
 
@@ -296,6 +297,7 @@ fn refresh_is_strictly_after_the_age_limit_and_resamples_seen_goals() {
         UtilityRandom {
             routes: Last,
             candidates: Last,
+            dose_fallback: None,
         },
         &real,
     );
@@ -475,7 +477,7 @@ fn reach_filter_restricts_the_existing_pool_and_empty_assignments_fall_back() {
     assert!(fallback.provenance.fallback);
     assert_eq!(sampler.counters().fallbacks, 1);
     let mut counters = GoalReachCounters::new(utility.configuration, &goals);
-    counters.record(store.episode(id).unwrap(), &fallback, 2);
+    counters.record(store.episode(id).unwrap(), &fallback, 2, false);
     assert_eq!(counters.tu_fallbacks, 1);
     assert_eq!(counters.realized_draws.original, 1);
     for g in [0, 1, 2, 4, 5] {
@@ -558,7 +560,7 @@ fn goal_reach_counters_match_hand_counts_for_realized_routes() {
         let sample = sampler
             .draw_routed::<1, 1, 2>(&store, (id, index), &OBJECTIVE, route)
             .unwrap();
-        counters.record(store.episode(id).unwrap(), &sample, writes);
+        counters.record(store.episode(id).unwrap(), &sample, writes, false);
     }
     assert_eq!(
         counters.value_updates_per_goal[&goal(8)].trajectory_utility,
@@ -591,7 +593,7 @@ fn goal_reach_counters_match_hand_counts_for_realized_routes() {
         }
     );
     assert_eq!(
-        counters.reward_updates,
+        counters.reward_carrying_updates,
         ByRoute {
             original: 4,
             hindsight: 0,
@@ -613,4 +615,109 @@ fn goal_reach_counters_match_hand_counts_for_realized_routes() {
         }
     );
     assert_eq!(counters.tu_fallbacks, 1);
+}
+
+#[test]
+fn dose_stream_forces_only_assigned_tu_draws_and_writes_to_the_original_route() {
+    let goals = [0, 1, 2, 3, 4, 5, 9].map(goal);
+    let mut learner = learner(&goals);
+    let mut store = TrajectoryStore::new(30);
+    let id = store.insert(trajectory(9, &[0, 1, 2, 3])).unwrap();
+    let parameters = UtilityConfiguration {
+        reach_filter: ReachFilter::Unreached,
+        tu_share: 0.75,
+        ..UtilityConfiguration::pilot(Measure::RandomGoal)
+    };
+    let probability = 0.6;
+    let matched = UtilityConfiguration {
+        dose_fallback_probability: Some(probability),
+        ..parameters
+    };
+    let mut base = Utility::new(parameters, UtilityRandom::seeded(42, parameters), &goals);
+    let mut control = Utility::new(matched, UtilityRandom::seeded(42, matched), &goals);
+    for utility in [&mut base, &mut control] {
+        utility.on_insertion(&store, id, &OBJECTIVE, &scoring(&learner), 0);
+    }
+    let mut expected_rng = ChaChaRandomSource::from_seed_and_stream(42, DOSE_FALLBACK_STREAM);
+    let sampler = || {
+        acs2_trajectory::Sampler::new(
+            learner.sampler().configuration(),
+            ChaChaRandomSource::from_seed(17),
+        )
+    };
+    let mut baseline_sampler = sampler();
+    let mut matched_sampler = sampler();
+    let mut counters = GoalReachCounters::new(matched, &goals);
+    let (mut expected_forced, mut forced_writes, mut natural_fallbacks) = (0, 0, 0);
+    for index in 0..200 {
+        if index == 30 {
+            store.insert(trajectory(4, &[0, 1])).unwrap();
+            store.insert(trajectory(5, &[0, 1])).unwrap();
+        }
+        let time = if index < 30 {
+            index
+        } else {
+            2_001 + 100 * index
+        };
+        let (route, _) = base.pick_route(&store, id, &OBJECTIVE, &scoring(&learner), time);
+        let expected = match route {
+            DrawRoute::TrajectoryUtility(Some(_)) => expected_rng.gen_bool(probability),
+            DrawRoute::TrajectoryUtility(None) => {
+                natural_fallbacks += 1;
+                false
+            }
+            _ => false,
+        };
+        let (actual_route, forced) =
+            control.pick_route(&store, id, &OBJECTIVE, &scoring(&learner), time);
+        assert_eq!(forced, expected);
+        assert_eq!(base.assignments[&id].goal, control.assignments[&id].goal);
+        assert_eq!(
+            base.assignments[&id].evaluated_at,
+            control.assignments[&id].evaluated_at
+        );
+        let position = (id, 0);
+        let baseline = baseline_sampler
+            .draw_routed::<1, 1, 2>(&store, position, &OBJECTIVE, route)
+            .unwrap();
+        let draw = matched_sampler
+            .draw_routed::<1, 1, 2>(&store, position, &OBJECTIVE, actual_route)
+            .unwrap();
+        let before = scoring(&learner).rewards.updates();
+        learner.learn_draw(&draw, time);
+        let after = scoring(&learner).rewards.updates();
+        let writes = after.original + after.relabeled - before.original - before.relabeled;
+        if expected {
+            expected_forced += 1;
+            forced_writes += writes;
+            assert_eq!(draw.goal, goal(9));
+            assert_eq!(draw.provenance.origin, SampleOrigin::Original);
+            assert!(draw.provenance.fallback);
+            assert_eq!(before.relabeled, after.relabeled);
+        } else {
+            assert_eq!(draw, baseline);
+        }
+        counters.record(store.episode(id).unwrap(), &draw, writes, forced);
+    }
+    assert!(expected_forced > 0 && forced_writes > 0 && natural_fallbacks > 0);
+    assert!(counters.realized_draws.trajectory_utility > 0);
+    assert_eq!(counters.forced_tu_fallbacks, expected_forced);
+    assert_eq!(counters.tu_fallbacks, expected_forced + natural_fallbacks);
+    assert!(counters.value_updates_per_goal[&goal(9)].original >= forced_writes);
+    assert_eq!(
+        baseline_sampler.random_source().capture_state(),
+        matched_sampler.random_source().capture_state()
+    );
+    assert_eq!(
+        base.rng.routes.capture_state(),
+        control.rng.routes.capture_state()
+    );
+    assert_eq!(
+        base.rng.candidates.capture_state(),
+        control.rng.candidates.capture_state()
+    );
+    assert_eq!(
+        expected_rng.capture_state(),
+        control.rng.dose_fallback.unwrap().capture_state()
+    );
 }

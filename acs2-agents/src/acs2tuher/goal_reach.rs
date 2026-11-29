@@ -51,9 +51,10 @@ impl CopyFirstReach {
 pub struct GoalReachCounters<const G: usize> {
     pub(super) configuration: UtilityConfiguration,
     pub value_updates_per_goal: BTreeMap<Goal<G>, ByRoute>,
-    pub reward_updates: ByRoute,
+    pub reward_carrying_updates: ByRoute,
     pub realized_draws: ByRoute,
     pub tu_fallbacks: u64,
+    pub forced_tu_fallbacks: u64,
     pub hindsight: CopyFirstReach,
     pub trajectory_utility: CopyFirstReach,
 }
@@ -66,9 +67,10 @@ impl<const G: usize> GoalReachCounters<G> {
                 .iter()
                 .map(|&goal| (goal, ByRoute::default()))
                 .collect(),
-            reward_updates: ByRoute::default(),
+            reward_carrying_updates: ByRoute::default(),
             realized_draws: ByRoute::default(),
             tu_fallbacks: 0,
+            forced_tu_fallbacks: 0,
             hindsight: CopyFirstReach::default(),
             trajectory_utility: CopyFirstReach::default(),
         }
@@ -87,6 +89,7 @@ impl<const G: usize> GoalReachCounters<G> {
         episode: &StoredEpisode<S, G>,
         sample: &DrawnSample<G, M>,
         writes: u64,
+        forced: bool,
     ) {
         let route = realized_route(sample);
         self.value_updates_per_goal
@@ -96,14 +99,15 @@ impl<const G: usize> GoalReachCounters<G> {
         self.realized_draws.record(route, 1);
         let entered = episode.achieved(sample.transition) != &sample.goal
             && episode.achieved(sample.transition + 1) == &sample.goal;
-        self.reward_updates
+        self.reward_carrying_updates
             .record(route, writes * u64::from(entered));
         let copies = match route {
             DrawRoute::Original => {
-                self.tu_fallbacks += u64::from(
-                    sample.provenance.fallback
-                        && sample.provenance.requested_strategy == GoalStrategy::TrajectoryUtility,
-                );
+                let tu_fallback = sample.provenance.fallback
+                    && sample.provenance.requested_strategy == GoalStrategy::TrajectoryUtility;
+                debug_assert!(!forced || tu_fallback);
+                self.tu_fallbacks += u64::from(tu_fallback);
+                self.forced_tu_fallbacks += u64::from(forced);
                 return;
             }
             DrawRoute::Hindsight => &mut self.hindsight,

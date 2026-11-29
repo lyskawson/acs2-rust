@@ -4,7 +4,7 @@ use std::mem::size_of;
 use acs2_core::checkpoint::AgentState;
 use acs2_core::ports::goal::Goal;
 use acs2_core::support::config::Configuration;
-use acs2_core::support::rng::RandomSource;
+use acs2_core::support::rng::{ChaChaRandomSource, RandomSource};
 use acs2_core::trial::TruncationMode;
 use acs2_trajectory::{
     DrawRoute, DrawnSample, EpisodeId, GoalEvaluator, SampleOrigin, TrajectoryStore,
@@ -26,6 +26,8 @@ mod tests;
 
 pub const ROUTE_STREAM: u64 = 10;
 pub const CANDIDATE_STREAM: u64 = 11;
+pub const DOSE_FALLBACK_STREAM: u64 = 14;
+pub const MATCHED_ARM: &str = "acs2tuher_random_goal_unreached_matched";
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Measure {
@@ -52,6 +54,7 @@ pub struct UtilityConfiguration {
     pub refresh_steps: Option<u64>,
     pub reach_filter: ReachFilter,
     pub goal_reach_counters: bool,
+    pub dose_fallback_probability: Option<f64>,
 }
 
 impl UtilityConfiguration {
@@ -63,10 +66,14 @@ impl UtilityConfiguration {
             refresh_steps: Some(2_000),
             reach_filter: ReachFilter::None,
             goal_reach_counters: false,
+            dose_fallback_probability: None,
         }
     }
 
     pub fn name(self) -> &'static str {
+        if self.dose_fallback_probability.is_some() {
+            return MATCHED_ARM;
+        }
         match self.reach_filter {
             ReachFilter::None => self.measure.name(),
             ReachFilter::Unreached => "acs2tuher_random_goal_unreached",
@@ -92,6 +99,28 @@ impl UtilityConfiguration {
                 || (self.measure == Measure::RandomGoal && self.tu_share > 0.0),
             "a TU reach filter requires an active random goal route"
         );
+        if let Some(probability) = self.dose_fallback_probability {
+            assert!(
+                (0.0..1.0).contains(&probability),
+                "TU dose fallback probability must be in [0, 1)"
+            );
+            assert!(
+                (
+                    self.measure,
+                    self.reach_filter,
+                    self.tu_share,
+                    self.candidates,
+                    self.refresh_steps
+                ) == (
+                    Measure::RandomGoal,
+                    ReachFilter::Unreached,
+                    0.75,
+                    8,
+                    Some(2_000)
+                ),
+                "TU dose matching requires random unreached goals at share 0.75, K=8 and F=2000"
+            );
+        }
     }
 
     fn route<const G: usize>(self, rng: &mut impl RandomSource) -> DrawRoute<G> {
@@ -115,6 +144,20 @@ impl UtilityConfiguration {
 pub struct UtilityRandom<P> {
     pub routes: P,
     pub candidates: P,
+    pub dose_fallback: Option<P>,
+}
+
+impl UtilityRandom<ChaChaRandomSource> {
+    pub fn seeded(seed: u64, configuration: UtilityConfiguration) -> Self {
+        Self {
+            routes: ChaChaRandomSource::from_seed_and_stream(seed, ROUTE_STREAM),
+            candidates: ChaChaRandomSource::from_seed_and_stream(seed, CANDIDATE_STREAM),
+            dose_fallback: configuration
+                .dose_fallback_probability
+                .filter(|&q| q > 0.0)
+                .map(|_| ChaChaRandomSource::from_seed_and_stream(seed, DOSE_FALLBACK_STREAM)),
+        }
+    }
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -197,6 +240,12 @@ struct Utility<const G: usize, P> {
 
 impl<const G: usize, P: RandomSource> Utility<G, P> {
     fn new(configuration: UtilityConfiguration, rng: UtilityRandom<P>, goals: &[Goal<G>]) -> Self {
+        assert_eq!(
+            rng.dose_fallback.is_some(),
+            configuration
+                .dose_fallback_probability
+                .is_some_and(|q| q > 0.0)
+        );
         Self {
             configuration,
             rng,
@@ -254,6 +303,33 @@ impl<const G: usize, P: RandomSource> Utility<G, P> {
             self.evaluate(store, episode, evaluator, scoring, time, false);
         }
         self.assignments[&episode].goal
+    }
+
+    fn pick_route<const S: usize, const M: usize>(
+        &mut self,
+        store: &TrajectoryStore<S, G>,
+        episode: EpisodeId,
+        evaluator: &dyn GoalEvaluator<S, G>,
+        scoring: &Scoring<G, M>,
+        time: u64,
+    ) -> (DrawRoute<G>, bool) {
+        let route = self.configuration.route::<G>(&mut self.rng.routes);
+        if !matches!(route, DrawRoute::TrajectoryUtility(_)) {
+            return (route, false);
+        }
+        let goal = self.assigned_goal(store, episode, evaluator, scoring, time);
+        let forced = goal.is_some()
+            && self.rng.dose_fallback.as_mut().is_some_and(|rng| {
+                rng.gen_bool(
+                    self.configuration
+                        .dose_fallback_probability
+                        .expect("configured dose stream"),
+                )
+            });
+        (
+            DrawRoute::TrajectoryUtility(goal.filter(|_| !forced)),
+            forced,
+        )
     }
 
     #[inline(never)]
@@ -435,18 +511,26 @@ impl<const S: usize, const G: usize, const M: usize, R: RandomSource, P: RandomS
         };
         let mut measurements = utility.measurements();
         measurements.configuration.goal_reach_counters = false;
+        if measurements.configuration.dose_fallback_probability == Some(0.0) {
+            measurements.configuration.dose_fallback_probability = None;
+        }
         measurements.cost.cpu_nanoseconds = 0;
         measurements.cost.scoring_cpu_nanoseconds = 0;
         measurements.cost.insertion_cpu_nanoseconds = 0;
         measurements.cost.insertion_scoring_cpu_nanoseconds = 0;
-        format!(
+        let mut snapshot = format!(
             "{base}|{measurements:?}|{:?}|{:?}|{:?}|{:?}|{:?}",
             utility.assignments,
             utility.distinct_assigned_goals,
             utility.updates_per_goal,
             utility.rng.routes.capture_state(),
             utility.rng.candidates.capture_state()
-        )
+        );
+        if let Some(rng) = &utility.rng.dose_fallback {
+            use std::fmt::Write;
+            write!(snapshot, "|{:?}", rng.capture_state()).expect("format dose stream");
+        }
+        snapshot
     }
 }
 
@@ -505,6 +589,7 @@ impl<const S: usize, const G: usize, const M: usize, R: RandomSource, P: RandomS
                         episode,
                         sample,
                         after.original + after.relabeled - before.original - before.relabeled,
+                        false,
                     );
                     before = after;
                 });
@@ -525,19 +610,8 @@ impl<const S: usize, const G: usize, const M: usize, R: RandomSource, P: RandomS
             .expect("replay draw count");
         for _ in 0..draws {
             let transition = learner.select_transition();
-            let route = match utility.configuration.route::<G>(&mut utility.rng.routes) {
-                DrawRoute::Original => DrawRoute::Original,
-                DrawRoute::Hindsight => DrawRoute::Hindsight,
-                DrawRoute::TrajectoryUtility(_) => {
-                    DrawRoute::TrajectoryUtility(utility.assigned_goal(
-                        learner.store(),
-                        transition.0,
-                        env,
-                        &scoring(learner),
-                        now,
-                    ))
-                }
-            };
+            let (route, forced) =
+                utility.pick_route(learner.store(), transition.0, env, &scoring(learner), now);
             let sample = learner.draw_routed(transition, env, route);
             utility.draw_requests.record(route, 1);
             if sample.provenance.fallback {
@@ -563,7 +637,7 @@ impl<const S: usize, const G: usize, const M: usize, R: RandomSource, P: RandomS
                     .store()
                     .episode(sample.episode)
                     .expect("drawn episode retained");
-                counters.record(episode, &sample, writes);
+                counters.record(episode, &sample, writes, forced);
             }
         }
     }

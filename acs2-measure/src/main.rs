@@ -63,6 +63,7 @@ impl Options {
         let mut tu_refresh = None;
         let mut tu_share = None;
         let mut tu_goal_reach_counters = false;
+        let mut dose_fallback_probability = None;
         let mut second_test_cap = None;
         let mut args = std::env::args().skip(1);
         while let Some(flag) = args.next() {
@@ -114,6 +115,8 @@ impl Options {
                 "--replay-schedule" => replay_schedule = Some(value),
                 "--replay-order" => replay_order = Some(value),
                 "--tu-share" => tu_share = Some(value.parse().expect("TU share among copies")),
+                "--tu-dose-fallback" => dose_fallback_probability =
+                    Some(value.parse().expect("TU dose fallback probability")),
                 "--second-test-cap" => second_test_cap = Some(value.parse().expect("test cap")),
                 "--tu-candidates" => tu_candidates = Some(value.parse().expect("TU candidate count")),
                 "--tu-refresh" => tu_refresh = Some(match value.as_str() {
@@ -187,7 +190,11 @@ impl Options {
             assert!(agents.iter().all(|agent| matches!(agent, AgentKind::Acs2TuHer(_))),
                 "TU goal reach counters require TU presets");
         }
-        if tu_candidates.is_some() || tu_refresh.is_some() || tu_share.is_some() || tu_goal_reach_counters {
+        let matched = agents.iter().any(|agent| matches!(agent, AgentKind::Acs2TuHer(parameters)
+            if parameters.dose_fallback_probability.is_some()));
+        assert_eq!(matched, dose_fallback_probability.is_some(),
+            "--tu-dose-fallback is required for the matched arm and available only with that arm");
+        if tu_candidates.is_some() || tu_refresh.is_some() || tu_share.is_some() || tu_goal_reach_counters || matched {
             assert!(agents.iter().any(|agent| matches!(agent, AgentKind::Acs2TuHer(_))),
                 "TU parameters require a TU preset");
             for agent in &mut agents {
@@ -195,7 +202,10 @@ impl Options {
                     parameters.tu_share = tu_share.unwrap_or(parameters.tu_share);
                     parameters.candidates = tu_candidates.unwrap_or(parameters.candidates);
                     parameters.refresh_steps = tu_refresh.unwrap_or(parameters.refresh_steps);
-                    parameters.goal_reach_counters = tu_goal_reach_counters;
+                    parameters.goal_reach_counters |= tu_goal_reach_counters;
+                    if parameters.dose_fallback_probability.is_some() {
+                        parameters.dose_fallback_probability = dose_fallback_probability;
+                    }
                     parameters.validate();
                 }
             }

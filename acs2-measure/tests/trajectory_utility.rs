@@ -1,6 +1,5 @@
 use acs2_agents::acs2tuher::{
-    Agent, Measure, ReachFilter, UtilityConfiguration, UtilityRandom, CANDIDATE_STREAM,
-    ROUTE_STREAM,
+    Agent, Measure, ReachFilter, UtilityConfiguration, UtilityRandom, MATCHED_ARM, ROUTE_STREAM,
 };
 use acs2_agents::episodic_replay::{EpisodicAgent, EpisodicReplay};
 use acs2_core::ports::goal::{Goal, GoalLayout};
@@ -45,6 +44,13 @@ fn reach_arm(
     }
 }
 
+fn matched_arm(probability: f64, counters: bool) -> UtilityConfiguration {
+    UtilityConfiguration {
+        dose_fallback_probability: Some(probability),
+        ..reach_arm(ReachFilter::Unreached, 0.75, counters)
+    }
+}
+
 fn agent<const S: usize, const G: usize, const M: usize>(
     actions: usize,
     goals: &[Goal<G>],
@@ -73,15 +79,7 @@ fn configured_agent<const S: usize, const G: usize, const M: usize>(
         goals,
         ChaChaRandomSource::from_seed_and_stream(SEED, AGENT_STREAM),
         ChaChaRandomSource::from_seed_and_stream(SEED, acs2_trajectory::SAMPLER_STREAM),
-        parameters.map(|parameters| {
-            (
-                parameters,
-                UtilityRandom {
-                    routes: ChaChaRandomSource::from_seed_and_stream(SEED, ROUTE_STREAM),
-                    candidates: ChaChaRandomSource::from_seed_and_stream(SEED, CANDIDATE_STREAM),
-                },
-            )
-        }),
+        parameters.map(|parameters| (parameters, UtilityRandom::seeded(SEED, parameters))),
     )
 }
 
@@ -181,6 +179,7 @@ fn all_utility_presets_act_greedily_with_exploration_point_eight() {
             ..UtilityConfiguration::pilot(measure)
         })
         .chain(REACH_ARMS.map(|(filter, share)| reach_arm(filter, share, true)))
+        .chain([matched_arm(0.6, true)])
     {
         let mut agent = configured_agent::<2, 1, 3>(2, &[first, second], Some(parameters));
         let learner = agent.learner();
@@ -531,17 +530,21 @@ fn reach_controls_reproduce_the_original_archived_rows_including_pairs() {
 }
 
 #[test]
-fn goal_reach_counters_leave_all_four_arms_and_their_random_streams_unchanged() {
+fn goal_reach_counters_leave_all_five_arms_and_their_random_streams_unchanged() {
     let distributions =
         MazePairDistributions::<Coordinates, 2>::registered("maze4", &MAZE4, 5, "coordinates");
     let protocol = distributions.protocol();
     let goals = <_ as Task<8, 2, 10>>::training_goals(protocol.training).unwrap();
-    for (filter, share) in REACH_ARMS {
+    let original_arms = REACH_ARMS.map(|(filter, share)| reach_arm(filter, share, true));
+    for parameters in original_arms.into_iter().chain([matched_arm(0.6, true)]) {
         let run = |enabled| {
             let mut agent = EpisodicGoalAgent(configured_agent::<8, 2, 10>(
                 8,
                 goals,
-                Some(reach_arm(filter, share, enabled)),
+                Some(UtilityConfiguration {
+                    goal_reach_counters: enabled,
+                    ..parameters
+                }),
             ));
             let mut rows = Vec::new();
             run_goal_agent_protocol_with_sink(
@@ -565,7 +568,7 @@ fn goal_reach_counters_leave_all_four_arms_and_their_random_streams_unchanged() 
                 counters["value_updates_per_goal"].as_array().unwrap().len(),
                 goals.len()
             );
-            assert_eq!(counters["reach_filter"], filter.name());
+            assert_eq!(counters["reach_filter"], parameters.reach_filter.name());
             assert!(disabled.get("goal_reach").is_none());
             assert_eq!(
                 without_nondeterministic_fields(enabled).to_string(),
@@ -576,14 +579,149 @@ fn goal_reach_counters_leave_all_four_arms_and_their_random_streams_unchanged() 
             &protocol,
             SEED,
             &[150, 500],
-            || {
-                EpisodicGoalAgent(configured_agent::<8, 2, 10>(
-                    8,
-                    goals,
-                    Some(reach_arm(filter, share, true)),
-                ))
-            },
+            || EpisodicGoalAgent(configured_agent::<8, 2, 10>(8, goals, Some(parameters))),
             |agent| format!("{}|{:?}", agent.0.snapshot(), agent.0.goal_reach()),
         );
     }
+}
+
+#[test]
+fn zero_dose_fallback_preserves_unreached_rows_counters_and_streams() {
+    let distributions =
+        MazePairDistributions::<Coordinates, 2>::registered("maze4", &MAZE4, 5, "coordinates");
+    let extended = distributions.test.with_cap(100);
+    let mut protocol = distributions.protocol();
+    protocol.second_test = Some(&extended);
+    let goals = <_ as Task<8, 2, 10>>::training_goals(protocol.training).unwrap();
+    let run = |parameters| {
+        let mut agent = EpisodicGoalAgent(configured_agent::<8, 2, 10>(8, goals, Some(parameters)));
+        let mut rows = Vec::new();
+        run_goal_agent_protocol_with_sink(
+            &protocol,
+            &mut agent,
+            SEED,
+            &[50, 400, 2300],
+            &RunMetadata::test("dose-zero"),
+            true,
+            &mut |row| rows.push(row),
+        );
+        (rows, agent.0.snapshot())
+    };
+    let (actual, state) = run(matched_arm(0.0, true));
+    let (expected, baseline) = run(reach_arm(ReachFilter::Unreached, 0.75, true));
+    assert_eq!(state, baseline);
+    assert_eq!(actual.len(), 3);
+    assert_eq!(actual.len(), expected.len());
+    for (mut row, expected) in actual.into_iter().zip(expected) {
+        assert_eq!(row["agent"], MATCHED_ARM);
+        assert_eq!(
+            row["goal_reach"].to_string(),
+            expected["goal_reach"].to_string()
+        );
+        assert_eq!(row["goal_reach"]["forced_tu_fallbacks"], 0);
+        assert_eq!(
+            row["goal_reach"]["reward_carrying_updates"]["trajectory_utility"],
+            0
+        );
+        row["agent"] = expected["agent"].clone();
+        let parameters = row["agent_parameters"]["trajectory_utility"]
+            .as_object_mut()
+            .unwrap();
+        assert_eq!(parameters.remove("dose_fallback_probability").unwrap(), 0.0);
+        assert_eq!(
+            parameters.remove("dose_fallback_stream").unwrap(),
+            acs2_agents::acs2tuher::DOSE_FALLBACK_STREAM
+        );
+        assert_eq!(
+            without_nondeterministic_fields(row).to_string(),
+            without_nondeterministic_fields(expected).to_string()
+        );
+    }
+}
+
+#[test]
+fn goal_reach_cli_distinguishes_the_five_arms_and_requires_a_valid_dose() {
+    use std::{fs, process::Command};
+
+    let directory = std::env::temp_dir().join(format!("acs2-dose-cli-{}", std::process::id()));
+    fs::create_dir_all(&directory).unwrap();
+    let run = |agent: &str, share: &str, probability: Option<&str>| {
+        let path = directory.join("rows.jsonl");
+        let mut command = Command::new(env!("CARGO_BIN_EXE_acs2-measure"));
+        command
+            .args([
+                "--task",
+                "maze4",
+                "--cap",
+                "5",
+                "--targets",
+                "50",
+                "--seeds",
+                "42",
+                "--protocol",
+                "maze-pairs-v1",
+                "--agents",
+                agent,
+                "--tu-share",
+                share,
+                "--tu-goal-reach-counters",
+                "--out",
+            ])
+            .arg(&path);
+        if let Some(probability) = probability {
+            command.args(["--tu-dose-fallback", probability]);
+        }
+        (command.output().unwrap(), path)
+    };
+    let random = Measure::RandomGoal.name();
+    for (input, share, q, expected) in [
+        (
+            "acs2tuher_random_goal_unreached",
+            "0.75",
+            None,
+            "acs2tuher_random_goal_unreached",
+        ),
+        (
+            "acs2tuher_random_goal_reached",
+            "0.75",
+            None,
+            "acs2tuher_random_goal_reached",
+        ),
+        (random, "0.75", None, random),
+        (random, "0", None, "acs2her_shortened_per_goal_reward"),
+        (MATCHED_ARM, "0.75", Some("0.613622308485763"), MATCHED_ARM),
+    ] {
+        let (result, path) = run(input, share, q);
+        assert!(
+            result.status.success(),
+            "{}",
+            String::from_utf8_lossy(&result.stderr)
+        );
+        let row: Value = serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
+        assert_eq!(row["agent"], expected);
+        assert_eq!(row["goal_reach"]["tu_share"], share.parse::<f64>().unwrap());
+        assert!(row["goal_reach"].get("reward_updates").is_none());
+        assert!(row["goal_reach"]["reward_carrying_updates"].is_object());
+        if let Some(q) = q {
+            assert_eq!(
+                row["agent_parameters"]["trajectory_utility"]["dose_fallback_probability"],
+                q.parse::<f64>().unwrap()
+            );
+        }
+        fs::remove_file(path).unwrap();
+    }
+    for (name, probability, reason) in [
+        ("acs2tuher_random_goal_unknown", None, "unknown agent"),
+        (MATCHED_ARM, None, "is required"),
+        (MATCHED_ARM, Some("-0.1"), "must be in [0, 1)"),
+        (MATCHED_ARM, Some("1"), "must be in [0, 1)"),
+        (MATCHED_ARM, Some("NaN"), "must be in [0, 1)"),
+        (random, Some("0.5"), "available only"),
+    ] {
+        let (result, path) = run(name, "0.75", probability);
+        assert!(!result.status.success());
+        assert!(String::from_utf8_lossy(&result.stderr).contains(reason));
+        assert!(!path.exists());
+    }
+    fs::remove_dir(directory).unwrap();
 }

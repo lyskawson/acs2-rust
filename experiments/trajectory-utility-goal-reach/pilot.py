@@ -6,11 +6,12 @@ import subprocess
 import sys
 import time
 
-from reach_registration import HERE, REPO, STUDY, configuration, digest, pilot_runs, read, registered
+from reach_registration import (
+    AMENDMENT, HERE, REPO, STUDY, configuration, digest, pilot_runs, read, registered, verify_dose_sources,
+)
 import collect
 from grid_launch import allocation_fields
 from grid_protocol import TERMINAL, allocation_rows, atomic_json, load_plan, require_budget, seconds, stop_phase
-from grid_scope import SACCT_FIELDS
 import pair_schema
 from schema import per_pair_enabled
 from submit import execute, shared_reservation
@@ -19,7 +20,7 @@ from validate_reach import cumulative, validate_row
 HOME = Path.home()
 CLONE = (HOME / 'acs2-tu').resolve()
 STUDY_ROOT = (HOME / 'tu_runs' / STUDY).resolve()
-ROOT = STUDY_ROOT
+ROOT = STUDY_ROOT / 'dose-control'
 BINARY = REPO / 'target/x86_64-unknown-linux-musl/release/acs2-measure'
 BUILD = HERE.parent / 'trajectory-utility-measures/build.sh'
 SCRIPT = HERE / 'measure.sh'
@@ -67,59 +68,64 @@ def base_command(limit, memory):
             f'--mem={memory}M', f'--time={limit // 60}', '--no-requeue']
 
 
-def stopped_pilot():
-    if not (STUDY_ROOT / 'STOP.json').exists():
-        raise ValueError('a retry requires a recorded failed pilot')
-    submissions = STUDY_ROOT / 'submissions'
-    build = read(submissions / 'build.json')
-    plans = [read(path) for path in sorted((STUDY_ROOT / 'assignments').glob('*.json'))]
-    arrays = {read(submissions / f"{plan['limit_seconds']}.json")['array_id']: plan for plan in plans}
-    expected = {str(build['array_id']): build['assignment']['limit_seconds']}
-    expected.update({f'{job}_{index}': plan['limit_seconds']
-                     for job, plan in arrays.items() for index in range(len(plan['runs']))})
-    ids = ','.join(map(str, [build['array_id'], *arrays]))
-    text = execute(['sacct', '--array', '-P', '-j', ids, '--format=' + SACCT_FIELDS])
-    found = [row for row in allocation_rows(text) if row['JobID'] in expected]
-    if (len(found) != len(expected) or {row['JobID'] for row in found} != set(expected)
-            or any(row['State'].split()[0].split('+')[0] not in TERMINAL
-                   or not 0 <= int(row['CPUTimeRAW']) <= expected[row['JobID']] for row in found)):
-        raise ValueError('earlier pilot jobs have not all settled')
-    return text, sum(int(row['CPUTimeRAW']) for row in found)
+def historical_usage(plan, root):
+    charge = 0
+    for name, checksum in plan['pilot']['historical_accounting_sha256'].items():
+        path = root / name
+        if digest(path) != checksum:
+            raise ValueError(f'earlier accounting changed: {name}')
+        rows = allocation_rows(path.read_text())
+        if len(rows) != 37 or any(row['State'].split()[0].split('+')[0] not in TERMINAL for row in rows):
+            raise ValueError(f'earlier accounting is incomplete: {name}')
+        charge += sum(int(row['CPUTimeRAW']) for row in rows)
+    if charge != plan['pilot']['historical_spent_seconds']:
+        raise ValueError('earlier CPU charge differs from the amendment')
+    return charge
 
 
-def start(commit, retry=False):
-    global ROOT
+def batches(runs, maximum):
+    groups = defaultdict(list)
+    for run in runs:
+        groups[run['limit_seconds']].append(run)
+    slots = {limit: len(group) for limit, group in groups.items()}
+    for limit in sorted(slots, key=lambda limit: (-slots[limit], limit)):
+        cut = min(slots[limit] - 1, max(0, sum(slots.values()) - maximum))
+        slots[limit] -= cut
+    if sum(slots.values()) > maximum:
+        raise ValueError('amended pilot arrays exceed their concurrency limit')
+    return [(limit, groups[limit], slots[limit]) for limit in sorted(groups)]
+
+
+def start(commit):
     pinned(commit)
     plan, _, _ = registered()
-    jobs = defaultdict(list)
-    for run in pilot_runs():
-        jobs[run['limit_seconds']].append(run)
-    remaining = BUILD_LIMIT + sum(limit * len(runs) for limit, runs in jobs.items())
-    earlier, spent = stopped_pilot() if retry else (None, 0)
-    if retry:
-        ROOT = STUDY_ROOT / 'retry'
+    spent = historical_usage(plan, STUDY_ROOT)
+    verify_dose_sources(STUDY_ROOT, plan)
+    jobs = batches(pilot_runs(), plan['pilot']['max_running_jobs'])
+    remaining = BUILD_LIMIT + sum(limit * len(runs) for limit, runs, _ in jobs)
     require_budget(0, dict(spent_seconds=spent, reserved_seconds=0), remaining,
                    plan['pilot']['cpu_hour_limit_including_reservations'])
     grant(remaining)
     ROOT.mkdir(parents=True, exist_ok=False)
     for directory in ('build', 'logs', 'assignments', 'submissions', 'attempts'):
         (ROOT / directory).mkdir()
-    if earlier is not None:
-        (ROOT / 'earlier-accounting.psv').write_text(earlier)
-        atomic_json(ROOT / 'earlier-usage.json', dict(allocation_cpu_seconds=spent))
+    atomic_json(ROOT / 'earlier-usage.json', dict(allocation_cpu_seconds=spent))
     registration_sha256 = digest(HERE / 'plan.json')
+    amendment_sha256 = digest(AMENDMENT)
     build_sha256 = digest(BUILD)
     build = submit(base_command(BUILD_LIMIT, 8192) + ['--job-name=tu-reach-build',
         '--output=' + str(ROOT / 'build/stdout.txt'), '--error=' + str(ROOT / 'build/stderr.txt'),
         str(BUILD), str(CLONE), commit], ROOT / 'submissions/build.json', remaining,
         dict(limit_seconds=BUILD_LIMIT, commit=commit, registration_sha256=registration_sha256,
+             amendment_sha256=amendment_sha256,
              build_script_sha256=build_sha256))
     remaining -= BUILD_LIMIT
-    for limit, runs in sorted(jobs.items()):
+    for limit, runs, concurrency in jobs:
         assignment = ROOT / 'assignments' / f'{limit}.json'
         atomic_json(assignment, dict(commit=commit, registration_sha256=registration_sha256,
+                    amendment_sha256=amendment_sha256, concurrency=concurrency,
                     launcher_sha256=digest(SCRIPT), limit_seconds=limit, runs=runs, build_id=build))
-        command = base_command(limit, MEMORY) + [f'--array=0-{len(runs)-1}%{len(runs)}',
+        command = base_command(limit, MEMORY) + [f'--array=0-{len(runs)-1}%{concurrency}',
                     f'--dependency=afterok:{build}', '--kill-on-invalid-dep=yes', '--job-name=tu-reach-pilot',
                     '--output=' + str(ROOT / 'logs/%A_%a.out'), '--error=' + str(ROOT / 'logs/%A_%a.err'),
                     str(HERE / 'job.sh'), str(HERE / 'pilot.py'), str(assignment), digest(assignment)]
@@ -140,10 +146,6 @@ def allocation(array_id, task_id):
 
 
 def worker(path, sha):
-    global ROOT
-    ROOT = path.parent.parent
-    if ROOT not in (STUDY_ROOT, STUDY_ROOT / 'retry'):
-        raise ValueError('assignment is outside the pilot')
     stop = ROOT / 'STOP.json'
     if stop.exists():
         raise RuntimeError('pilot stopped')
@@ -154,14 +156,18 @@ def worker(path, sha):
         commit = assignment['commit']
         limit = assignment['limit_seconds']
         pinned(commit)
-        expected = [run for run in pilot_runs() if run['limit_seconds'] == limit]
-        if (assignment['runs'] != expected or not expected
+        groups = {seconds: (runs, concurrent) for seconds, runs, concurrent
+                  in batches(pilot_runs(), registered()[0]['pilot']['max_running_jobs'])}
+        expected, concurrency = groups[limit]
+        if (assignment['runs'] != expected or assignment['concurrency'] != concurrency
                 or assignment['registration_sha256'] != digest(HERE / 'plan.json')
+                or assignment['amendment_sha256'] != digest(AMENDMENT)
                 or assignment['launcher_sha256'] != digest(SCRIPT)):
             raise ValueError('node assignment differs from the registration')
         build = read(ROOT / 'submissions/build.json')
         binary_sha = digest(BINARY)
         if (build['array_id'] != assignment['build_id'] or build['assignment']['commit'] != commit
+                or build['assignment']['amendment_sha256'] != assignment['amendment_sha256']
                 or binary_sha not in (ROOT / 'build/stdout.txt').read_text()):
             raise ValueError('node build does not match the pilot binary')
         array_id, task_id = (os.environ[var] for var in ('SLURM_ARRAY_JOB_ID', 'SLURM_ARRAY_TASK_ID'))
@@ -202,6 +208,12 @@ def result_rows(attempt):
 
 
 def run_collector(manifest, commit, attempt):
+    config = read(Path(manifest))['configuration']
+    variable = 'ACS2_TU_DOSE_FALLBACK'
+    os.environ.pop(variable, None)
+    probability = config['trajectory_utility'].get('dose_fallback_probability')
+    if probability is not None:
+        os.environ[variable] = repr(probability)
     pair_schema.enabled = per_pair_enabled
     collect.validate_row = validate_row
     collect.run(argparse.Namespace(manifest=manifest, binary=str(SCRIPT), commit=commit,
@@ -212,8 +224,6 @@ if __name__ == '__main__':
     action, *arguments = sys.argv[1:]
     if action == 'submit':
         start(*arguments)
-    elif action == 'retry':
-        start(*arguments, retry=True)
     elif action == 'worker':
         worker(Path(arguments[0]), arguments[1])
     elif action == 'collect':

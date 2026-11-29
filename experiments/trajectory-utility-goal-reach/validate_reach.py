@@ -1,6 +1,6 @@
 from copy import deepcopy
 
-from reach_registration import ARMS, BINS, RANDOM, ROUTES, S1, label
+from reach_registration import ARMS, BINS, MATCHED, RANDOM, ROUTES, S1, label, registered
 from grid_identity import compare
 from validate import nat, ratio, validate_row as validate_measures
 from validate_proportions import validate_test_caps
@@ -21,24 +21,33 @@ def arm_for(arm_label):
 
 def validate_row(row, config, agent, seed, commit, target):
     configured_agent, reach, share, _ = arm_for(config['row_arm'])
+    expected_utility = dict(tu_share=share, candidates=8, refresh_steps=2000)
+    q = None
+    if configured_agent == MATCHED:
+        q = registered()[0]['dose_control']['mazes'][config['task']]['q_m']
+        expected_utility['dose_fallback_probability'] = q
     if (agent, seed in range(42, 62), config['trajectory_utility'],
-            config.get('per_start_diagnostics'), config.get('second_test_cap')) != (
-            configured_agent, True, dict(tu_share=share, candidates=8, refresh_steps=2000), True, 100):
+            config.get('per_start_diagnostics'), config.get('second_test_cap'), row.get('task')) != (
+            configured_agent, True, expected_utility, True, 100, config['task']):
         raise ValueError('invalid goal-reach run parameters')
     if row.get('agent') != (agent if share else S1):
         raise ValueError('wrong realized learner for goal-reach arm')
     validate_test_caps(row, config)
     counters = row['goal_reach']
     draws = counters_by_key(counters['realized_draws'], ROUTES)
-    reward = counters_by_key(counters['reward_updates'], ROUTES)
+    if 'reward_updates' in counters:
+        raise ValueError('obsolete goal-reach reward count name')
+    reward = counters_by_key(counters['reward_carrying_updates'], ROUTES)
     replay = row['replay_diagnostics']
     tu = draws['trajectory_utility']
     fallback = counters['tu_fallbacks']
+    forced = counters['forced_tu_fallbacks']
     if (counters['reach_filter'], counters['tu_share'], counters['requested_tu_share'],
             counters['realized_tu_share']) != (reach, share, share * (2 / 3), ratio(tu, sum(draws.values()))):
         raise ValueError('requested or realized TU share differs')
     if (sum(draws.values()) != row['replay_updates'] or draws['original'] != replay['original']
-            or draws['hindsight'] != replay['strategies']['future'] or not nat(fallback)):
+            or draws['hindsight'] != replay['strategies']['future'] or not nat(fallback)
+            or not nat(forced) or forced > fallback or (not q and forced)):
         raise ValueError('realized replay routes do not reconcile')
     vector = counters['value_updates_per_goal']
     goals = {item['goal'] for item in vector}
@@ -74,6 +83,9 @@ def validate_row(row, config, agent, seed, commit, target):
     if share:
         stats = row['trajectory_utility']['diagnostics']
         parameters = adapted['agent_parameters']['trajectory_utility']
+        if q is not None:
+            if (parameters.pop('dose_fallback_probability'), parameters.pop('dose_fallback_stream')) != (q, 14):
+                raise ValueError('dose fallback configuration differs')
         expected_filter = None if reach == 'none' else reach
         if (parameters.pop('reach_filter', None), parameters.pop('tu_share'), parameters['route_probabilities']) != (
             expected_filter, share, dict(original=1 / 3, hindsight=(1 - share) * (2 / 3),
@@ -121,11 +133,17 @@ def check_cumulative(current, previous):
         raise ValueError('a counter decreased or the goal universe changed')
 
 
-def compare_archive(rows, original, seed, targets, blocks):
+def compare_archive(rows, original, seed, targets, blocks, previous_pilot=False):
     def normalized(data, extended):
         for row in data:
             copy = deepcopy(row)
-            copy.pop('goal_reach', None)
+            if previous_pilot:
+                stats = copy['goal_reach']
+                if 'reward_updates' in stats:
+                    stats['reward_carrying_updates'] = stats.pop('reward_updates')
+                    stats['forced_tu_fallbacks'] = 0
+            else:
+                copy.pop('goal_reach', None)
             if not extended:
                 copy.pop('test_caps', None)
             if 'test_caps' in copy:
