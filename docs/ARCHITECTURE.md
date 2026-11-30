@@ -6134,6 +6134,74 @@ in the [study README](../experiments/trajectory-utility-pair-decisions/README.md
 Outputs, including per-maze tables and exact-distance views, are under
 `~/Desktop/tu-runs/trajectory-utility-pair-decisions/`.
 
+## Reached and unreached goals in trajectory utility copies
+
+The [study draft](../experiments/trajectory-utility-goal-reach/plan.json),
+[dose-control amendment](../experiments/trajectory-utility-goal-reach/dose-control-amendment.json)
+and [amended plan](../experiments/trajectory-utility-goal-reach/amended-final-plan.json)
+register five arms on nine mazes without aliasing, seeds 42–61. Random goal
+at λ = 3/4 requests half of all replay draws on the TU route. Unreached and
+reached restrict its candidate pool using only the stored episode. A reached
+goal admits only transitions before its first reach. The matched arm restricts
+goals as in unreached and adds a separate fallback draw with per-maze probability
+`q_m = 1 − s_m/u_m`, calibrated at 100k on seed 42. A forced fallback is counted
+separately and its writes go to the original route. All five arms record actual
+draws, per-goal value writes by route, reward-carrying writes, and the lookahead
+to the first reach of the copy goal, with a separate count for unreached goals.
+The λ = 0 arm records the same counters on S+1.
+
+The primary score is the within-seed mean of every registered checkpoint's test
+success at the registered cap. The final score uses the last checkpoint. The
+five registered contrasts use paired marginal 95% t(19) intervals. Counts
+are `A+ / A− / n` after applying the registered floor, too-easy and joint ceiling
+rules. Only MazeMA contributes to the final verdicts under the joint ceiling
+rule. The tables retain every maze, including excluded cells.
+
+| Contrast | Primary | Final |
+|---|---|---|
+| 1. Unreached − reached | Improves (5 / 0 / 9) | Improves (1 / 0 / 1) |
+| 2. Unreached − S+1 | Improves (7 / 0 / 9) | Improves (1 / 0 / 1) |
+| 3. Reached − S+1 | No clear effect (1 / 0 / 9) | No clear effect (0 / 0 / 1) |
+| 4. Matched − reached | No clear effect (2 / 0 / 9) | Improves (1 / 0 / 1) |
+| 5. Unreached − matched | No clear effect (4 / 0 / 9) | No clear effect (0 / 0 / 1) |
+
+The distance analysis reuses the pair-decisions definitions of F, signed error
+against the chosen action's Q*, and success. Each test pair has equal weight
+within a seed, distance bin and checkpoint. Contrasts 1–5 use t(19). Unreached,
+reached and matched each use t(4) against archived E+1 on seeds 42–46.
+
+| Predictions reported together | Supported / contradicted / inconclusive | Mean differences and realized TU shares |
+|---|---|---|
+| G1 and G5, success at 100k over 5–6 and 7+ steps | G1 2 / 0 / 0, G5 2 / 0 / 0 | G1 +0.207 and +0.302, G5 +0.173 and +0.248. Shares (unreached, reached, matched) were (0.500, 0.238, 0.239) and (0.500, 0.221, 0.222). |
+| G2, success at 100k over 5–6 and 7+ steps | 2 / 0 / 0 | +0.321 and +0.415, unreached about 0.500 and S+1 at 0. |
+| G3 and G6, F over 1–2 steps | G3 3 / 0 / 0, G6 2 / 0 / 0 | G3 +0.030, +0.033 and +0.031 at 1k, 3k and 10k. G6 +0.042 and +0.056 at 3k and 10k. Shares (unreached, reached, matched) were (0.472, 0.176, 0.226), (0.489, 0.211, 0.235) and (0.497, 0.229, 0.239). At 3k matched − reached was +0.024 pooled, +0.018 on Maze4 and +0.021 on MazeA ALCS. |
+| G4, difference in rank correlation at 100k | 9 / 0 / 0, supported under the registered five-maze threshold | Every paired interval for Spearman's ρ (S+1 − unreached) lies below zero. |
+
+The realized shares in the distance view use maze weights proportional to test
+pair counts in the bin. At 100k they are close for matched and reached, and the
+far-pair success advantage persists. The 3k gap limits the early interpretation
+as an equal-dose comparison. At 1k the descriptive matched − reached difference
+in F is −0.041 [−0.059, −0.023], with the shares shown above.
+
+The measurement executable was built from `7ca347d` (SHA-256
+`6dec0a04e205564bcd15c45bf1065c05e5281b4397cdee76c35d641e7b74d1c7`).
+The completed grid contains 855 allocations and the 45 full seed-42 runs from
+the amended pilot. All 360 control runs matched the original 6b and S+1 archives
+before analysis, across 2,920 rows and 505,345 archived per-pair records. The
+6b comparison covers both caps and S+1 its archived cap. Slurm charged
+112,386 CPU-seconds (31.218333 CPU-hours) including both pilots and the stopped
+first submission. That submission encountered the 500-job account limit.
+The approved recovery used two waves. Completed accounting for the 420 tasks
+in wave one replaced the expired scheduler dependency at the wave boundary.
+
+The raw copies, accounting and reconstruction scripts are under
+`~/Desktop/tu-runs/trajectory-utility-goal-reach/`. The `stage2-analysis`
+tables retain realized shares, matched minus reached at each checkpoint,
+counters, both test caps, failure-charged mean steps relative to shortest
+paths, threshold crossings, costs, and the per-seed rank correlations.
+The paired confidence intervals and separate t(4) distance view are plotted
+under `stage2-figures`.
+
 ## Clippy — the determinism invariants, checked by machine
 
 `clippy.toml` at the workspace root turns two claims this document makes into lints:
