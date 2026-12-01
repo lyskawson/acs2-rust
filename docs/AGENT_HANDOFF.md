@@ -805,6 +805,34 @@ The chain therefore runs with `ACCURACY_EVERY=20` and `RSS_CAP_GB=13` added, eve
 else as step 3 specified. Its first measurements: checkpoint **24,905,571 B for 13,394
 classifiers**, peak RSS **397.50 MB**, and the render does **not** need to stream yet.
 
+### The decision this run walks into, and it should not be made in its last week
+
+The chain ends around **2027-04-09**: segment 4 closes about 2026-12-04, then six segments
+of 20.83 days each. At 10.7 trials/s and falling it arrives at roughly **190-195 M trials**.
+
+The estimate anchored on first-reliable-to-solution puts a solution at **178-255 M**, so the
+chain covers the low end only. **Extending it is affordable**: 10,146 h of 20,000 are spent,
+the six queued segments need about 3,000 h, and that leaves roughly 6,800 h — another twelve
+segments if they were ever wanted. The grant expires 2027-07-24, which is the real ceiling,
+not the money.
+
+**So there is a decision, and February is when to make it**, while a resubmission still has
+somewhere to run before the grant expires. Three things should inform it, and two can be
+measured by then:
+
+1. Has the population turned over? Nothing else matters as much.
+2. Has `reliable` held above zero for more than the 80,000 trials it managed at 75.9 M?
+3. The thesis is due March 2027. k=264 is additional research and will not deliver into it
+   either way, which is why the answer may reasonably be to stop and report the boundary.
+
+**One milestone is now late against its own scaling, and that is worth stating plainly.**
+First reliable rule arrived on schedule: 7.0x from k=70 to k=135, then 5.1x to k=264. The
+population peak scaled 15.3x from k=70 to k=135, which predicted a k=264 peak near 42 M
+trials. At 79.5 M there is no peak. That is not a ceiling and must not be written as one —
+no k=264 run has ever been observed past this point, so there is nothing to be late against
+except an extrapolation from a single size step. But it is the first milestone that has not
+followed the pattern, and the pattern is what the whole estimate rests on.
+
 **Seeds 43 and 44 are not submitted, and the budget does not fit them.** One chain commits
 up to 5,000 h against ~10,400 available. At the low end of the estimate (700 h/seed) three
 seeds fit; at the high end (4,500 h) one does. Decide from what seed 42 actually costs.
