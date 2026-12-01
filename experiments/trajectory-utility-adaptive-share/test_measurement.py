@@ -68,3 +68,22 @@ class MeasurementTest(unittest.TestCase):
                     self.assertAlmostEqual(row['trajectory_utility']['share']['nominal_interval']['mean_lambda'], expected)
                 self.assertTrue(any(row['trajectory_utility']['share']['since_previous_checkpoint']['mean_lambda']
                                     != row['trajectory_utility']['share']['nominal_interval']['mean_lambda'] for row in rows))
+
+    def test_scheduled_replay_routes_follow_the_share_of_each_batch(self):
+        task = 'maze4'
+        points = [2000, 5000, 9000]
+        lambdas = [0.19, 0.5, 0.81]
+        schedule = dict(study=STUDY, mazes={task: {'checkpoints': points, 'lambda': lambdas}})
+        rows, _ = self.run_rows(task, SCHEDULED, points, schedule=schedule)
+        routes = ('original', 'hindsight', 'trajectory_utility')
+        previous = dict.fromkeys(routes, 0)
+        for row, nominal in zip(rows, lambdas, strict=True):
+            info = row['trajectory_utility']
+            requested = info['diagnostics']['draw_requests']
+            interval = [requested[route] - previous[route] for route in routes]
+            previous = requested
+            mean = info['share']['since_previous_checkpoint']['mean_lambda']
+            self.assertAlmostEqual(mean, nominal, delta=0.002)
+            self.assertGreaterEqual(sum(interval), 5900)
+            for count, expected in zip(interval, (1/3, (1-mean)*2/3, mean*2/3), strict=True):
+                self.assertAlmostEqual(count/sum(interval), expected, delta=0.025)
