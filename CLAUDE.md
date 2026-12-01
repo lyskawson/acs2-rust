@@ -11,6 +11,11 @@ anything else**, because the cluster rules below belong to one of them:
 MPX scaling is additional research, not the thesis. If nobody told you which line you are
 on, ask before touching anything.
 
+Both lines work in one checkout, `~/Desktop/acs2-rust`, one agent at a time. Run
+`git branch --show-current` first and switch to your line's branch before anything else,
+and only with a clean tree. `./tools/sync_runs.sh --commit` commits to the current branch,
+so run it only on `feature/mpx264`.
+
 `docs/AGENT_HANDOFF.md` is the live state of the MPX line: results, what is running on the
 cluster, which claims were corrected, and how the user works. Read it first if you are on
 that line; read §2, §7 and §11 anyway, because the invariants and the withdrawn claims bind
