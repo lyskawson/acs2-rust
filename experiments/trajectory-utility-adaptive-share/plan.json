@@ -1,0 +1,340 @@
+{
+  "study": "trajectory-utility-adaptive-share",
+  "stage": "draft_before_pilot",
+  "sources_sha256": {
+    "per-goal-reward-ablation/plan.json": "7d9606634a9b114922c84c77d9acea358964ebe5e0e3ff27b590b3713684ac66",
+    "per-goal-reward-ablation/maze-names.json": "0a671a76ced00a7982d82098270f9f5c9d75b73db7df05efc89b019cd3670a69",
+    "per-goal-reward-ablation/pair-protocol.json": "752475b6b7da145dd6e2f644ec857693491576726facf65979ad068f21412b3f",
+    "trajectory-utility-measures/plan.json": "b1a174ed1b875c076decf177acadecae53a228ad5707011e425ec42db96be29d",
+    "trajectory-utility-proportions/plan.json": "fd2e1be123e78ba97400b76d028e0b361346eb7bfb5928d0aa14c97d853d2248",
+    "trajectory-utility-proportions/final-plan.json": "db5c71750b28996460996d832c98cb2b8c26ff9ac6b9ca36862c2a44a3a1bdcc",
+    "trajectory-utility-pair-decisions/plan.json": "0284fef61fae016c74866e227a7be146cb8af366380298ec59132b6457b63de4"
+  },
+  "archived_cost_sources_sha256": {
+    "trajectory-utility-measures/registered-analysis/run-costs.csv": "4b98277e243466e730bb7b3d0e0538fb4408874d684c7641ecace42d4063aeab",
+    "trajectory-utility-proportions/registered-analysis/run-costs.csv": "234755a53c2435f1231134874b6d716c546eb407682e3843d5debcf315fcada7"
+  },
+  "archive_identity_index_sha256": "cbb4d25c8dda0b505306811452fd7cb7b5daa88e1fe026495be531c19242d1de",
+  "base": {
+    "agent": "acs2her_shortened_per_goal_reward",
+    "utility": "acs2tuher_random_goal",
+    "candidates": 8,
+    "refresh_steps": 2000,
+    "original": "1/3",
+    "hindsight": "(1 - lambda) * 2/3",
+    "trajectory_utility": "lambda * 2/3",
+    "fallback": "Use the original goal when the copy is inadmissible. Preserve the dedicated half-share route and the S+1 path at zero.",
+    "protocol": "Use the 6b maze, group, pair, cap, budget, checkpoint, knowledge and training preset registration. Evaluate read-only at the registered cap and the test block also at 100 steps. Record test pairs for all 20 seeds."
+  },
+  "arms": [
+    "acs2tuher_random_goal_adaptive",
+    "acs2tuher_random_goal_scheduled"
+  ],
+  "references": {
+    "no_aliasing": {
+      "study": "trajectory-utility-measures",
+      "arm": "acs2tuher_random_goal",
+      "share": 0.5
+    },
+    "aliasing": {
+      "study": "trajectory-utility-proportions",
+      "arm": "acs2tuher_random_goal_p1of4",
+      "share": 0.25
+    },
+    "both": {
+      "study": "per-goal-reward-ablation",
+      "arm": "acs2her_shortened_per_goal_reward",
+      "share": 0.0
+    }
+  },
+  "training_signal": {
+    "initial": 0.0,
+    "alpha": 0.01,
+    "epsilon": 0.8,
+    "lambda_clip": [
+      0.1,
+      0.9
+    ],
+    "update": "Use goal reach at the end of every training episode, warm-up included. Set lambda after storing the episode and before its replay batch. Hold it through the batch."
+  },
+  "schedule": {
+    "input_seeds": [
+      42,
+      43,
+      44,
+      45,
+      46
+    ],
+    "bin_clock": "training episode end in environment steps",
+    "calibration": "In each maze and (previous nominal checkpoint, current nominal checkpoint], average the adaptive per-seed draw-weighted lambda means with equal seed weights. Hold that mean constant within the bin. An episode spanning a checkpoint keeps its whole draw batch. Continue the final share for end steps beyond the final nominal checkpoint. Record the mean since the previous actual evaluation independently, including overshoot.",
+    "sources": "Use only training-side records and commit schedule.json before any seed beyond the pilot."
+  },
+  "diagnostics": {
+    "cumulative": [
+      "training episodes",
+      "successful training episodes",
+      "smoothed success",
+      "lambda in force",
+      "requested lambda",
+      "requested and realized routes",
+      "TU and hindsight fallbacks",
+      "goal-reach counters"
+    ],
+    "interval": [
+      "requested lambda from the previous actual checkpoint",
+      "requested lambda for the nominal training-step bin"
+    ],
+    "write_distance": "Use the pair protocol shortest-path function on the sampled transition start cell and realized draw goal. Use an exact distance bin or a distinct unreachable bin. Partition by realized route and equality to some state after episode start. Count draws and per-classifier value writes separately. Disable without changing the registered learning, evaluation or other counters."
+  },
+  "seeds": [
+    42,
+    43,
+    44,
+    45,
+    46,
+    47,
+    48,
+    49,
+    50,
+    51,
+    52,
+    53,
+    54,
+    55,
+    56,
+    57,
+    58,
+    59,
+    60,
+    61
+  ],
+  "per_pair_test_seeds": [
+    42,
+    43,
+    44,
+    45,
+    46,
+    47,
+    48,
+    49,
+    50,
+    51,
+    52,
+    53,
+    54,
+    55,
+    56,
+    57,
+    58,
+    59,
+    60,
+    61
+  ],
+  "runs": 1120,
+  "remaining_runs": 952,
+  "pilot": {
+    "adaptive_seeds": [
+      42,
+      43,
+      44,
+      45,
+      46
+    ],
+    "scheduled_seeds": [
+      42
+    ],
+    "identity": {
+      "maze4": {
+        "study": "trajectory-utility-measures",
+        "share": 0.5,
+        "sha256": "4cac8c569a07fafe742b368fb1edf9d75a48ea6c134bc084bcd8d95c2549ab04",
+        "rows": "trajectory-utility-measures/pilot/recovery/attempts/maze4_c5_pairs_acs2tuher_random_goal_s42_a02/measurement/maze4_c5_pairs_acs2tuher_random_goal_s42/rows.jsonl"
+      },
+      "maze5": {
+        "study": "trajectory-utility-measures",
+        "share": 0.5,
+        "sha256": "596943358260523ff4b0fadac73b2323ca626021bca2a21d7cdf81cdc2a26ab1",
+        "rows": "trajectory-utility-measures/grid-stopped/attempts/maze5_c8_pairs_acs2tuher_random_goal_s42_a01/measurement/maze5_c8_pairs_acs2tuher_random_goal_s42/rows.jsonl"
+      },
+      "maze6": {
+        "study": "trajectory-utility-measures",
+        "share": 0.5,
+        "sha256": "d790ea4c1b7c9520ea97328962229e271163298ff5b83228db58311eef3530e3",
+        "rows": "trajectory-utility-measures/grid-stopped/attempts/maze6_c10_pairs_acs2tuher_random_goal_s42_a01/measurement/maze6_c10_pairs_acs2tuher_random_goal_s42/rows.jsonl"
+      },
+      "maze7": {
+        "study": "trajectory-utility-measures",
+        "share": 0.5,
+        "sha256": "49277510c6f8aec40f75d8c8c5afc36b1aa9b0130e5f04d30d25f55a8f376d5a",
+        "rows": "trajectory-utility-measures/grid-stopped/attempts/maze7_c10_pairs_acs2tuher_random_goal_s42_a01/measurement/maze7_c10_pairs_acs2tuher_random_goal_s42/rows.jsonl"
+      },
+      "woods14": {
+        "study": "trajectory-utility-measures",
+        "share": 0.5,
+        "sha256": "f103326f5a9c94f3f090d44e33b6e887b2dca33169f341e7559787fc40326850",
+        "rows": "trajectory-utility-measures/pilot/recovery/attempts/woods14_c18_pairs_acs2tuher_random_goal_s42_a02/measurement/woods14_c18_pairs_acs2tuher_random_goal_s42/rows.jsonl"
+      },
+      "mazema": {
+        "study": "trajectory-utility-measures",
+        "share": 0.5,
+        "sha256": "fdee520875f5c8d307a26819412b6c13719fde2a7aef921c323daf6721533317",
+        "rows": "trajectory-utility-measures/pilot/recovery/attempts/mazema_c9_pairs_acs2tuher_random_goal_s42_a02/measurement/mazema_c9_pairs_acs2tuher_random_goal_s42/rows.jsonl"
+      },
+      "mazea_alcs": {
+        "study": "trajectory-utility-measures",
+        "share": 0.5,
+        "sha256": "82f47176e85e828ef5173894b79ab6cb6f9f5af162f38e7fc68db7ef3f64ce1f",
+        "rows": "trajectory-utility-measures/pilot/recovery/attempts/mazea_alcs_c6_pairs_acs2tuher_random_goal_s42_a02/measurement/mazea_alcs_c6_pairs_acs2tuher_random_goal_s42/rows.jsonl"
+      },
+      "mazef1_alcs": {
+        "study": "trajectory-utility-measures",
+        "share": 0.5,
+        "sha256": "4e96e4ce23e9d253edaa04b7226eac0c66518e51ba86b38b228b935b37ddad16",
+        "rows": "trajectory-utility-measures/pilot/recovery/attempts/mazef1_alcs_c3_pairs_acs2tuher_random_goal_s42_a02/measurement/mazef1_alcs_c3_pairs_acs2tuher_random_goal_s42/rows.jsonl"
+      },
+      "mazef2_alcs": {
+        "study": "trajectory-utility-measures",
+        "share": 0.5,
+        "sha256": "0bba850e10b1c4859e6cb80e88f48a10365d37aaa16bddd979a5dad728fc464c",
+        "rows": "trajectory-utility-measures/pilot/recovery/attempts/mazef2_alcs_c4_pairs_acs2tuher_random_goal_s42_a02/measurement/mazef2_alcs_c4_pairs_acs2tuher_random_goal_s42/rows.jsonl"
+      },
+      "littman57_alcs": {
+        "study": "trajectory-utility-proportions",
+        "share": 0.25,
+        "sha256": "f43cc8e0614a38d3602f73ff778cdba959fdee2ba8dcc59c7002d28d33ef4cbc",
+        "rows": "trajectory-utility-proportions/pilot/wave-00/attempts/littman57_alcs_c10_pairs_acs2tuher_random_goal_tu25_s42_a01/measurement/littman57_alcs_c10_pairs_acs2tuher_random_goal_s42/rows.jsonl"
+      },
+      "woods101_5_alcs": {
+        "study": "trajectory-utility-proportions",
+        "share": 0.25,
+        "sha256": "4603bf5b135c26d62ed6fad146cd7ac0c61dfed82992e72aab26007b1476fa93",
+        "rows": "trajectory-utility-proportions/pilot/wave-00/attempts/woods101_5_alcs_c6_pairs_acs2tuher_random_goal_tu25_s42_a01/measurement/woods101_5_alcs_c6_pairs_acs2tuher_random_goal_s42/rows.jsonl"
+      },
+      "woods102_alcs": {
+        "study": "trajectory-utility-proportions",
+        "share": 0.25,
+        "sha256": "2cf80442904fc654ab2986964085a23eed73ce98ce947541b92e7b803e4aa496",
+        "rows": "trajectory-utility-proportions/grid/attempts/woods102_alcs_c6_pairs_acs2tuher_random_goal_p1of4_s42/measurement/woods102_alcs_c6_pairs_acs2tuher_random_goal_s42/rows.jsonl"
+      }
+    },
+    "identity_horizon": 300000,
+    "cpu_hour_limit_including_reservations": 250,
+    "max_running_jobs": 40,
+    "max_submitted_jobs_including_mpx": 500,
+    "partition": "lem-cpu-normal",
+    "build_limit_seconds": 1200,
+    "memory_mib": 2048,
+    "full_budget_limit_seconds": {
+      "maze4": 420,
+      "maze5": 600,
+      "maze6": 660,
+      "maze7": 660,
+      "woods14": 300,
+      "mazema": 240,
+      "cassandra4x4_alcs": 4980,
+      "littman57_alcs": 240,
+      "littman89_alcs": 480,
+      "maze10_alcs": 360,
+      "maze7_alcs": 300,
+      "mazea_alcs": 300,
+      "mazeb_alcs": 1200,
+      "mazed_alcs": 660,
+      "mazee1_alcs": 11280,
+      "mazee2_alcs": 30300,
+      "mazee3_alcs": 27720,
+      "mazef1_alcs": 240,
+      "mazef2_alcs": 240,
+      "mazef3_alcs": 240,
+      "mazef4_alcs": 360,
+      "miyazakia_alcs": 3840,
+      "miyazakib_alcs": 2580,
+      "woods1_alcs": 1080,
+      "woods100_alcs": 180,
+      "woods101_alcs": 300,
+      "woods101_5_alcs": 540,
+      "woods102_alcs": 660
+    },
+    "identity_limit_seconds": {
+      "maze4": 420,
+      "maze5": 600,
+      "maze6": 660,
+      "maze7": 660,
+      "woods14": 300,
+      "mazema": 240,
+      "mazea_alcs": 300,
+      "mazef1_alcs": 240,
+      "mazef2_alcs": 240,
+      "littman57_alcs": 240,
+      "woods101_5_alcs": 540,
+      "woods102_alcs": 660
+    },
+    "time_limit_rule": "Round up to a minute using 1.80 times maximum corresponding fixed-share archive CPU allocation plus 120s. Identity allocations use the same limits and a 300k prefix. Report costs and training-side records only."
+  },
+  "analysis": {
+    "cap": "registered",
+    "pairing": "20 paired seeds, marginal two-sided 95% t(19), per maze",
+    "primary": "Equal-weight mean of test success over the registered checkpoints within seed",
+    "final": "Last checkpoint test success",
+    "verdicts": "Apply the per-goal-reward-ablation labels and verdicts used by 6b.",
+    "contrasts": [
+      [
+        "adaptive",
+        "fixed"
+      ],
+      [
+        "adaptive",
+        "scheduled"
+      ],
+      [
+        "scheduled",
+        "fixed"
+      ],
+      [
+        "adaptive",
+        "S+1"
+      ]
+    ],
+    "cap_100": {
+      "contrast_2": "both groups",
+      "contrast_1": "aliasing",
+      "verdicts": "same rules"
+    },
+    "time_view": "Descriptive. Four contrasts per checkpoint and aliasing group. Compute the mean maze difference within each seed, then t(19) across seeds.",
+    "distance_view": {
+      "definitions": "trajectory-utility-pair-decisions F, signed value error and success",
+      "bins": [
+        "1-2",
+        "3-4",
+        "5-6",
+        "7+"
+      ],
+      "contrast_2": "all 20 seeds, t(19)",
+      "contrasts_1_4": "seeds 42–46, t(4), where archive pairs exist"
+    },
+    "predictions": {
+      "judgment": "Per maze and checkpoint, use supported, contradicted or inconclusive and report counts as in trajectory-utility-pair-decisions.",
+      "delta_lambda": "Mean over 20 seeds of the adaptive draw mean for the nominal interval ending at the checkpoint, minus the group fixed share. Only T1 and T2 cells with absolute difference at least 0.1 enter.",
+      "T1": "Both groups at 1k and 3k. Test success difference adaptive minus fixed has sign opposite to delta lambda.",
+      "T2": "No aliasing at 30k, 100k and 300k. Test success difference adaptive minus fixed has sign of delta lambda.",
+      "D": "No aliasing, adaptive at 100k. Mean write distance for unreached TU goals exceeds both reached TU and hindsight on at least five of nine mazes. Use paired per-maze t(19)."
+    },
+    "descriptive": [
+      "success at each cap",
+      "mean steps against shortest path",
+      "speed to 0.95 and S+1 final mean",
+      "median process CPU ratio to S+1",
+      "peak memory",
+      "new-arm lambda, training success, requested and realized shares and counters"
+    ],
+    "figures": "Include S+1 and the other fixed Random goal shares from 6a and 6b for context.",
+    "carry": "Per group choose fixed, scheduled or adaptive by highest mean maze validation primary measure from 20 seeds. Break ties within 1e-12 in order fixed, scheduled, adaptive. Exclude test.",
+    "post_hoc": "Label anything outside this registration post hoc."
+  },
+  "forecast": {
+    "attempt_spread": 1.8,
+    "account_limit": 500,
+    "running_limit": 40,
+    "waves": "Create each afterok link while SLURM still retains its predecessor. Count MPX tasks in the submitted limit."
+  },
+  "stage_2": "Pending explicit approval with CPU-hour limit. Remaining 952 runs, registered summaries, tables, figures and project documentation."
+}
