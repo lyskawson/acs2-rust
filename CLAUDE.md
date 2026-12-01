@@ -11,6 +11,11 @@ anything else**, because the cluster rules below belong to one of them:
 MPX scaling is additional research, not the thesis. If nobody told you which line you are
 on, ask before touching anything.
 
+Both lines work in one checkout, `~/Desktop/acs2-rust`, one agent at a time. Run
+`git branch --show-current` first and switch to your line's branch before anything else,
+and only with a clean tree. `./tools/sync_runs.sh --commit` commits to the current branch,
+so run it only on `feature/mpx264`.
+
 `docs/AGENT_HANDOFF.md` is the live state of the MPX line: results, what is running on the
 cluster, which claims were corrected, and how the user works. Read it first if you are on
 that line; read §2, §7 and §11 anyway, because the invariants and the withdrawn claims bind
@@ -76,13 +81,15 @@ the file. The commits and the docs they corrected are the durable record.
   new field there invalidates every existing checkpoint and would end the running k=264
   chain. `ReplayConfiguration` in `acs2-core/src/acs2er/replay.rs` is the pattern to copy;
   §5 of the handoff has the live identity string to compare against.
-- **Only the MPX line submits to the cluster.** Do not submit, cancel or rebuild there on
-  any other line — a rebuild reaches every pending segment that has not started yet.
+- **Only the MPX line submits to the cluster** unless the user opens it to the other line.
+  Do not submit, cancel or rebuild there on a line that was not opened — a rebuild reaches
+  every pending segment that has not started yet. The job limits are per account and shared:
+  **500 submitted, 250 running.** A line submitting in waves has to leave the other room.
 - Experiments run on the cluster, never on the user's laptop — it overheats. Test
   gates locally are fine.
 - **Check the grant before submitting anything.** `sshare -U -u alelys2099 -o
-  RawUsage -n` gives CPU-seconds used against the grant (15,000 h since the
-  increase landed 2026-09-11), and it is
+  RawUsage -n` gives CPU-seconds used against the grant (20,000 h since the
+  second increase landed 2026-11-24), and it is
   SLURM-enforced with `DenyOnLimit`: once spent, `sbatch` refuses. §5 of the handoff
   has the commands and the traps.
 - Emails to the supervisor are Polish, plain, free of AI phrasing. **The user sends

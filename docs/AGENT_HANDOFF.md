@@ -243,9 +243,11 @@ running job.
 
 ### Budget — read this before submitting anything
 
-Grant: **15,000 CPU-hours** since the increase was approved on 2026-09-11 (5000
-originally + 10,000), 2026-07-23 to 2027-07-24, 200 GB disk (160 MB used; disk is a
-non-issue, and the increase asked for no more).
+Grant: **20,000 CPU-hours** since the second increase landed on 2026-11-24 (5,000
+originally, 15,000 from 2026-09-11, 20,000 from 2026-11-24 — QOS `GrpTRESMins
+cpu=1200000`), 2026-07-23 to 2027-07-24, 200 GB disk (160 MB used; disk is a non-issue).
+**The account also caps 500 submitted and 250 running jobs, and both lines share them**,
+so a chain of long segments has to leave room for a line submitting in waves.
 
 **Measured 2026-09-09: 4457 h consumed, 543 h left, 476 h of it already committed to
 running jobs — roughly 67 h genuinely free.** A new grant application is being filed;
@@ -418,13 +420,13 @@ Three things that cost days before:
 Verified live on 2026-09-11. `./slurm/mpx_status.sh`; logs in `~/mpx_runs/`. **Pull them
 into the repo with `./tools/sync_runs.sh --commit`** — nothing does it automatically.
 
-**Grant: 5162 h of 15,000 spent on 2026-09-27, so ~9,838 h are available.** The k=264 chain
-commits up to 4,500 h of that and is the only thing running; `eps1_s44` finished for 66.3 h. The budget stopped being
+**Grant: 10,146 h of 20,000 spent on 2026-12-01, so ~9,850 h are available.** The k=264
+chain commits up to 3,000 h of that; the trajectory-utility line now also runs here.
 the blocker on 2026-09-11 but it does not stretch to three k=264 seeds.
 
 | Job | State, 2026-09-11 | Why it matters |
 |---|---|---|
-| `k264` (5872532 + 5872872-80) | **segment 2 of 10**, 29,825,000 trials at 2026-10-10, knowledge 0.0000, reliable 0, pop 122,470, 10.8 trials/s, checkpoint 218 MB, 12 d 16 h of segment left | **The 264-bit run.** `outcome`, `u_max=12`, `EVAL_INTERVAL=5000`, `ACCURACY_EVERY=20`, `RSS_CAP_GB=13`, `CHECKPOINT_EVERY=100000`. Segment 1 ended TIME-LIMITED at 21,886,000 and segment 2 resumed carrying `since_eval=1000`; **every step across the boundary is exactly 5,000 with no duplicates**, which is the invariant the first review round found broken. **The population is still setting new highs at 29.8 M trials** — see below, and do not read a date out of it. |
+| `k264` (5872532 + 5872872-80) | **segment 4 of 10**, 79,470,000 trials at 2026-12-01, knowledge 0.0000, reliable 0, pop 130,836, 10.7 trials/s, checkpoint 236 MB, 2 d 09 h of segment left | **The 264-bit run.** `outcome`, `u_max=12`, `EVAL_INTERVAL=5000`, `ACCURACY_EVERY=20`, `RSS_CAP_GB=13`, `CHECKPOINT_EVERY=100000`. Four segments have run clean, each resuming from its checkpoint. Read it by the population and by `reliable`, not by knowledge — see below. |
 
 It is not checkpointed — it predates the feature, and restarting it to gain resumability
 would throw away a month of trials. The first chained run is k=264.
@@ -454,6 +456,23 @@ That is the bloat phase behaving as it did at k=135, not a stalled run.
 
 What this does **not** establish: that k=264 collapses at all, or when. No k=264 run has yet
 reached a peak, and the k=135 shape is an analogy, not a measurement of this size.
+
+**At 79.5 M trials, what has and has not happened.** The population has not collapsed; it
+still creeps upward, from 120,113 averaged over 20-30 M to 130,231 over 70-80 M, peaking at
+134,419 at 69.25 M. A reliable rule has existed at exactly **19 of 15,894** measured points:
+one at 4.245-4.250 M, and one that held from **75.890 M to 75.970 M** — 80,000 trials, 17
+consecutive points — at specificity 13 then 14, against the ~9 an ideal k=264 rule would
+have. It then vanished and has not returned in the 700 points since. Knowledge has touched
+**0.0001** and is otherwise 0. These are single over-specialised candidates crossing
+`theta_r` and falling back, not the transition: at k=135 the solved runs went from 97 to 423
+reliable rules within 1.3 M trials.
+
+**A better-anchored estimate than the one withdrawn below.** The ratio from first reliable
+rule to solution is measurable on every solved seed, and unlike the population peak, k=264's
+first reliable rule *is* known (4.245 M). At k=135 that ratio is **42x to 60x** (seeds 46,
+45, 43, 42), which puts a k=264 solution at **178-255 M trials**. The chain reaches about
+195 M, so it covers the low end of that band and not the high end. This is an extrapolation
+from one size step, not a forecast.
 
 **An estimate was made from this analogy and withdrawn.** On 2026-09-27 the population's local
 maximum at 15.4 M trials was taken for the peak, and the k=135 peak-to-solve ratio of 11-22x gave
@@ -792,8 +811,7 @@ seeds fit; at the high end (4,500 h) one does. Decide from what seed 42 actually
 
 ### The original step 3, for its reasoning
 
-**The grant increase was approved on 2026-09-11: 15,000 CPU-hours total, ~10,400
-available.** Checkpointing is merged and proven on the cluster (Step 1a). Nothing blocks
+**The grant was raised twice: 15,000 CPU-hours on 2026-09-11 and 20,000 on 2026-11-24.** Checkpointing is merged and proven on the cluster (Step 1a). Nothing blocks
 k=264 any more.
 
 Start it under `--encoding outcome` and `u_max = 12` — the `a + 4` analogue of the 11 that
