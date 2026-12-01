@@ -13,7 +13,7 @@ use serde_json::{json, Value};
 use crate::runner::{CoreAgent, GoalAgent, MeasuredEnvironment, Preset};
 
 pub mod vcp;
-mod trajectory_utility;
+pub(crate) mod trajectory_utility;
 
 pub fn episodic_configuration(preset: Preset) -> EpisodicConfiguration {
     EpisodicConfiguration {
@@ -97,8 +97,8 @@ impl<A: EpisodicAgent<S, G, M>, const S: usize, const G: usize, const M: usize> 
         let counts = self.0.learner().counts();
         counts.full + counts.values_only
     }
-    fn trajectory_utility(&self) -> Option<Value> {
-        self.0.trajectory_utility().map(trajectory_utility::measurements)
+    fn trajectory_utility(&self) -> Option<acs2_agents::acs2tuher::Measurements> {
+        self.0.trajectory_utility()
     }
     fn goal_reach(&self) -> Option<Value> {
         self.0.goal_reach().map(trajectory_utility::goal_reach)
@@ -160,7 +160,7 @@ impl<A: EpisodicAgent<S, G, M>, const S: usize, const G: usize, const M: usize> 
         let counters = learner.sampler().counters();
         let mut diagnostics = crate::trajectory::replay_diagnostics(counters);
         let utility = self.0.trajectory_utility();
-        if let Some(stats) = utility {
+        if let Some(stats) = &utility {
             diagnostics["strategies"]["trajectory_utility"] =
                 json!(stats.draw_requests.trajectory_utility - stats.tu_fallbacks);
         }
@@ -250,7 +250,18 @@ impl<A: EpisodicAgent<S, G, M>, const S: usize, const G: usize, const M: usize> 
             parameters["restore_supported"] = json!(false);
         }
         if let Some(stats) = self.0.trajectory_utility() {
-            parameters["trajectory_utility"] = trajectory_utility::parameters(stats.configuration);
+            let mut utility = trajectory_utility::parameters(stats.configuration);
+            use acs2_agents::acs2tuher::{ADAPTIVE_ARM, SCHEDULED_ARM};
+            let policy = match self.0.name() {
+                ADAPTIVE_ARM => Some("adaptive"),
+                SCHEDULED_ARM => Some("scheduled"),
+                _ => None,
+            };
+            if let Some(policy) = policy {
+                utility.as_object_mut().unwrap().remove("route_probabilities");
+                utility["share_policy"] = json!(policy);
+            }
+            parameters["trajectory_utility"] = utility;
         }
         parameters
     }

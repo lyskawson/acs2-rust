@@ -710,7 +710,7 @@ fn dose_stream_forces_only_assigned_tu_draws_and_writes_to_the_original_route() 
         } else {
             2_001 + 100 * index
         };
-        let (route, _) = base.pick_route(&store, id, &OBJECTIVE, &scoring(&learner), time);
+        let (route, _) = base.pick_route(&store, id, &OBJECTIVE, &scoring(&learner), time, 0.75);
         let expected = match route {
             DrawRoute::TrajectoryUtility(Some(_)) => expected_rng.gen_bool(probability),
             DrawRoute::TrajectoryUtility(None) => {
@@ -720,7 +720,7 @@ fn dose_stream_forces_only_assigned_tu_draws_and_writes_to_the_original_route() 
             _ => false,
         };
         let (actual_route, forced) =
-            control.pick_route(&store, id, &OBJECTIVE, &scoring(&learner), time);
+            control.pick_route(&store, id, &OBJECTIVE, &scoring(&learner), time, 0.75);
         assert_eq!(forced, expected);
         assert_eq!(base.assignments[&id].goal, control.assignments[&id].goal);
         assert_eq!(
@@ -771,4 +771,56 @@ fn dose_stream_forces_only_assigned_tu_draws_and_writes_to_the_original_route() 
         expected_rng.capture_state(),
         control.rng.dose_fallback.unwrap().capture_state()
     );
+}
+
+#[test]
+fn write_distances_count_draws_and_classifier_writes_on_a_disconnected_maze() {
+    use acs2_envs::maze::geometries::{MazeGeometry, MazeSource};
+    use acs2_envs::maze::topology::MazeTopology;
+    use super::goal_reach::DistanceCounts;
+
+    let topology = MazeTopology::multi_goal(&MazeGeometry {
+        id: "write-distance-test",
+        matrix: &[&[1; 7], &[1, 0, 9, 0, 1, 0, 1], &[1; 7]],
+        max_episode_steps: 10,
+        source: MazeSource::Alcs,
+    }).unwrap();
+    let cells = topology.walkable_cells();
+    let mut distances = BTreeMap::new();
+    for (source, &start) in cells.iter().enumerate() {
+        for (target, &end) in cells.iter().enumerate() {
+            distances.insert((goal(source as u8), goal(target as u8)), topology.shortest_distance(start, end));
+        }
+    }
+    let goals = [goal(0), goal(1), goal(2), goal(3)];
+    let mut counters = GoalReachCounters::new(UtilityConfiguration::pilot(Measure::RandomGoal), &goals);
+    counters.write_distances = Some(WriteDistances::new(distances));
+    let mut store = TrajectoryStore::new(10);
+    let id = store.insert(trajectory(2, &[0, 1, 2])).unwrap();
+    let mut sampler = acs2_trajectory::Sampler::new(
+        SamplerConfiguration {
+            selection: Selection { strategy: GoalStrategy::Final,
+                admissibility: Admissibility::CounterfactualEpisode, candidate_filter: false },
+            relabeled_proportion: 2.0 / 3.0,
+            truncation: TruncationMode::Bootstrap,
+        },
+        ChaChaRandomSource::from_seed(23),
+    );
+    for (position, route, writes) in [
+        (1, DrawRoute::Original, 4),
+        (0, DrawRoute::Hindsight, 3),
+        (0, DrawRoute::TrajectoryUtility(Some(goal(1))), 0),
+        (0, DrawRoute::TrajectoryUtility(Some(goal(3))), 5),
+        (0, DrawRoute::TrajectoryUtility(Some(goal(3))), 2),
+        (1, DrawRoute::TrajectoryUtility(Some(goal(1))), 6),
+    ] {
+        let sample = sampler.draw_routed::<1, 1, 2>(&store, (id, position), &OBJECTIVE, route).unwrap();
+        counters.record(store.episode(id).unwrap(), &sample, writes, false);
+    }
+    assert_eq!(counters.write_distances.unwrap().bins, BTreeMap::from([
+        (("original", true, Some(1)), DistanceCounts { draws: 2, writes: 10 }),
+        (("hindsight", true, Some(2)), DistanceCounts { draws: 1, writes: 3 }),
+        (("trajectory_utility", true, Some(1)), DistanceCounts { draws: 1, writes: 0 }),
+        (("trajectory_utility", false, None), DistanceCounts { draws: 2, writes: 7 }),
+    ]));
 }

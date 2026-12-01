@@ -45,7 +45,7 @@ pub(super) fn goal_reach<const G: usize>(stats: &GoalReachCounters<G>) -> Value 
             })
         })
         .collect::<Vec<_>>();
-    json!({
+    let mut row = json!({
         "reach_filter": stats.reach_filter().name(),
         "tu_share": stats.tu_share(),
         "requested_tu_share": stats.tu_share() * (2.0 / 3.0),
@@ -59,7 +59,14 @@ pub(super) fn goal_reach<const G: usize>(stats: &GoalReachCounters<G>) -> Value 
             "hindsight": copy_reach(stats.hindsight),
             "trajectory_utility": copy_reach(stats.trajectory_utility),
         },
-    })
+    });
+    if let Some(distances) = &stats.write_distances {
+        row["write_distances"] = json!(distances.bins.iter().map(|((route, reached, distance), counts)| {
+            json!({"route": route, "reached": reached, "distance": distance,
+                   "draws": counts.draws, "writes": counts.writes})
+        }).collect::<Vec<_>>());
+    }
+    row
 }
 
 fn by_route(by_route: ByRoute) -> Value {
@@ -70,7 +77,7 @@ fn by_route(by_route: ByRoute) -> Value {
     })
 }
 
-pub(super) fn measurements(stats: Measurements) -> Value {
+pub(crate) fn measurements(stats: Measurements) -> Value {
     let cost = stats.cost;
     let draws = stats.draw_requests;
     let total = draws.original + draws.hindsight + draws.trajectory_utility;

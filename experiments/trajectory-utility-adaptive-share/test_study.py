@@ -1,0 +1,133 @@
+from math import ceil
+import unittest
+
+from pilot import batches, reservation
+from study import ADAPTIVE, RANDOM, S1, SCHEDULED, calibrate, checked_arm, pilot_runs, registration, scheduled_lambda
+from waves import admit_wave, plan_waves
+
+
+class ProtocolTest(unittest.TestCase):
+    def test_pilot_derives_180_unique_cells_and_stays_within_reservations(self):
+        plan, configs, _ = registration()
+        first = pilot_runs('adaptive', plan, configs)
+        second = pilot_runs('scheduled', plan, configs)
+        self.assertEqual(len(first), 152)
+        self.assertEqual(len(second), 28)
+        self.assertEqual({row['seed'] for row in first if row['arm'] == ADAPTIVE}, set(range(42, 47)))
+        self.assertEqual({row['seed'] for row in second}, {42})
+        self.assertEqual(len({(row['task'], row['arm'], row['seed']) for row in [*first, *second]}), 180)
+        spend = plan['pilot']['build_limit_seconds']
+        for phase in (first, second):
+            arrays = batches(phase, 40)
+            self.assertLessEqual(sum(slots for _, slots, _ in arrays), 40)
+            spend += sum(reservation(dict(limit=limit, runs=runs)) for limit, _, runs in arrays)
+        self.assertLessEqual(spend, 250 * 3600)
+
+    def test_only_new_arms_and_group_references_are_valid(self):
+        _, configs, _ = registration()
+        for task, fixed, excluded in [('maze4', RANDOM, RANDOM+'_p1of4'),
+                                      ('littman57_alcs', RANDOM+'_p1of4', RANDOM)]:
+            for arm in (ADAPTIVE, SCHEDULED, fixed, S1):
+                self.assertEqual(checked_arm(arm, configs[task]), arm)
+            for arm in (excluded, RANDOM+'_p3of4', RANDOM+'_unreached', 'acs2'):
+                with self.assertRaises(ValueError):
+                    checked_arm(arm, configs[task])
+
+    def test_schedule_calibration_weights_draws_within_seed_and_seeds_equally(self):
+        records = []
+        checkpoints = {'small': [10, 30], 'large': [10, 40]}
+        for task, seed, point, draws, share in (
+                ('small', 42, 10, 3, 0.1), ('small', 43, 10, 30, 0.7),
+                ('small', 42, 30, 60, 0.4), ('small', 43, 30, 69, 0.6),
+                ('large', 42, 10, 5, 0.2), ('large', 43, 10, 11, 0.4),
+                ('large', 42, 40, 30, 0.8), ('large', 43, 40, 37, 0.9)):
+            records.append(dict(task=task, seed=seed, nominal_step=point, actual_steps=point + 1,
+                                agent=ADAPTIVE, routes={}, realized_routes={}, share={'nominal_interval': {
+                                    'draws': draws, 'lambda_sum': share * draws, 'mean_lambda': share},
+                                    'since_previous_checkpoint': {'draws': 100, 'mean_lambda': 0.11}}))
+        schedule = {'mazes': calibrate(records, checkpoints, [42, 43])}
+        self.assertAlmostEqual(scheduled_lambda(schedule, 'small', 10), 0.4)
+        self.assertAlmostEqual(scheduled_lambda(schedule, 'small', 11), 0.5)
+        self.assertAlmostEqual(scheduled_lambda(schedule, 'large', 10), 0.3)
+        self.assertAlmostEqual(scheduled_lambda(schedule, 'large', 30), 0.85)
+        self.assertAlmostEqual(scheduled_lambda(schedule, 'large', 42), 0.85)
+        for bad in (records[:-1], records + records[:1], [dict(records[0], success=0.1), *records[1:]]):
+            with self.assertRaises(ValueError):
+                calibrate(bad, checkpoints, [42, 43])
+
+
+class FakeQueue:
+    def __init__(self, mpx):
+        self.mpx = mpx
+        self.jobs = {}
+        self.ids = 0
+        self.maximum = mpx
+        self.links = []
+        self.tested = None
+
+    def account_jobs(self):
+        return self.mpx + sum(count for count, _, _ in self.jobs.values())
+
+    def known(self, job):
+        return job in self.jobs
+
+    def test_array(self, array, afterok, concurrency):
+        assert concurrency <= 40
+        assert self.account_jobs() + len(array) <= 500
+        assert afterok is None or self.known(afterok)
+        self.tested = len(array), afterok
+
+    def submit_array(self, array, afterok, concurrency):
+        assert self.tested == (len(array), afterok)
+        return self.submit(len(array), afterok, False)
+
+    def test_held_gate(self, afterok):
+        self.test_array([None], afterok, 1)
+
+    def submit_held_gate(self, afterok):
+        assert self.tested == (1, afterok)
+        return self.submit(1, afterok, True)
+
+    def submit(self, count, afterok, held):
+        self.ids += 1
+        self.jobs[self.ids] = (count, afterok, held)
+        self.maximum = max(self.maximum, self.account_jobs())
+        self.links.append((self.ids, afterok))
+        return self.ids
+
+    def release(self, gate):
+        count, afterok, held = self.jobs[gate]
+        assert held and any(predecessor == gate for _, predecessor in self.links)
+        self.jobs[gate] = (count, afterok, False)
+
+    def finish_through(self, last):
+        self.jobs = {job: data for job, data in self.jobs.items() if job > last or data[2]}
+
+
+class WaveTest(unittest.TestCase):
+    def test_each_next_wave_is_linked_while_its_predecessor_cannot_be_purged(self):
+        mpx = 17
+        cells = [dict(task='maze4', arm=ADAPTIVE, seed=index, limit_seconds=index+1) for index in range(952)]
+        waves = plan_waves(cells, mpx)
+        self.assertEqual(sum(map(len, waves)), 952)
+        self.assertEqual(len(waves), ceil(952/240))
+        queue = FakeQueue(mpx)
+        first = admit_wave(queue, [waves[0][:119], waves[0][119:]], None, False)
+        second = admit_wave(queue, [waves[1]], first['gate'], False)
+        self.assertIsNotNone(second)
+        self.assertIn((second['last_array'], first['gate']), queue.links)
+        self.assertIsNone(admit_wave(queue, [waves[2]], second['gate'], False))
+        queue.finish_through(first['gate'])
+        third = admit_wave(queue, [waves[2]], second['gate'], False)
+        self.assertIn((third['last_array'], second['gate']), queue.links)
+        queue.finish_through(second['gate'])
+        fourth = admit_wave(queue, [waves[3]], third['gate'], True)
+        self.assertIn((fourth['last_array'], third['gate']), queue.links)
+        self.assertLessEqual(queue.maximum, 500)
+        self.assertGreater(queue.maximum, 480)
+
+    def test_purged_predecessor_blocks_admission_even_with_free_slots(self):
+        queue = FakeQueue(7)
+        with self.assertRaises(ValueError):
+            admit_wave(queue, [[{}]], 42, True)
+        self.assertEqual(queue.account_jobs(), 7)

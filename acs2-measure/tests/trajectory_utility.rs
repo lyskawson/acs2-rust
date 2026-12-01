@@ -1,5 +1,5 @@
 use acs2_agents::acs2tuher::{
-    Agent, Measure, ReachFilter, UtilityConfiguration, UtilityRandom, MATCHED_ARM, ROUTE_STREAM,
+    Agent, Measure, ReachFilter, SharePolicy, UtilityConfiguration, UtilityRandom, MATCHED_ARM, ROUTE_STREAM,
 };
 use acs2_agents::episodic_replay::{EpisodicAgent, EpisodicReplay};
 use acs2_core::ports::goal::{Goal, GoalLayout};
@@ -13,7 +13,7 @@ use acs2_measure::agents::{episodic_configuration, EpisodicGoalAgent};
 use acs2_measure::pair_protocol::MazePairDistributions;
 use acs2_measure::runner::{
     assert_protocol_evaluation_read_only, run_goal_agent_protocol_with_sink, AgentKind, GoalAgent,
-    Preset, RunMetadata, AGENT_STREAM,
+    run_protocol_with_share_policy, Preset, RunMetadata, RunSettings, ShareRun, AGENT_STREAM,
 };
 use acs2_measure::task::Task;
 use serde_json::Value;
@@ -162,7 +162,7 @@ fn all_utility_presets_evaluate_read_only_on_the_registered_pair_blocks() {
 fn all_utility_presets_act_greedily_with_exploration_point_eight() {
     let first = Goal::new([Symbol::Token(8)]);
     let second = Goal::new([Symbol::Token(9)]);
-    for parameters in MEASURES
+    let presets = MEASURES
         .into_iter()
         .map(|measure| (measure, 0.5))
         .chain(
@@ -179,9 +179,14 @@ fn all_utility_presets_act_greedily_with_exploration_point_eight() {
             ..UtilityConfiguration::pilot(measure)
         })
         .chain(REACH_ARMS.map(|(filter, share)| reach_arm(filter, share, true)))
-        .chain([matched_arm(0.6, true)])
-    {
+        .chain([matched_arm(0.6, true)]).map(|config| (config, None));
+    let dynamic = [SharePolicy::Adaptive, SharePolicy::Scheduled(vec![0.4])]
+        .into_iter().map(|policy| (reach_arm(ReachFilter::None, 0.5, true), Some(policy)));
+    for (parameters, policy) in presets.chain(dynamic) {
         let mut agent = configured_agent::<2, 1, 3>(2, &[first, second], Some(parameters));
+        if let Some(policy) = policy {
+            agent = agent.with_share_policy(policy, &[100]);
+        }
         let learner = agent.learner();
         let config = learner.config().clone();
         assert_eq!(config.epsilon, 0.8);
@@ -770,4 +775,79 @@ fn goal_reach_cli_distinguishes_the_five_arms_and_requires_a_valid_dose() {
         assert!(!path.exists());
     }
     fs::remove_dir(directory).unwrap();
+}
+
+#[test]
+fn new_share_policies_preserve_all_learning_and_evaluation_fields_with_distance_counting() {
+    let distributions =
+        MazePairDistributions::<Coordinates, 2>::registered("maze4", &MAZE4, 5, "coordinates");
+    let mut protocol = distributions.protocol();
+    let extended = distributions.test.with_cap(100);
+    protocol.second_test = Some(&extended);
+    let goals = <_ as Task<8, 2, 10>>::training_goals(protocol.training).unwrap();
+    let targets = [101, 421, 803];
+    for policy in [SharePolicy::Adaptive, SharePolicy::Scheduled(vec![0.1, 0.6, 0.8])] {
+        let run = |write_distances| {
+            let mut rows = Vec::new();
+            let state = run_protocol_with_share_policy::<_, _, 8, 2, 10>(
+                &protocol, SEED, &targets, &RunMetadata::test("counter-identity"),
+                RunSettings { evaluate_points: true, capture_final_state: true },
+                ShareRun { policy: policy.clone(), write_distances }, &mut |row| rows.push(row),
+            ).unwrap();
+            (rows, state)
+        };
+        let (measured, measured_state) = run(true);
+        let (control, control_state) = run(false);
+        assert_eq!(measured_state, control_state);
+        for (mut measured, control) in measured.into_iter().zip(control) {
+            let counters = measured["goal_reach"].as_object_mut().unwrap();
+            let bins = counters.remove("write_distances").unwrap();
+            assert_eq!(measured["goal_reach"], control["goal_reach"]);
+            let raw = bins.as_array().unwrap();
+            assert!(raw.len() > 2);
+            for route in ["original", "hindsight", "trajectory_utility"] {
+                let bins = || raw.iter().filter(|bin| bin["route"] == route);
+                assert_eq!(bins().map(|bin| bin["draws"].as_u64().unwrap()).sum::<u64>(),
+                    measured["goal_reach"]["realized_draws"][route].as_u64().unwrap());
+                assert_eq!(bins().map(|bin| bin["writes"].as_u64().unwrap()).sum::<u64>(),
+                    measured["trajectory_utility"]["diagnostics"]["reward_updates"][route].as_u64().unwrap());
+            }
+            assert_eq!(without_nondeterministic_fields(measured).to_string(),
+                without_nondeterministic_fields(control).to_string());
+        }
+        assert_protocol_evaluation_read_only(&protocol, SEED, &targets, || {
+            let agent = configured_agent::<8, 2, 10>(8, goals, Some(reach_arm(ReachFilter::None, 0.5, true)));
+            EpisodicGoalAgent(agent.with_share_policy(policy.clone(), &targets))
+        }, |agent| format!("{}|{:?}", agent.0.snapshot(), agent.0.goal_reach()));
+    }
+}
+
+#[test]
+fn adaptive_path_uses_neither_evaluation_pairs_nor_checkpoint_boundaries() {
+    let distributions =
+        MazePairDistributions::<Coordinates, 2>::registered("maze4", &MAZE4, 5, "coordinates");
+    let mut protocol = distributions.protocol();
+    let run = |protocol: &_, targets: &[u64]| {
+        let mut rows = Vec::new();
+        run_protocol_with_share_policy::<_, _, 8, 2, 10>(
+            protocol, SEED, targets, &RunMetadata::test("evaluation-independence"),
+            RunSettings { evaluate_points: true, capture_final_state: false },
+            ShareRun { policy: SharePolicy::Adaptive, write_distances: false }, &mut |row| rows.push(row),
+        );
+        rows
+    };
+    let evaluated = run(&protocol, &[311, 633, 941]);
+    protocol.evaluations.retain(|block| block.name == "validation");
+    let control = run(&protocol, &[101, 311, 502, 633, 701, 941]);
+    for (row, control) in evaluated.iter().zip(control.iter().skip(1).step_by(2)) {
+        let path = |row: &Value| {
+            let share = &row["trajectory_utility"]["share"];
+            ["training_episodes", "successful_training_episodes", "smoothed_success", "lambda", "cumulative"]
+                .map(|field| share[field].clone())
+        };
+        assert_eq!(row["actual_steps"], control["actual_steps"]);
+        assert_eq!(path(row), path(control));
+    }
+    assert_ne!(evaluated[0]["trajectory_utility"]["share"]["smoothed_success"],
+        evaluated[2]["trajectory_utility"]["share"]["smoothed_success"]);
 }

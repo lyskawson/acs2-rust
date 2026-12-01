@@ -18,8 +18,11 @@ use crate::episodic_replay::{
 use utility::{first_reach, sample_candidates, ObservationMatches, Scoring};
 
 mod goal_reach;
+mod share;
 mod utility;
-pub use goal_reach::{CopyFirstReach, GoalReachCounters, ReachFilter};
+pub use goal_reach::{CopyFirstReach, GoalReachCounters, ReachFilter, WriteDistances};
+pub use share::{DrawWeight, ShareMeasurements, SharePolicy, ADAPTIVE_ARM, SCHEDULED_ARM};
+use share::ShareControl;
 
 #[cfg(test)]
 mod tests;
@@ -197,9 +200,10 @@ impl ByRoute {
     }
 }
 
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct Measurements {
     pub configuration: UtilityConfiguration,
+    pub share: Option<ShareMeasurements>,
     pub cost: Cost,
     pub buffer_entries: usize,
     pub buffer_logical_bytes: usize,
@@ -312,8 +316,10 @@ impl<const G: usize, P: RandomSource> Utility<G, P> {
         evaluator: &dyn GoalEvaluator<S, G>,
         scoring: &Scoring<G, M>,
         time: u64,
+        share: f64,
     ) -> (DrawRoute<G>, bool) {
-        let route = self.configuration.route::<G>(&mut self.rng.routes);
+        let route = UtilityConfiguration { tu_share: share, ..self.configuration }
+            .route::<G>(&mut self.rng.routes);
         if !matches!(route, DrawRoute::TrajectoryUtility(_)) {
             return (route, false);
         }
@@ -430,6 +436,7 @@ impl<const G: usize, P: RandomSource> Utility<G, P> {
         let middle = updates.len() / 2;
         Measurements {
             configuration: self.configuration,
+            share: None,
             cost: self.cost,
             buffer_entries: self.assignments.len(),
             buffer_logical_bytes: size_of::<BTreeMap<EpisodeId, Assignment<G>>>()
@@ -467,6 +474,7 @@ pub struct Agent<const S: usize, const G: usize, const M: usize, R, P> {
     base: per_goal_reward::Agent<S, G, M, R, P>,
     utility: Option<Utility<G, P>>,
     goal_reach: Option<GoalReachCounters<G>>,
+    share: Option<ShareControl>,
 }
 
 impl<const S: usize, const G: usize, const M: usize, R: RandomSource, P: RandomSource>
@@ -497,7 +505,32 @@ impl<const S: usize, const G: usize, const M: usize, R: RandomSource, P: RandomS
             base: per_goal_reward::Agent::new(config, replay, goals, policy_rng, sampler_rng),
             utility: utility.map(|(config, rng)| Utility::new(config, rng, goals)),
             goal_reach,
+            share: None,
         }
+    }
+
+    pub fn with_share_policy(mut self, policy: SharePolicy, checkpoints: &[u64]) -> Self {
+        if let Some(utility) = &self.utility {
+            let config = utility.configuration;
+            assert_eq!(config.measure, Measure::RandomGoal);
+            assert_eq!(config.candidates, 8);
+            assert_eq!(config.refresh_steps, Some(2_000));
+            assert_eq!(config.reach_filter, ReachFilter::None);
+            assert!(config.dose_fallback_probability.is_none());
+            if let SharePolicy::Constant(share) = policy {
+                assert_eq!(share, config.tu_share);
+            }
+        } else {
+            assert_eq!(policy, SharePolicy::Constant(0.0));
+        }
+        self.share = Some(ShareControl::new(policy, checkpoints));
+        self
+    }
+
+    pub fn with_write_distances(mut self, distances: WriteDistances<G>) -> Self {
+        self.goal_reach.as_mut().expect("write distances require goal reach counters")
+            .write_distances = Some(distances);
+        self
     }
 
     pub fn restore(&mut self, _state: AgentState<M>) {
@@ -530,6 +563,10 @@ impl<const S: usize, const G: usize, const M: usize, R: RandomSource, P: RandomS
             use std::fmt::Write;
             write!(snapshot, "|{:?}", rng.capture_state()).expect("format dose stream");
         }
+        if let Some(share) = self.share.as_ref().filter(|share| share.policy.arm().is_some()) {
+            use std::fmt::Write;
+            write!(snapshot, "|{share:?}").expect("format TU share state");
+        }
         snapshot
     }
 }
@@ -561,9 +598,9 @@ impl<const S: usize, const G: usize, const M: usize, R: RandomSource, P: RandomS
     type SamplerRandom = P;
 
     fn name(&self) -> &'static str {
-        self.utility
-            .as_ref()
-            .map_or(self.base.name(), |utility| utility.configuration.name())
+        self.share.as_ref().and_then(|share| share.policy.arm()).unwrap_or_else(|| {
+            self.utility.as_ref().map_or(self.base.name(), |utility| utility.configuration.name())
+        })
     }
 
     fn learner(&self) -> &EpisodicReplay<S, G, M, R, P> {
@@ -596,11 +633,22 @@ impl<const S: usize, const G: usize, const M: usize, R: RandomSource, P: RandomS
             } else {
                 self.base.train_episode(env, time);
             }
+            if let Some(share) = &mut self.share {
+                let learner = self.base.learner();
+                let episode = learner.store().episodes().last().expect("stored training episode");
+                let reached = episode.achieved(episode.len()) == &episode.start().desired;
+                share.episode(time + episode.len() as u64, reached);
+            }
             return;
         };
         let learner = self.base.learner_mut();
         let (inserted, steps) = learner.collect_episode(env);
         let now = time + steps as u64;
+        if let Some(share) = &mut self.share {
+            let episode = learner.store().episode(inserted).expect("stored training episode");
+            let reached = episode.achieved(steps) == &episode.start().desired;
+            share.episode(now, reached);
+        }
         utility.on_insertion(learner.store(), inserted, env, &scoring(learner), now);
         if !learner.ready_for_replay(steps) {
             return;
@@ -608,10 +656,14 @@ impl<const S: usize, const G: usize, const M: usize, R: RandomSource, P: RandomS
         let draws = steps
             .checked_mul(learner.replay_configuration().updates_per_step)
             .expect("replay draw count");
+        let lambda = self.share.as_mut().map_or(utility.configuration.tu_share, |share| {
+            share.draws(draws);
+            share.stats.lambda
+        });
         for _ in 0..draws {
             let transition = learner.select_transition();
             let (route, forced) =
-                utility.pick_route(learner.store(), transition.0, env, &scoring(learner), now);
+                utility.pick_route(learner.store(), transition.0, env, &scoring(learner), now, lambda);
             let sample = learner.draw_routed(transition, env, route);
             utility.draw_requests.record(route, 1);
             if sample.provenance.fallback {
@@ -643,7 +695,11 @@ impl<const S: usize, const G: usize, const M: usize, R: RandomSource, P: RandomS
     }
 
     fn trajectory_utility(&self) -> Option<Measurements> {
-        self.utility.as_ref().map(Utility::measurements)
+        self.utility.as_ref().map(|utility| {
+            let mut measurements = utility.measurements();
+            measurements.share = self.share.as_ref().map(|share| share.stats.clone());
+            measurements
+        })
     }
 
     fn goal_reach(&self) -> Option<&GoalReachCounters<G>> {

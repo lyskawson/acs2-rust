@@ -15,7 +15,8 @@ use acs2_measure::goal_protocol::{
     registered_configuration, MazeGoalDistributions, TaskProtocol, MAZE_PROTOCOL_ID,
 };
 use acs2_measure::pair_protocol::{MazePairDistributions, MAZE_PAIR_PROTOCOL_ID};
-use acs2_measure::runner::run_protocol_with_replay_plan;
+use acs2_measure::runner::{run_protocol_with_replay_plan, run_protocol_with_share_policy, ShareRun};
+use acs2_agents::acs2tuher::SharePolicy;
 use acs2_agents::episodic_replay::ReplayPlan;
 use acs2_measure::runner::{run_with_replay_plan, AgentKind, RunMetadata, RunSettings, ReplayRunSettings};
 use acs2_measure::task::{
@@ -40,6 +41,19 @@ struct Options {
     evaluation_blocks: Option<String>,
     second_test_cap: Option<u32>,
     replay_plan: ReplayPlan,
+    tu_share_run: Option<SharePolicy>,
+    write_distances: bool,
+}
+
+fn read_share_schedule(path: PathBuf, task: &str, targets: &[u64]) -> SharePolicy {
+    let file = File::open(path).expect("open TU schedule");
+    let schedule: serde_json::Value = serde_json::from_reader(file).expect("read TU schedule");
+    assert_eq!(schedule["study"], "trajectory-utility-adaptive-share");
+    let maze = schedule["mazes"].get(task).expect("maze in TU schedule");
+    let checkpoints: Vec<u64> = serde_json::from_value(maze["checkpoints"].clone())
+        .expect("TU schedule checkpoints");
+    assert_eq!(checkpoints, targets, "TU schedule must cover the registered checkpoints");
+    SharePolicy::Scheduled(serde_json::from_value(maze["lambda"].clone()).expect("scheduled shares"))
 }
 
 impl Options {
@@ -62,6 +76,9 @@ impl Options {
         let mut tu_candidates = None;
         let mut tu_refresh = None;
         let mut tu_share = None;
+        let mut tu_share_schedule = None;
+        let mut tu_constant_share = None;
+        let mut write_distances = true;
         let mut tu_goal_reach_counters = false;
         let mut dose_fallback_probability = None;
         let mut second_test_cap = None;
@@ -69,6 +86,10 @@ impl Options {
         while let Some(flag) = args.next() {
             if flag == "--per-start" {
                 record_starts = true;
+                continue;
+            }
+            if flag == "--no-tu-write-distances" {
+                write_distances = false;
                 continue;
             }
             if flag == "--tu-goal-reach-counters" {
@@ -115,6 +136,8 @@ impl Options {
                 "--replay-schedule" => replay_schedule = Some(value),
                 "--replay-order" => replay_order = Some(value),
                 "--tu-share" => tu_share = Some(value.parse().expect("TU share among copies")),
+                "--tu-share-schedule" => tu_share_schedule = Some(PathBuf::from(value)),
+                "--tu-constant-share" => tu_constant_share = Some(value.parse().expect("constant TU share")),
                 "--tu-dose-fallback" => dose_fallback_probability =
                     Some(value.parse().expect("TU dose fallback probability")),
                 "--second-test-cap" => second_test_cap = Some(value.parse().expect("test cap")),
@@ -186,6 +209,28 @@ impl Options {
         let replay_plan = acs2_measure::replay_plan::parse(
             replay_schedule.as_deref().unwrap_or("constant"),
             replay_order.as_deref().unwrap_or("independent"));
+        let variable_share = agents.iter().any(|agent| matches!(agent,
+            AgentKind::Acs2TuHerAdaptive | AgentKind::Acs2TuHerScheduled));
+        let tu_share_run = if variable_share || tu_constant_share.is_some() {
+            assert_eq!(agents.len(), 1, "share-policy runs require one agent");
+            assert!(matches!(protocol.as_deref(), Some(MAZE_PAIR_PROTOCOL_ID | acs2_measure::research_pairs::ID)),
+                "share-policy runs require a registered maze pair protocol");
+            assert!(tu_candidates.is_none() && tu_refresh.is_none() && tu_share.is_none()
+                && !tu_goal_reach_counters && dose_fallback_probability.is_none(),
+                "share-policy runs use registered TU parameters");
+            match (agents[0], tu_share_schedule, tu_constant_share) {
+                (AgentKind::Acs2TuHerAdaptive, None, None) => Some(SharePolicy::Adaptive),
+                (AgentKind::Acs2TuHerScheduled, Some(path), None) => Some(read_share_schedule(path, &task, &targets)),
+                (AgentKind::Acs2TuHer(config), None, Some(lambda))
+                    if config == acs2_agents::acs2tuher::UtilityConfiguration::pilot(acs2_agents::acs2tuher::Measure::RandomGoal)
+                    => Some(SharePolicy::Constant(lambda)),
+                _ => panic!("the scheduled arm requires its schedule and the constant control requires Random goal"),
+            }
+        } else {
+            assert!(tu_share_schedule.is_none() && write_distances,
+                "TU schedule and write-distance options require a share-policy run");
+            None
+        };
         if tu_goal_reach_counters {
             assert!(agents.iter().all(|agent| matches!(agent, AgentKind::Acs2TuHer(_))),
                 "TU goal reach counters require TU presets");
@@ -241,6 +286,8 @@ impl Options {
             evaluation_blocks,
             second_test_cap,
             replay_plan,
+            tu_share_run,
+            write_distances,
         }
     }
 }
@@ -359,6 +406,18 @@ fn execute_protocol<T, const S: usize, const G: usize, const M: usize>(
         protocol
     };
     for &seed in &options.seeds {
+        if let Some(policy) = &options.tu_share_run {
+            run_protocol_with_share_policy::<_, _, S, G, M>(
+                protocol, seed, &options.targets, metadata,
+                RunSettings { evaluate_points: true, capture_final_state: false },
+                ShareRun { policy: policy.clone(), write_distances: options.write_distances },
+                &mut |row| {
+                    writeln!(writer, "{row}").expect("write result");
+                    writer.flush().expect("flush result");
+                },
+            );
+            continue;
+        }
         for &kind in &options.agents {
             run_protocol_with_replay_plan::<_, _, S, G, M>(
                 protocol,

@@ -3,7 +3,7 @@ use std::time::{Duration, Instant};
 
 use acs2_agents::acs2er::Agent as Acs2ErAgent;
 use acs2_agents::acs2er::replay::ReplayConfiguration;
-use acs2_agents::acs2tuher::{Measure as UtilityMeasure, ReachFilter, UtilityConfiguration, UtilityRandom, MATCHED_ARM};
+use acs2_agents::acs2tuher::{Measure as UtilityMeasure, ReachFilter, UtilityConfiguration, UtilityRandom, DrawWeight, Measurements as UtilityMeasurements, SharePolicy, WriteDistances, ADAPTIVE_ARM, MATCHED_ARM, SCHEDULED_ARM};
 use acs2_core::learning::replay::ReplaySample;
 use acs2_core::learning::action_selection::{ActionSelector, BestAction, EpsilonGreedy};
 use acs2_agents::acs2::Agent;
@@ -55,6 +55,8 @@ pub enum AgentKind {
     Acs2HerShortenedRandomRules,
     Acs2HerShortenedPerGoalReward,
     Acs2TuHer(UtilityConfiguration),
+    Acs2TuHerAdaptive,
+    Acs2TuHerScheduled,
     Acs2HerShortened { proportion: f64 },
     Acs2HerValues { proportion: f64 },
     Acs2HerValuesShortened { proportion: f64 },
@@ -86,6 +88,8 @@ impl AgentKind {
                 reach_filter: ReachFilter::Unreached,
                 ..UtilityConfiguration::pilot(UtilityMeasure::RandomGoal)
             })),
+            ADAPTIVE_ARM if proportion == 2.0 / 3.0 => Ok(Self::Acs2TuHerAdaptive),
+            SCHEDULED_ARM if proportion == 2.0 / 3.0 => Ok(Self::Acs2TuHerScheduled),
             MATCHED_ARM if proportion == 2.0 / 3.0 => Ok(Self::Acs2TuHer(UtilityConfiguration {
                 reach_filter: ReachFilter::Unreached,
                 tu_share: 0.75,
@@ -122,6 +126,8 @@ impl AgentKind {
             Self::Acs2HerShortenedRandomRules => "acs2her_shortened_random_rules",
             Self::Acs2HerShortenedPerGoalReward => "acs2her_shortened_per_goal_reward",
             Self::Acs2TuHer(parameters) => parameters.name(),
+            Self::Acs2TuHerAdaptive => ADAPTIVE_ARM,
+            Self::Acs2TuHerScheduled => SCHEDULED_ARM,
             Self::Acs2HerShortened { .. } => "acs2her_shortened",
             Self::Acs2HerValues { .. } => "acs2her_values",
             Self::Acs2HerValuesShortened { .. } => "acs2her_values_shortened",
@@ -202,7 +208,7 @@ pub trait GoalAgent<const S: usize, const G: usize, const M: usize> {
     }
     fn online_updates(&self) -> u64;
     fn replay_updates(&self) -> u64;
-    fn trajectory_utility(&self) -> Option<Value> {
+    fn trajectory_utility(&self) -> Option<UtilityMeasurements> {
         None
     }
     fn goal_reach(&self) -> Option<Value> {
@@ -941,6 +947,11 @@ where T: Task<S, G, M>, F: FnMut(Value),
             settings.capture_final_state.then(|| (format!("{:?}", agent.0.learner().population().classifiers()),
                 agent.0.snapshot()))
         }
+        AgentKind::Acs2TuHerAdaptive => run_protocol_with_share_policy(
+            protocol, seed, targets, metadata, settings,
+            ShareRun { policy: SharePolicy::Adaptive, write_distances: true }, emit,
+        ),
+        AgentKind::Acs2TuHerScheduled => panic!("the scheduled arm requires a registered schedule"),
         AgentKind::Acs2Vcp(preset) => {
             let mut agent = crate::agents::vcp::VcpGoalAgent {
                 agent: acs2_agents::acs2vcp::Agent::<S, G, M, _, _, _>::seeded(
@@ -1128,6 +1139,61 @@ where T: Task<S, G, M>, F: FnMut(Value),
             })
         }
     }
+}
+
+pub struct ShareRun {
+    pub policy: SharePolicy,
+    pub write_distances: bool,
+}
+
+pub fn run_protocol_with_share_policy<T, F, const S: usize, const G: usize, const M: usize>(
+    protocol: &TaskProtocol<'_, T>,
+    seed: u64,
+    targets: &[u64],
+    metadata: &RunMetadata<'_>,
+    settings: RunSettings,
+    share: ShareRun,
+    emit: &mut F,
+) -> Option<(String, String)>
+where
+    T: Task<S, G, M>,
+    F: FnMut(Value),
+{
+    use acs2_agents::episodic_replay::EpisodicAgent;
+
+    let task = protocol.training;
+    let goals = task.training_goals().expect("TU share requires an explicit finite goal set");
+    let preset = Preset::thesis();
+    let constant = match &share.policy {
+        SharePolicy::Constant(lambda) => Some(*lambda),
+        _ => None,
+    };
+    let parameters = UtilityConfiguration {
+        tu_share: constant.unwrap_or(0.5),
+        goal_reach_counters: constant.is_none() || share.write_distances,
+        ..UtilityConfiguration::pilot(UtilityMeasure::RandomGoal)
+    };
+    let mut agent = acs2_agents::acs2tuher::Agent::<S, G, M, _, _>::new(
+        preset.config(task.actions()),
+        crate::agents::episodic_configuration(preset),
+        goals,
+        ChaChaRandomSource::from_seed_and_stream(seed, AGENT_STREAM),
+        ChaChaRandomSource::from_seed_and_stream(seed, acs2_trajectory::SAMPLER_STREAM),
+        Some((parameters, UtilityRandom::seeded(seed, parameters))),
+    )
+    .with_share_policy(share.policy, targets);
+    if share.write_distances {
+        let distances = task.states().into_iter().flat_map(|state| {
+            let start = task.achieved(state);
+            goals.iter().map(move |goal| ((start, *goal), task.distance(state, goal)))
+        }).collect();
+        agent = agent.with_write_distances(WriteDistances::new(distances));
+    }
+    let mut agent = crate::agents::EpisodicGoalAgent(agent);
+    run_goal_agent_protocol_with_sink(protocol, &mut agent, seed, targets, metadata,
+        settings.evaluate_points, emit);
+    settings.capture_final_state.then(|| (format!("{:?}", agent.0.learner().population().classifiers()),
+        agent.0.snapshot()))
 }
 
 pub fn run_goal_agent<T, A, const S: usize, const G: usize, const M: usize>(
@@ -1359,6 +1425,11 @@ impl Drop for MatchCountGuard {
     }
 }
 
+fn share_mean(draws: u64, sum: f64) -> Value {
+    json!({"draws": draws, "lambda_sum": sum,
+           "mean_lambda": (draws > 0).then(|| sum / draws as f64)})
+}
+
 fn run_inner<T, A, F, const S: usize, const G: usize, const M: usize>(
     task: &T,
     agent: &mut A,
@@ -1376,7 +1447,8 @@ fn run_inner<T, A, F, const S: usize, const G: usize, const M: usize>(
     let knowledge_transitions = task.knowledge_transitions();
     let _counter = MatchCountGuard::new();
     let mut second_test_cpu_seconds = 0.0;
-    for &target in plan.targets {
+    let mut previous_share_totals = DrawWeight::default();
+    for (point, &target) in plan.targets.iter().enumerate() {
         let train_started = Instant::now();
         while env.steps < target {
             env.begin_episode();
@@ -1439,10 +1511,32 @@ fn run_inner<T, A, F, const S: usize, const G: usize, const M: usize>(
         if let Some(counts) = agent.learning_update_counts() {
             row["learning_update_counts"] = counts;
         }
-        if let Some(utility) = agent.trajectory_utility() {
+        if let Some(mut stats) = agent.trajectory_utility() {
+            let share = stats.share.take();
+            let mut utility = crate::agents::trajectory_utility::measurements(stats);
+            if let Some(share) = share {
+                let cumulative = share.cumulative;
+                let nominal = share.nominal_intervals[point];
+                utility["share"] = json!({
+                    "training_episodes": share.episodes,
+                    "successful_training_episodes": share.successes,
+                    "smoothed_success": share.smoothed_success,
+                    "lambda": share.lambda,
+                    "cumulative": share_mean(cumulative.draws, cumulative.sum),
+                    "since_previous_checkpoint": share_mean(cumulative.draws - previous_share_totals.draws,
+                        cumulative.sum - previous_share_totals.sum),
+                    "nominal_interval": share_mean(nominal.draws, nominal.sum),
+                });
+                previous_share_totals = cumulative;
+            }
             row["trajectory_utility"] = utility;
         }
-        if let Some(counters) = agent.goal_reach() {
+        if let Some(mut counters) = agent.goal_reach() {
+            if let Some(share) = row["trajectory_utility"].get("share") {
+                counters["tu_share"] = share["lambda"].clone();
+                counters["requested_tu_share"] = json!(share["cumulative"]["mean_lambda"]
+                    .as_f64().map(|lambda| lambda * (2.0 / 3.0)));
+            }
             row["goal_reach"] = counters;
         }
         if let Some(heads) = &eval.heads {

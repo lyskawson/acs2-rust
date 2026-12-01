@@ -1,0 +1,360 @@
+import argparse
+import json
+from collections import defaultdict
+from datetime import datetime
+import os
+from pathlib import Path
+import signal
+import subprocess
+import sys
+import time
+
+from study import (ADAPTIVE, HERE, REPO, SCHEDULED, STUDY, calibrate, digest, pilot_runs,
+                   read, registration, run_key, training_record, validate_row)
+from grid_protocol import (TERMINAL, allocation_rows, atomic_json, load_plan, require_budget,
+                           seconds, stop_phase)
+from submit import shared_reservation
+
+PARTITION = 'lem-cpu-normal'
+ROOT = Path.home() / 'tu_runs' / STUDY
+CLONE = Path.home() / 'acs2-tu'
+BINARY = ROOT / 'build' / 'acs2-measure'
+USER = 'alelys2099'
+QOS = 'hpc-alelys2099-1784823245'
+SCHEDULE = HERE / 'schedule.json'
+DRAFT = HERE / 'plan.json'
+JOB = HERE / 'job.sh'
+BUILD = HERE.parent / 'trajectory-utility-measures/build.sh'
+EXPECTED_CPU = 'AMD EPYC 9554 64-Core Processor'
+
+
+def call(command):
+    return subprocess.check_output(command, text=True, stderr=subprocess.STDOUT)
+
+
+def pin(commit):
+    git = ['/usr/bin/git', '-C', str(REPO)]
+    if REPO != CLONE or call(git + ['rev-parse', 'HEAD']).strip() != commit or call(git + ['status', '--porcelain']).strip():
+        raise ValueError('pilot requires the clean pinned TU clone')
+
+
+def batches(runs, concurrency):
+    by_limit = defaultdict(list)
+    for run in runs:
+        by_limit[run['limit']].append(run)
+    if len(by_limit) > concurrency:
+        raise ValueError('pilot batches exceed the concurrency limit')
+    slots = {limit: 1 for limit in by_limit}
+    for _ in range(concurrency - len(slots)):
+        eligible = [limit for limit in by_limit if slots[limit] < len(by_limit[limit])]
+        if not eligible:
+            break
+        limit = max(eligible, key=lambda value: value * len(by_limit[value]) / (slots[value] + 1))
+        slots[limit] += 1
+    return [(limit, slots[limit], by_limit[limit]) for limit in sorted(by_limit, reverse=True)]
+
+
+def reservation(manifest):
+    return manifest['limit'] * (len(manifest['runs']) or 1)
+
+
+def account():
+    ledger = [read(path) for path in sorted((ROOT / 'submissions').glob('*.json'))]
+    if not ledger:
+        return dict(spent_seconds=0, reserved_seconds=0, records=[], pending=[], failed=[], raw='')
+    if any(entry['job'] is None for entry in ledger):
+        raise ValueError('unresolved submission intent')
+    job_ids = ','.join(str(entry['job']) for entry in ledger)
+    raw = call(['sacct', '-X', '-P', '-j', job_ids, '-o',
+                'JobID,JobIDRaw,State,ExitCode,CPUTimeRAW,ElapsedRaw,Start,End,NodeList'])
+    rows = {row['JobID']: row for row in allocation_rows(raw)}
+    spent = reserved = 0
+    pending = []
+    failed = []
+    records = []
+    for entry in ledger:
+        job = str(entry['job'])
+        runs = entry['manifest']['runs']
+        limit = entry['manifest']['limit']
+        for index in range(len(runs) or 1):
+            id = f'{job}_{index}' if runs else job
+            row = rows.get(id)
+            if row is None:
+                pending.append(id)
+                reserved += limit
+                continue
+            records.append(row)
+            charge = int(row['CPUTimeRAW'] or 0)
+            spent += charge
+            state = row['State'].split()[0].split('+')[0]
+            if state not in TERMINAL:
+                pending.append(id)
+                reserved += max(0, limit - charge)
+            elif state != 'COMPLETED' or row['ExitCode'] != '0:0':
+                failed.append(row)
+    return dict(spent_seconds=spent, reserved_seconds=reserved, records=records,
+                pending=pending, failed=failed, raw=raw)
+
+
+def grant(new_seconds, new_tasks):
+    used = int(call(['sshare', '-U', '-u', USER, '-o', 'RawUsage', '-n']).strip())
+    quota = call(['sacctmgr', '-nP', 'show', 'qos', QOS, 'format=Name,GrpTRESMins']).strip()
+    name, resources = quota.split('|')
+    assert name == QOS
+    limit = int(dict(item.split('=') for item in resources.split(','))['cpu']) * 60
+    queue = call(['squeue', '--array', '-u', USER, '-h', '-o', '%i|%j|%t|%L|%C'])
+    tasks = len(queue.splitlines())
+    current = shared_reservation(queue)
+    if used + current + new_seconds > limit or tasks + new_tasks > 500:
+        raise ValueError('grant or account job limit would be exceeded')
+    return dict(used_seconds=used, existing_seconds=current, new_seconds=new_seconds,
+                grant_limit_seconds=limit, account_tasks=tasks, proposed_tasks=new_tasks, queue=queue)
+
+
+def submit_one(name, manifest, dependency, pilot):
+    if (ROOT / 'STOP.json').exists():
+        raise ValueError('pilot stopped')
+    count = len(manifest['runs'])
+    charge = reservation(manifest)
+    limit = manifest['limit']
+    memory = pilot['memory_mib'] if count else 8192
+    assignment = ROOT / 'assignments' / f'{name}.json'
+    submission = ROOT / 'submissions' / assignment.name
+    if submission.exists() or assignment.exists():
+        raise ValueError(f'previous submission exists: {name}')
+    atomic_json(assignment, manifest)
+    command = ['sbatch', '--parsable', '--partition=' + PARTITION, '--cpus-per-task=1',
+               f'--mem={memory}M', f'--time={limit // 60}', '--no-requeue',
+               '--job-name=tu-share-' + name, '--chdir=' + str(REPO),
+               '--output=' + str(ROOT / 'logs/%A_%a.out'), '--error=' + str(ROOT / 'logs/%A_%a.err')]
+    if count:
+        command.append(f"--array=0-{count - 1}%{manifest['slots']}")
+    if dependency:
+        command.extend([f'--dependency=afterok:{dependency}', '--kill-on-invalid-dep=yes'])
+    command.extend([str(JOB), str(Path(__file__)), str(assignment), digest(assignment)])
+    state = account()
+    if state['failed']:
+        raise ValueError('a prior pilot allocation failed')
+    committed = require_budget(0, state, charge, pilot['cpu_hour_limit_including_reservations'])
+    evidence = dict(command=command, tested=None, committed_cpu_seconds=committed,
+                    manifest=manifest, job=None, grant=grant(charge, count or 1))
+    evidence['tested'] = call(command[:1] + ['--test-only'] + command[1:])
+    atomic_json(submission, evidence)
+    response = call(command).strip()
+    job = int(response.split(';')[0])
+    atomic_json(submission, dict(evidence, job=job, response=response))
+    print(name, job, count, limit, manifest['slots'], flush=True)
+    return job
+
+
+def verify_schedule(plan, configs):
+    schedule = read(SCHEDULE)
+    source = ROOT / 'adaptive-training.json'
+    checkpoints = {task: row['targets'] for task, row in configs.items()}
+    expected = calibrate(read(source), checkpoints, plan['pilot']['adaptive_seeds'])
+    if schedule != dict(study=STUDY, pilot_training_sha256=digest(source), mazes=expected):
+        raise ValueError('registered schedule differs from the training records')
+    return schedule
+
+
+def submit(phase, measurement, operations):
+    pin(operations)
+    plan, configs, _ = registration()
+    pilot = plan['pilot']
+    jobs = batches(pilot_runs(phase, plan, configs), pilot['max_running_jobs'])
+    if phase == 'adaptive':
+        if operations != measurement or SCHEDULE.exists():
+            raise ValueError('first pilot requires the pre-schedule measurement commit')
+        ROOT.mkdir(parents=True, exist_ok=False)
+        for directory in ('build', 'logs', 'assignments', 'submissions', 'attempts'):
+            (ROOT / directory).mkdir()
+        entire_pilot = (6 * sum(pilot['full_budget_limit_seconds'].values())
+                        + sum(pilot['identity_limit_seconds'].values()) + pilot['build_limit_seconds'])
+        grant(entire_pilot, sum(len(runs) for _, _, runs in jobs) + 1)
+    else:
+        state = account()
+        if state['pending'] or state['failed']:
+            raise ValueError('adaptive pilot is incomplete')
+        if read(ROOT / 'build/binary.json')['commit'] != measurement:
+            raise ValueError('scheduled pilot binary differs from adaptive pilot')
+        verify_schedule(plan, configs)
+    common = dict(phase=phase, measurement=measurement, operations=operations, draft_sha256=digest(DRAFT),
+                  job_sha256=digest(JOB), launcher_sha256=digest(Path(__file__)),
+                  schedule_sha256=digest(SCHEDULE) if phase == 'scheduled' else None)
+    dependency = None
+    try:
+        if phase == 'adaptive':
+            build = dict(common, limit=pilot['build_limit_seconds'], slots=1, runs=[], build_sha256=digest(BUILD))
+            dependency = submit_one('build', build, None, pilot)
+        for limit, slots, runs in jobs:
+            manifest = dict(common, limit=limit, slots=slots, runs=runs)
+            submit_one(f'{phase}-{limit}', manifest, dependency, pilot)
+    except BaseException as error:
+        stop_phase(ROOT / 'STOP.json', dict(error=str(error), operation=f'submit {phase}'))
+        raise
+
+
+def process(command, attempt, limit):
+    with (attempt / 'stdout.txt').open('wb') as stdout, (attempt / 'stderr.txt').open('wb') as stderr:
+        with subprocess.Popen(command, stdout=stdout, stderr=stderr, start_new_session=True) as child:
+            deadline = time.monotonic() + limit
+            try:
+                while child.poll() is None:
+                    if (ROOT / 'STOP.json').exists():
+                        raise ValueError('pilot stopped while process was running')
+                    if time.monotonic() >= deadline:
+                        raise TimeoutError('measurement exceeded its internal wall limit')
+                    time.sleep(1)
+                if child.returncode:
+                    raise ValueError(f'measurement exited {child.returncode}')
+            finally:
+                if child.poll() is None:
+                    os.killpg(child.pid, signal.SIGTERM)
+                    try:
+                        child.wait(timeout=5)
+                    except subprocess.TimeoutExpired:
+                        os.killpg(child.pid, signal.SIGKILL)
+
+
+def command(run, cfg, out):
+    args = [str(BINARY), '--task', run['task'], '--agents', run['arm'], '--seeds', str(run['seed']),
+            '--encoding', cfg['encoding'], '--cap', str(cfg['cap']), '--pool', cfg['pool'],
+            '--protocol', cfg['protocol'], '--targets', ','.join(map(str, run['targets'])),
+            '--per-start', '--second-test-cap', '100', '--out', str(out)]
+    if 'lambda_constant' in run:
+        args.extend(['--tu-constant-share', str(run['lambda_constant']), '--no-tu-write-distances'])
+    elif run['arm'] == SCHEDULED:
+        args.extend(['--tu-share-schedule', str(SCHEDULE)])
+    return args
+
+
+def verify_allocation(manifest, count, memory):
+    job = os.environ['SLURM_JOB_ID']
+    if count:
+        array = os.environ['SLURM_ARRAY_JOB_ID']
+        index = os.environ['SLURM_ARRAY_TASK_ID']
+        selector = f'{array}_{index}'
+    else:
+        selector = job
+        index = '0'
+    detail = call(['scontrol', 'show', 'job', '-o', selector])
+    fields = dict(field.split('=', 1) for field in detail.split() if '=' in field)
+    if (fields['JobId'] != job or fields['Partition'] != PARTITION or fields['NumCPUs'] != '1'
+            or seconds(fields['TimeLimit']) != manifest['limit']
+            or int(os.environ['SLURM_MEM_PER_NODE']) != memory
+            or (count and (fields['ArrayJobId'], fields['ArrayTaskId']) != (array, index))):
+        raise ValueError('node allocation differs from assignment')
+    if not 0 <= int(index) < max(1, count):
+        raise ValueError('array index outside assignment')
+    return int(index), detail, manifest['limit'] - seconds(fields['RunTime']) - 15
+
+
+def worker(path, checksum):
+    stop = ROOT / 'STOP.json'
+    if stop.exists():
+        raise SystemExit('pilot stopped before launch')
+    try:
+        if path.parent != ROOT / 'assignments':
+            raise ValueError('assignment is outside the pilot')
+        manifest = load_plan(path, checksum)
+        pin(manifest['operations'])
+        plan, configs, preset = registration()
+        pilot = plan['pilot']
+        if (manifest['draft_sha256'], manifest['job_sha256'], manifest['launcher_sha256']) != (
+                digest(DRAFT), digest(JOB), digest(Path(__file__))):
+            raise ValueError('registered measurement or launcher differs')
+        runs = manifest['runs']
+        if not runs:
+            if (manifest['phase'], manifest['limit'], manifest['build_sha256']) != (
+                    'adaptive', pilot['build_limit_seconds'], digest(BUILD)):
+                raise ValueError('build assignment differs')
+            verify_allocation(manifest, 0, 8192)
+            subprocess.run([str(BUILD), str(REPO), manifest['measurement']], check=True)
+            subprocess.run(['cp', str(REPO / 'target/x86_64-unknown-linux-musl/release/acs2-measure'), str(BINARY)], check=True)
+            atomic_json(ROOT / 'build/binary.json', dict(commit=manifest['measurement'], sha256=digest(BINARY)))
+            return
+        job = manifest['limit'], manifest['slots'], runs
+        if job not in batches(pilot_runs(manifest['phase'], plan, configs), pilot['max_running_jobs']):
+            raise ValueError('node assignment differs from the registration')
+        index, allocation, remaining = verify_allocation(manifest, len(runs), pilot['memory_mib'])
+        binary = read(ROOT / 'build/binary.json')
+        if binary != dict(commit=manifest['measurement'], sha256=digest(BINARY)):
+            raise ValueError('retained binary differs')
+        schedule = None
+        if manifest['phase'] == 'scheduled':
+            if digest(SCHEDULE) != manifest['schedule_sha256']:
+                raise ValueError('changed schedule file')
+            schedule = verify_schedule(plan, configs)
+        run = runs[index]
+        attempt = ROOT / 'attempts' / run_key(run)
+        attempt.mkdir(exist_ok=False)
+        out = attempt / 'rows.jsonl'
+        cfg = configs[run['task']]
+        args = ['/usr/bin/time', '-v', '-o', str(attempt / 'process-time.txt'), *command(run, cfg, out)]
+        atomic_json(attempt / 'run.json', dict(run=run, allocation=allocation, command=args,
+                                              job=os.environ['SLURM_JOB_ID'], manifest=manifest))
+        process(args, attempt, remaining)
+        rows = [json.loads(line) for line in out.read_text().splitlines()]
+        if len(rows) != len(run['targets']):
+            raise ValueError('measurement is missing checkpoint rows')
+        for row, point in zip(rows, run['targets'], strict=True):
+            validate_row(row, run, cfg, preset, manifest['measurement'], point, schedule)
+            if row['cpu_model'] != EXPECTED_CPU:
+                raise ValueError('pilot node CPU differs')
+        if run['arm'] in (ADAPTIVE, SCHEDULED):
+            atomic_json(attempt / 'training.json', [training_record(row) for row in rows])
+        atomic_json(attempt / 'completion.json', dict(rows_sha256=digest(out), checkpoints=run['targets']))
+    except BaseException as error:
+        stop_phase(stop, dict(assignment=str(path), error=str(error), job=os.environ.get('SLURM_JOB_ID')))
+        raise
+
+
+def training_records(phase, root, plan, configs):
+    records = []
+    arm = ADAPTIVE if phase == 'adaptive' else SCHEDULED
+    for run in pilot_runs(phase, plan, configs):
+        if run['arm'] == arm:
+            attempt = root / 'attempts' / run_key(run)
+            if not (attempt / 'completion.json').is_file():
+                raise ValueError(f'incomplete pilot run {attempt.name}')
+            records.extend(read(attempt / 'training.json'))
+    return records
+
+
+def collect_training():
+    state = account()
+    if state['pending'] or state['failed'] or (ROOT / 'STOP.json').exists():
+        raise ValueError('pilot still pending or failed')
+    plan, configs, _ = registration()
+    records = training_records('adaptive', ROOT, plan, configs)
+    atomic_json(ROOT / 'adaptive-training.json', records)
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    actions = parser.add_subparsers(dest='action', required=True)
+    submit_action = actions.add_parser('submit')
+    submit_action.add_argument('phase', choices=['adaptive', 'scheduled'])
+    submit_action.add_argument('measurement')
+    submit_action.add_argument('operations')
+    worker_action = actions.add_parser('worker')
+    worker_action.add_argument('assignment', type=Path)
+    worker_action.add_argument('sha256')
+    actions.add_parser('collect-training')
+    actions.add_parser('status')
+    options = parser.parse_args()
+    if options.action == 'submit':
+        submit(options.phase, options.measurement, options.operations)
+    elif options.action == 'worker':
+        worker(options.assignment, options.sha256)
+    elif options.action == 'collect-training':
+        collect_training()
+    else:
+        state = account()
+        atomic_json(ROOT / 'accounting.json', dict(state, captured=datetime.now().astimezone().isoformat()))
+        print({key: value for key, value in state.items() if key not in ('raw', 'records', 'pending')},
+              'pending', len(state['pending']))
+
+
+if __name__ == '__main__':
+    main()

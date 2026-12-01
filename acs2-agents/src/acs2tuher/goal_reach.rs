@@ -47,6 +47,46 @@ impl CopyFirstReach {
     }
 }
 
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct DistanceCounts {
+    pub draws: u64,
+    pub writes: u64,
+}
+
+type BoardDistances<const G: usize> = BTreeMap<(Goal<G>, Goal<G>), Option<u32>>;
+type DistanceBin = (&'static str, bool, Option<u32>);
+
+#[derive(Debug, PartialEq)]
+pub struct WriteDistances<const G: usize> {
+    distances: BoardDistances<G>,
+    pub bins: BTreeMap<DistanceBin, DistanceCounts>,
+}
+
+impl<const G: usize> WriteDistances<G> {
+    pub fn new(distances: BoardDistances<G>) -> Self {
+        Self { distances, bins: BTreeMap::new() }
+    }
+
+    fn record<const S: usize, const M: usize>(
+        &mut self,
+        episode: &StoredEpisode<S, G>,
+        sample: &DrawnSample<G, M>,
+        writes: u64,
+    ) {
+        let start = *episode.achieved(sample.transition);
+        let reached = (1..=episode.len()).any(|state| episode.achieved(state) == &sample.goal);
+        let distance = self.distances[&(start, sample.goal)];
+        let route = match realized_route(sample) {
+            DrawRoute::Original => "original",
+            DrawRoute::Hindsight => "hindsight",
+            DrawRoute::TrajectoryUtility(_) => "trajectory_utility",
+        };
+        let counts = self.bins.entry((route, reached, distance)).or_default();
+        counts.draws += 1;
+        counts.writes += writes;
+    }
+}
+
 #[derive(Debug, PartialEq)]
 pub struct GoalReachCounters<const G: usize> {
     pub(super) configuration: UtilityConfiguration,
@@ -57,6 +97,7 @@ pub struct GoalReachCounters<const G: usize> {
     pub forced_tu_fallbacks: u64,
     pub hindsight: CopyFirstReach,
     pub trajectory_utility: CopyFirstReach,
+    pub write_distances: Option<WriteDistances<G>>,
 }
 
 impl<const G: usize> GoalReachCounters<G> {
@@ -73,6 +114,7 @@ impl<const G: usize> GoalReachCounters<G> {
             forced_tu_fallbacks: 0,
             hindsight: CopyFirstReach::default(),
             trajectory_utility: CopyFirstReach::default(),
+            write_distances: None,
         }
     }
 
@@ -91,6 +133,9 @@ impl<const G: usize> GoalReachCounters<G> {
         writes: u64,
         forced: bool,
     ) {
+        if let Some(distances) = &mut self.write_distances {
+            distances.record(episode, sample, writes);
+        }
         let route = realized_route(sample);
         self.value_updates_per_goal
             .get_mut(&sample.goal)
