@@ -4,6 +4,7 @@ import gzip
 from hashlib import sha256
 import io
 import json
+from math import nextafter
 from pathlib import Path
 import subprocess
 import sys
@@ -15,6 +16,7 @@ from unittest.mock import patch
 import admit_wave_two as release
 import grid_run as grid
 from reach_registration import HERE
+import verify_grid as verification
 from verify_grid import check_bits
 
 
@@ -33,10 +35,94 @@ class Accounting(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'conflicting settled allocation 12'):
             grid.settled_charge([failed], [dict(failed, CPUTimeRAW='14')])
 
+    def test_actual_allocations_rejects_one_second_above_the_job_limit(self):
+        root = Path(self.enterContext(TemporaryDirectory()))
+        plan, batches = grid.schedule()
+        for directory in ('assignments', 'submissions', 'operations'):
+            (root / directory).mkdir()
+        operations = root / 'operations'
+        hashes = {}
+        for name in ('grid_run.py', 'job.sh', 'measure.sh', 'amended-final-plan.json'):
+            path = operations / name
+            path.write_text(name)
+            hashes[name] = grid.digest(path)
+
+        def write_psv(path, rows):
+            with path.open('w', newline='') as stream:
+                writer = csv.DictWriter(stream, fieldnames=tuple(rows[0]), delimiter='|')
+                writer.writeheader()
+                writer.writerows(rows)
+
+        first_wave, charges = [], []
+        limits = {}
+        for number, batch in enumerate(batches, 1):
+            for slot, run in enumerate(batch):
+                job = f'{1000 + number}_{slot}'
+                limits[job] = run['limit_seconds']
+                row = allocation(2000 + len(charges), limits[job], job=job)
+                charges.append(row)
+                if number <= 13:
+                    first_wave.append(row)
+        wave_one = root / 'wave-one-accounting.psv'
+        write_psv(wave_one, first_wave)
+        predecessors = root / 'wave-two-predecessors.psv'
+        fields = ('JobIDRaw', 'State', 'ExitCode', 'End')
+        write_psv(predecessors, [{field: row[field] for field in fields} for row in first_wave])
+        initial = plan['scheduler']['minimum_combined_cpu_seconds'] + 338
+        release = root / 'wave-two-release.json'
+        grid.atomic_json(release, dict(completed_tasks=420, state='COMPLETED', exit_code='0:0', timeouts=0,
+            first_wave_two_batch=14, scheduler_dependency_for_first_batch=None,
+            cumulative_commitment_cpu_seconds=initial, predecessor_fields=fields,
+            predecessor_file=predecessors.name, accounting_sha256=grid.digest(wave_one),
+            predecessor_sha256=grid.digest(predecessors), previous_array_id=1013))
+        grid.atomic_json(root / 'authorization.json', dict(initial_commitment_cpu_seconds=initial,
+            plan_sha256=grid.PLAN_SHA, operations_sha256=hashes, binary_sha256=grid.BINARY_SHA,
+            measurement_commit=grid.MEASUREMENT))
+        for number, batch in enumerate(batches, 1):
+            name = f'{number:02}.json'
+            previous = 999 + number if number not in (1, 14) else None
+            grid.atomic_json(root / 'assignments' / name, dict(runs=batch, plan_sha256=grid.PLAN_SHA))
+            grid.atomic_json(root / 'submissions' / name, dict(array_id=1000 + number,
+                dependency=previous, command=[] if previous is None else [f'--dependency=afterok:{previous}'],
+                runs=len(batch), limit_seconds=batch[0]['limit_seconds'], wave=1 if number <= 13 else 2,
+                commitment_cpu_seconds=initial, verified_predecessor=1013,
+                predecessor_release_sha256=grid.digest(release)))
+
+        accounting = root / 'accounting.psv'
+        write_psv(accounting, charges)
+        by_run, _, _ = verification.actual_allocations(root, plan, batches, 338, operations)
+        self.assertEqual(len(by_run), 855)
+        job = charges[-1]['JobID']
+        charges[-1]['CPUTimeRAW'] = str(limits[job] + 1)
+        write_psv(accounting, charges)
+        with self.assertRaisesRegex(ValueError, f'invalid allocation charge or status: {job}'):
+            verification.actual_allocations(root, plan, batches, 338, operations)
+
+    def test_verify_rejects_one_second_above_cumulative_limit(self):
+        study = Path(self.enterContext(TemporaryDirectory()))
+        plan, _ = grid.schedule()
+        self.assertEqual(plan['scheduler']['cumulative_limit_cpu_seconds'], 150 * 3600)
+        pilot = allocation(100, 538762)
+        stopped = allocation(110, 338, state='FAILED', exit_code='1:0')
+        wave_one = allocation(120, 720)
+        wave_two = allocation(130, 180)
+        with (patch.object(verification, 'pilot_records', return_value=[pilot]),
+              patch.object(verification, 'stopped_records', return_value=[stopped]),
+              patch.object(verification, 'actual_allocations',
+                           return_value=({}, [wave_one, wave_two], [wave_one])),
+              patch.object(verification, 'archives', side_effect=ValueError('archive lookup reached')) as lookup):
+            with self.assertRaisesRegex(ValueError, 'archive lookup reached'):
+                verification.verify(study, study, study, study / 'evidence')
+            lookup.assert_called_once_with(study)
+            lookup.reset_mock()
+            wave_two['CPUTimeRAW'] = '181'
+            with self.assertRaisesRegex(ValueError, 'cumulative grid exceeds the authorized 150 CPU-h'):
+                verification.verify(study, study, study, study / 'evidence')
+            lookup.assert_not_called()
+
 
 class Identity(unittest.TestCase):
     def test_one_binary64_bit_in_one_checkpoint_and_a_missing_pair(self):
-        from math import nextafter
         rows = [dict(nominal_step=point, evaluation_blocks={'test': {
             'success': score, 'starts': [{'first_action_value': score}, {'first_action_value': score / 2}]}},
             test_caps={'extended': {'starts': [{'first_action_value': 1.0}], 'cumulative_cpu_seconds': 0.1}})
@@ -50,6 +136,26 @@ class Identity(unittest.TestCase):
         missing[0]['test_caps']['extended']['starts'].pop()
         with self.assertRaisesRegex(ValueError, r'run checkpoint 1000.*missing per-pair record in extended'):
             check_bits(missing, rows, 'run')
+
+    def test_one_bit_in_utility_extended_pair_and_knowledge(self):
+        rows = [dict(nominal_step=point, evaluation_blocks={'test': {'starts': [{'first_action_value': score}]}},
+            trajectory_utility={'diagnostics': {'assigned_goal_reached_share': score}, 'cost': {'cpu_seconds': 0.125}},
+            test_caps={'extended': {'starts': [{'steps': steps, 'success': True}]}},
+            knowledge=score)
+            for point, score, steps in ((1000, 0.25, 4), (3000, 0.5, 2))]
+        self.assertEqual(check_bits(copy.deepcopy(rows), rows, 'run'), 4)
+        for path, replacement in ((('trajectory_utility', 'diagnostics', 'assigned_goal_reached_share'),
+                                   nextafter(0.5, 1.0)),
+                                  (('test_caps', 'extended', 'starts', 0, 'steps'), 2 ^ 1),
+                                  (('knowledge',), nextafter(0.5, 1.0))):
+            with self.subTest(field=path[0]):
+                current = copy.deepcopy(rows)
+                value = current[1]
+                for key in path[:-1]:
+                    value = value[key]
+                value[path[-1]] = replacement
+                with self.assertRaisesRegex(ValueError, rf"run checkpoint 3000.*'{path[0]}'"):
+                    check_bits(current, rows, 'run')
 
 
 class Submission(unittest.TestCase):

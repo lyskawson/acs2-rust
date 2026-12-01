@@ -27,6 +27,7 @@ class Analysis(unittest.TestCase):
         points = [1000, 3000, 10000]
         scores = {
             'floor': ((.25, .28, .30), (.20, .23, .25)),
+            'split_floor': ((.40, .45, .50), (.30, .35, .4001)),
             'easy': ((.64, .73, .85), (.51, .60, .73)),
             'ceiling': ((.40, .66, .995), (.50, .79, .994)),
             'ahead': ((.50, .62, .80), (.35, .52, .67)),
@@ -38,7 +39,7 @@ class Analysis(unittest.TestCase):
         (ablation / 'maze-names.json').write_text(json.dumps({task: task for task in scores}))
         labels = ablation / 'registered-analysis/labels.csv'
         labels.write_text('task,too_easy\n' + ''.join(f'{task},{task == "easy"}\n' for task in scores))
-        floors = {task: {'registered_floor': Fraction(2, 5) if task == 'floor' else Fraction(1, 10)}
+        floors = {task: {'registered_floor': Fraction(2, 5) if task in ('floor', 'split_floor') else Fraction(1, 10)}
                   for task in scores}
         configs = {task: {'targets': points} for task in scores}
         checkpoints = {}
@@ -55,7 +56,7 @@ class Analysis(unittest.TestCase):
             summary = analysis.curves_and_primary(self.output, self.output, checkpoints, configs, ('left', 'right'),
                                                   self.seeds, [('left', 'right')])
         self.assertEqual([(r['measure'], r['A_plus'], r['A_minus'], r['n'], r['verdict']) for r in summary], [
-            ('primary', 1, 2, 4, 'mixed'), ('final', 2, 1, 4, 'mixed')])
+            ('primary', 2, 2, 5, 'mixed'), ('final', 3, 1, 5, 'mixed')])
         rows = {(r['task'], r['measure']): r for r in records(self.output, 'primary-contrasts')}
         for task, label, expected in [('floor', 'floor', (False, False)), ('easy', 'too_easy', (False, True)),
                                       ('ceiling', 'ceiling', (True, False))]:
@@ -64,6 +65,9 @@ class Analysis(unittest.TestCase):
                 self.assertEqual(row[label], 'True')
                 self.assertEqual(row['counted'], str(counted))
         self.assertEqual(rows['quiet', 'final']['ceiling'], 'False')
+        for measure in ('primary', 'final'):
+            self.assertEqual(rows['split_floor', measure]['floor'], 'False')
+            self.assertEqual(rows['split_floor', measure]['counted'], 'True')
         self.assertAlmostEqual(float(rows['ahead', 'primary']['mean']), mean([.15, .10, .13]))
         self.assertGreater(float(rows['ahead', 'primary']['se']), 0.)
 
@@ -88,6 +92,22 @@ class Analysis(unittest.TestCase):
         self.assertEqual([float(r['left_realized_share']) for r in g1], [.02, .06, .2])
         self.assertEqual(counts['G4']['overall'], 'inconclusive')
         self.assertEqual(counts['G4']['supported'], 1)
+
+    def test_g4_requires_five_supported_mazes(self):
+        specs = {name: dict(contrast=('s1', 'unreached'), checkpoints=[], bins=[], measure='F')
+                 for name in ('G1', 'G2', 'G3', 'G4', 'G5', 'G6')}
+        configs = {f'maze{index}': {} for index in range(9)}
+        for supported, verdict in ((4, 'inconclusive'), (5, 'supported')):
+            with self.subTest(supported=supported):
+                correlations = {}
+                for number, task in enumerate(configs):
+                    for seed in self.seeds:
+                        correlations[task, 'unreached', seed] = .25
+                        correlations[task, 's1', seed] = (.0 if number < supported else .25) + (
+                            .125 if seed % 2 else -.125)
+                counts = analysis.predictions(self.output, specs, {}, {}, correlations, configs, self.seeds)
+                self.assertEqual(counts['G4'], dict(supported=supported, contradicted=0, inconclusive=9-supported,
+                                                    overall=verdict))
 
     def test_g4_uses_final_checkpoint_average_ranks_and_total_writes_for_each_seed(self):
         goals = tuple(f'Goal {{ symbols: [Token(0), Token({offset})] }}' for offset in range(3))
@@ -120,21 +140,50 @@ class Analysis(unittest.TestCase):
         self.assertEqual(corr['maze', 'unreached', 42], 1.)
         self.assertTrue(all(int(row['checkpoint']) in (3000, 100000) for row in records(self.output, 'goal-value-updates')))
 
-    def test_dose_tables_keep_seed_and_checkpoint_pairs(self):
+    def test_distance_view_weights_realized_share_by_pairs_in_each_bin(self):
+        points = (1000, 3000)
+        configs = {task: {'targets': points} for task in ('small_near', 'large_near')}
+        arms = ('left', 'right')
+        pair_stats, checkpoints = {}, {}
+        for index, (task, sizes) in enumerate(zip(configs, ((1, 3), (3, 1)))):
+            for point, shares in zip(points, ((.25, .75), (.375, .625))):
+                for arm in (*arms, analysis.E1):
+                    for seed in self.seeds:
+                        key = task, arm, seed, point
+                        pair_stats[key] = {
+                            distance: dict(pairs=count, fallbacks=0, eligible=count, optimal=0, error=0.,
+                                           absolute_error=0., overestimated=0,
+                                           successes=int(arm == 'left' and seed % 2 == 0))
+                            for distance, count in zip((1, 3), sizes)}
+                        if arm != analysis.E1:
+                            share = shares[index] if arm == 'left' else .125
+                            checkpoints[key] = {'realized_tu_share': share + (.0625 if seed % 2 else -.0625)}
+        _, dose = analysis.distance_view(self.output, pair_stats, checkpoints, configs, self.seeds, arms,
+                                         [arms], [])
+        expected = {(1000, '1-2'): .625, (1000, '3-4'): .375, (3000, '1-2'): .5625, (3000, '3-4'): .4375}
+        self.assertEqual({key: dose[*key, 'left'] for key in expected}, expected)
+        self.assertEqual({(int(row['checkpoint']), row['bin']): float(row['left_realized_share'])
+                          for row in records(self.output, 'distance-contrasts') if row['measure'] == 'success'},
+                         expected)
+
+    def test_dose_tables_keep_seed_pairs_and_average_three_differences(self):
         data = {(arm, seed, point): share for arm, seed, point, share in (
             ('matched', 42, 3000, .375), ('reached', 42, 3000, .25),
             ('matched', 43, 3000, .25), ('reached', 43, 3000, .3125),
+            ('matched', 44, 3000, .125), ('reached', 44, 3000, .3125),
             ('matched', 42, 10000, .25), ('reached', 42, 10000, .25),
-            ('matched', 43, 10000, .28125), ('reached', 43, 10000, .25))}
+            ('matched', 43, 10000, .28125), ('reached', 43, 10000, .25),
+            ('matched', 44, 10000, .5), ('reached', 44, 10000, .25))}
         checkpoints = {('maze', *key): dict(realized_tu_share=value) for key, value in data.items()}
         costs = [dict(task='maze', arm=arm, process_cpu_seconds=2., utility_cpu_seconds=.4, extended_test_cpu_seconds=.6,
                       allocation_cpu_seconds=3, peak_rss_kib=120) for arm in ('matched', 'reached')]
-        analysis.dose_and_cost(self.output, costs, checkpoints, {'maze': {'targets': [3000, 10000]}}, [42, 43],
+        analysis.dose_and_cost(self.output, costs, checkpoints, {'maze': {'targets': [3000, 10000]}}, [42, 43, 44],
                                'matched', 'reached')
         per_seed = records(self.output, 'dose-match')
         self.assertEqual([(int(r['checkpoint']), int(r['seed']), float(r['difference'])) for r in per_seed],
-                         [(3000, 42, .125), (3000, 43, -.0625), (10000, 42, 0.), (10000, 43, .03125)])
-        self.assertEqual([float(r['difference']) for r in records(self.output, 'dose-match-means')], [.03125, .015625])
+                         [(3000, 42, .125), (3000, 43, -.0625), (3000, 44, -.1875),
+                          (10000, 42, 0.), (10000, 43, .03125), (10000, 44, .25)])
+        self.assertEqual([float(r['difference']) for r in records(self.output, 'dose-match-means')], [-.125 / 3, .09375])
 
     def test_analysis_driver_refuses_incomplete_identity(self):
         evidence = self.output / 'evidence'

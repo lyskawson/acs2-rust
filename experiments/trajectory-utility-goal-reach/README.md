@@ -43,8 +43,11 @@ reading to the submission. Array 14 has no scheduler dependency and arrays 15–
 `afterok` on the previous array. The budget and account check immediately before wave
 two recorded 56.14 CPU-hours committed and 442 of 500 jobs including the new wave.
 
-[`grid_run.py`](grid_run.py) verifies the registration and retained binary and implements
-submission, worker, collection and status. [`admit_wave_two.py`](admit_wave_two.py)
+[`grid_run.py`](grid_run.py) verifies the registration and retained binary and submitted
+wave one. Its `submit 2` action did not run. It requires a completed first wave and
+sets `afterok` on its last array, a dependency Slurm refuses once it purges the
+finished job after `MinJobAge = 300 s`. Wave two ran through
+[`admit_wave_two.py`](admit_wave_two.py), which
 implements the approved exception, checking predecessor accounting, grant, account quota
 and cumulative CPU commitment before submission. The archived command lines and the exact
 script versions used by Slurm remain in the run directory. `grid_run.py --runs "$RUNS"

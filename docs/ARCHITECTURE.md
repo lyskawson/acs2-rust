@@ -6096,7 +6096,7 @@ shortest distance: 1–2, 3–4, 5–6 and 7 or more. Pooled views give each pai
 weight 1 across the mazes of an aliasing group; the 4M point is Woods14 alone.
 Comparisons are per-seed differences of pooled measures, with t(4) intervals.
 No registered test pair lies beyond L. The seed mean of the fallback share stays at
-or below 0.026 in every pooled cell; single seeds reach 0.064.
+or below 0.026 in every distance-bin cell; single seeds reach 0.064.
 
 A prediction cell is supported when its interval lies on the predicted side of
 zero, contradicted when it lies on the other side, and inconclusive otherwise.
@@ -6194,8 +6194,11 @@ first submission. That submission encountered the 500-job account limit.
 The approved recovery used two waves. Completed accounting for the 420 tasks
 in wave one replaced the expired scheduler dependency at the wave boundary.
 
-The raw copies, accounting and reconstruction scripts are under
-`~/Desktop/tu-runs/trajectory-utility-goal-reach/`. The `stage2-analysis`
+The raw copies and accounting are under
+`~/Desktop/tu-runs/trajectory-utility-goal-reach/`. The
+[study directory](../experiments/trajectory-utility-goal-reach/) contains the
+reconstruction scripts and its [README](../experiments/trajectory-utility-goal-reach/README.md)
+gives the commands. The `stage2-analysis`
 tables retain realized shares, matched minus reached at each checkpoint,
 counters, both test caps, failure-charged mean steps relative to shortest
 paths, threshold crossings, costs, and the per-seed rank correlations.
