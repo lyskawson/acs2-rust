@@ -61,9 +61,10 @@ def registration():
             or pilot['partition'] != 'lem-cpu-normal' or pilot['identity_horizon'] != 300_000
             or limits.keys() != configs.keys() or identity_limits.keys() != controls.keys()
             or any(type(seconds) is not int or seconds < 60 or seconds % 60
-                   for seconds in (*limits.values(), *identity_limits.values(), pilot['build_limit_seconds']))
+                   for seconds in (*limits.values(), *identity_limits.values(), pilot['build_limit_seconds'],
+                                   pilot['calibration_limit_seconds']))
             or 6 * sum(limits.values()) + sum(identity_limits.values())
-                 + pilot['build_limit_seconds'] > 250 * 3600):
+                 + pilot['build_limit_seconds'] + pilot['calibration_limit_seconds'] > 250 * 3600):
         raise ValueError('invalid adaptive-share study registration')
     return plan, configs, base['preset']
 

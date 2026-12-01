@@ -23,7 +23,7 @@ CLONE = Path.home() / 'acs2-tu'
 BINARY = ROOT / 'build' / 'acs2-measure'
 USER = 'alelys2099'
 QOS = 'hpc-alelys2099-1784823245'
-SCHEDULE = HERE / 'schedule.json'
+SCHEDULE = ROOT / 'scheduled-calibration.json'
 DRAFT = HERE / 'plan.json'
 JOB = HERE / 'job.sh'
 BUILD = HERE.parent / 'trajectory-utility-measures/build.sh'
@@ -129,7 +129,7 @@ def grant(new_seconds, new_tasks):
                 grant_limit_seconds=limit, account_tasks=tasks, proposed_tasks=new_tasks, queue=queue)
 
 
-def submit_one(name, manifest, dependency, pilot):
+def submit_one(name, manifest, dependencies, pilot):
     if (ROOT / 'STOP.json').exists():
         raise ValueError('pilot stopped')
     count = len(manifest['runs'])
@@ -147,8 +147,9 @@ def submit_one(name, manifest, dependency, pilot):
                '--output=' + str(ROOT / 'logs/%A_%a.out'), '--error=' + str(ROOT / 'logs/%A_%a.err')]
     if count:
         command.append(f"--array=0-{count - 1}%{manifest['slots']}")
-    if dependency:
-        command.extend([f'--dependency=afterok:{dependency}', '--kill-on-invalid-dep=yes'])
+    if dependencies:
+        afterok = ':'.join(map(str, dependencies))
+        command.extend([f'--dependency=afterok:{afterok}', '--kill-on-invalid-dep=yes'])
     command.extend([str(JOB), str(Path(__file__)), str(assignment), digest(assignment)])
     state = account()
     if state['failed']:
@@ -193,47 +194,46 @@ def preserve_stopped_attempt():
         path.rename(previous / path.name)
 
 
-def submit(phase, measurement, operations, retry=False):
+def submit(measurement, operations, retry=False):
     pin(operations)
     plan, configs, _ = registration()
     pilot = plan['pilot']
-    jobs = batches(pilot_runs(phase, plan, configs), pilot['max_running_jobs'])
-    if phase == 'adaptive':
-        if operations != measurement or SCHEDULE.exists():
-            raise ValueError('first pilot requires the pre-schedule measurement commit')
-        if retry:
-            preserve_stopped_attempt()
-        else:
-            ROOT.mkdir(parents=True, exist_ok=False)
-        for directory in ('build', 'logs', 'assignments', 'submissions', 'attempts'):
-            (ROOT / directory).mkdir()
-        entire_pilot = (6 * sum(pilot['full_budget_limit_seconds'].values())
-                        + sum(pilot['identity_limit_seconds'].values()) + pilot['build_limit_seconds'])
-        require_budget(earlier_charge(), {'spent_seconds': 0, 'reserved_seconds': 0},
-                       entire_pilot, pilot['cpu_hour_limit_including_reservations'])
-        grant(entire_pilot, sum(len(runs) for _, _, runs in jobs) + 1)
+    if operations != measurement or (HERE / 'schedule.json').exists():
+        raise ValueError('pilot requires the pre-schedule measurement commit')
+    if retry:
+        preserve_stopped_attempt()
     else:
-        if retry:
-            raise ValueError('restart applies to the stopped adaptive pilot')
-        state = account()
-        if state['pending'] or state['failed']:
-            raise ValueError('adaptive pilot is incomplete')
-        if read(ROOT / 'build/binary.json')['commit'] != measurement:
-            raise ValueError('scheduled pilot binary differs from adaptive pilot')
-        verify_schedule(plan, configs)
-    common = dict(phase=phase, measurement=measurement, operations=operations, draft_sha256=digest(DRAFT),
-                  job_sha256=digest(JOB), launcher_sha256=digest(Path(__file__)),
-                  schedule_sha256=digest(SCHEDULE) if phase == 'scheduled' else None)
-    dependency = None
+        ROOT.mkdir(parents=True, exist_ok=False)
+    for directory in ('build', 'logs', 'assignments', 'submissions', 'attempts'):
+        (ROOT / directory).mkdir()
+    jobs = {phase: batches(pilot_runs(phase, plan, configs), pilot['max_running_jobs'])
+            for phase in ('adaptive', 'scheduled')}
+    entire_pilot = (6 * sum(pilot['full_budget_limit_seconds'].values())
+                    + sum(pilot['identity_limit_seconds'].values()) + pilot['build_limit_seconds']
+                    + pilot['calibration_limit_seconds'])
+    task_count = sum(len(runs) for phase in jobs.values() for _, _, runs in phase) + 2
+    require_budget(earlier_charge(), {'spent_seconds': 0, 'reserved_seconds': 0},
+                   entire_pilot, pilot['cpu_hour_limit_including_reservations'])
+    grant(entire_pilot, task_count)
+    common = dict(measurement=measurement, operations=operations, draft_sha256=digest(DRAFT),
+                  job_sha256=digest(JOB), launcher_sha256=digest(Path(__file__)))
     try:
-        if phase == 'adaptive':
-            build = dict(common, limit=pilot['build_limit_seconds'], slots=1, runs=[], build_sha256=digest(BUILD))
-            dependency = submit_one('build', build, None, pilot)
-        for limit, slots, runs in jobs:
-            manifest = dict(common, limit=limit, slots=slots, runs=runs)
-            submit_one(f'{phase}-{limit}', manifest, dependency, pilot)
+        build = dict(common, phase='build', limit=pilot['build_limit_seconds'], slots=1, runs=[],
+                     build_sha256=digest(BUILD))
+        build_id = submit_one('build', build, [], pilot)
+        dependencies = []
+        for limit, slots, runs in jobs['adaptive']:
+            manifest = dict(common, phase='adaptive', limit=limit, slots=slots, runs=runs)
+            dependencies.append(submit_one(f'adaptive-{limit}', manifest, [build_id], pilot))
+        calibration = dict(common, phase='calibration', limit=pilot['calibration_limit_seconds'],
+                           slots=1, runs=[], adaptive_jobs=dependencies)
+        calibration_id = submit_one('calibration', calibration, dependencies, pilot)
+        for limit, slots, runs in jobs['scheduled']:
+            manifest = dict(common, phase='scheduled', limit=limit, slots=slots, runs=runs,
+                            calibration_id=calibration_id)
+            submit_one(f'scheduled-{limit}', manifest, [calibration_id], pilot)
     except BaseException as error:
-        stop_phase(ROOT / 'STOP.json', dict(error=str(error), operation=f'submit {phase}'))
+        stop_phase(ROOT / 'STOP.json', dict(error=str(error), operation='submit pilot'))
         raise
 
 
@@ -308,13 +308,22 @@ def worker(path, checksum):
             raise ValueError('registered measurement or launcher differs')
         runs = manifest['runs']
         if not runs:
-            if (manifest['phase'], manifest['limit'], manifest['build_sha256']) != (
-                    'adaptive', pilot['build_limit_seconds'], digest(BUILD)):
-                raise ValueError('build assignment differs')
-            verify_allocation(manifest, 0, 8192)
-            subprocess.run(['bash', str(BUILD), str(REPO), manifest['measurement']], check=True)
-            subprocess.run(['cp', str(REPO / 'target/x86_64-unknown-linux-musl/release/acs2-measure'), str(BINARY)], check=True)
-            atomic_json(ROOT / 'build/binary.json', dict(commit=manifest['measurement'], sha256=digest(BINARY)))
+            phase = manifest['phase']
+            memory = 8192
+            if phase == 'build':
+                if (manifest['limit'], manifest['build_sha256']) != (pilot['build_limit_seconds'], digest(BUILD)):
+                    raise ValueError('build assignment differs')
+                verify_allocation(manifest, 0, memory)
+                subprocess.run(['bash', str(BUILD), str(REPO), manifest['measurement']], check=True)
+                subprocess.run(['cp', str(REPO / 'target/x86_64-unknown-linux-musl/release/acs2-measure'), str(BINARY)], check=True)
+                atomic_json(ROOT / 'build/binary.json', dict(commit=manifest['measurement'], sha256=digest(BINARY)))
+            elif phase == 'calibration':
+                if manifest['limit'] != pilot['calibration_limit_seconds']:
+                    raise ValueError('calibration allocation differs')
+                verify_allocation(manifest, 0, memory)
+                calibrate_job(manifest, plan, configs)
+            else:
+                raise ValueError('invalid single-job assignment')
             return
         job = manifest['limit'], manifest['slots'], runs
         if job not in batches(pilot_runs(manifest['phase'], plan, configs), pilot['max_running_jobs']):
@@ -325,8 +334,9 @@ def worker(path, checksum):
             raise ValueError('retained binary differs')
         schedule = None
         if manifest['phase'] == 'scheduled':
-            if digest(SCHEDULE) != manifest['schedule_sha256']:
-                raise ValueError('changed schedule file')
+            proof = read(ROOT / 'calibration.json')
+            if proof != dict(job=manifest['calibration_id'], sha256=digest(SCHEDULE)):
+                raise ValueError('schedule file differs from its calibration job')
             schedule = verify_schedule(plan, configs)
         run = runs[index]
         attempt = ROOT / 'attempts' / run_key(run)
@@ -364,35 +374,37 @@ def training_records(phase, root, plan, configs):
     return records
 
 
-def collect_training():
-    state = account()
-    if state['pending'] or state['failed'] or (ROOT / 'STOP.json').exists():
-        raise ValueError('pilot still pending or failed')
-    plan, configs, _ = registration()
+def calibrate_job(manifest, plan, configs):
+    batches_by_limit = batches(pilot_runs('adaptive', plan, configs), plan['pilot']['max_running_jobs'])
+    adaptive_jobs = [read(ROOT / 'submissions' / f'adaptive-{limit}.json')['job']
+                     for limit, _, _ in batches_by_limit]
+    if manifest['adaptive_jobs'] != adaptive_jobs or SCHEDULE.exists():
+        raise ValueError('calibration dependencies differ or a schedule already exists')
     records = training_records('adaptive', ROOT, plan, configs)
-    atomic_json(ROOT / 'adaptive-training.json', records)
+    source = ROOT / 'adaptive-training.json'
+    atomic_json(source, records)
+    mazes = calibrate(records, {task: config['targets'] for task, config in configs.items()},
+                      plan['pilot']['adaptive_seeds'])
+    atomic_json(SCHEDULE, dict(study=STUDY, pilot_training_sha256=digest(source), mazes=mazes))
+    atomic_json(ROOT / 'calibration.json', dict(job=int(os.environ['SLURM_JOB_ID']), sha256=digest(SCHEDULE)))
 
 
 def main():
     parser = argparse.ArgumentParser()
     actions = parser.add_subparsers(dest='action', required=True)
     submit_action = actions.add_parser('submit')
-    submit_action.add_argument('phase', choices=['adaptive', 'scheduled'])
     submit_action.add_argument('measurement')
     submit_action.add_argument('operations')
     submit_action.add_argument('--retry-stopped', action='store_true')
     worker_action = actions.add_parser('worker')
     worker_action.add_argument('assignment', type=Path)
     worker_action.add_argument('sha256')
-    actions.add_parser('collect-training')
     actions.add_parser('status')
     options = parser.parse_args()
     if options.action == 'submit':
-        submit(options.phase, options.measurement, options.operations, options.retry_stopped)
+        submit(options.measurement, options.operations, options.retry_stopped)
     elif options.action == 'worker':
         worker(options.assignment, options.sha256)
-    elif options.action == 'collect-training':
-        collect_training()
     else:
         state = account()
         atomic_json(ROOT / 'accounting.json', dict(state, earlier_cpu_seconds=earlier_charge(),

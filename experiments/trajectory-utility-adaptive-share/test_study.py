@@ -16,7 +16,7 @@ class ProtocolTest(unittest.TestCase):
         self.assertEqual({row['seed'] for row in first if row['arm'] == ADAPTIVE}, set(range(42, 47)))
         self.assertEqual({row['seed'] for row in second}, {42})
         self.assertEqual(len({(row['task'], row['arm'], row['seed']) for row in [*first, *second]}), 180)
-        spend = plan['pilot']['build_limit_seconds']
+        spend = plan['pilot']['build_limit_seconds'] + plan['pilot']['calibration_limit_seconds']
         for phase in (first, second):
             arrays = batches(phase, 40)
             self.assertLessEqual(sum(slots for _, slots, _ in arrays), 40)
@@ -147,3 +147,45 @@ class AccountingTest(unittest.TestCase):
         self.assertEqual(sum(int(row['CPUTimeRAW']) for row in cancelled.values()), 0)
         with self.assertRaises(ValueError):
             terminal_array_rows(raw.replace('CANCELLED|0:0|0|0', 'CANCELLED|0:0|1|0'))
+
+
+class ExecutionTests(unittest.TestCase):
+    def test_pilot_queues_calibration_after_every_adaptive_array_and_schedule_after_calibration(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from unittest.mock import patch
+        import pilot
+
+        submitted = []
+
+        def submit(name, manifest, dependencies, plan):
+            job = len(submitted) + 1
+            submitted.append((job, name, manifest, dependencies))
+            return job
+
+        with TemporaryDirectory() as temporary, patch.object(pilot, 'ROOT', Path(temporary)/'runs'), \
+                patch.object(pilot, 'pin'), patch.object(pilot, 'grant') as grant, \
+                patch.object(pilot, 'submit_one', side_effect=submit):
+            pilot.submit('measurement', 'measurement')
+            self.assertEqual(grant.call_args.args[1], 182)
+        adapt = [entry for entry in submitted if entry[2]['phase'] == 'adaptive']
+        schedule = [entry for entry in submitted if entry[2]['phase'] == 'scheduled']
+        calibration, = [entry for entry in submitted if entry[2]['phase'] == 'calibration']
+        self.assertEqual(sum(len(entry[2]['runs']) for entry in adapt), 152)
+        self.assertEqual(sum(len(entry[2]['runs']) for entry in schedule), 28)
+        self.assertTrue(all(entry[3] == [1] for entry in adapt))
+        self.assertEqual(calibration[3], [entry[0] for entry in adapt])
+        self.assertTrue(all(entry[3] == [calibration[0]] for entry in schedule))
+
+    def test_forecast_uses_seed_specific_costs_and_the_larger_scheduled_envelope(self):
+        from finalize import forecast
+
+        plan = dict(seeds=[42, 43, 44], pilot={'adaptive_seeds': [42, 43]},
+                    forecast={'attempt_spread': 1.8}, remaining_runs=3)
+        archived = {('maze4', 42): (10, 12), ('maze4', 43): (40, 50), ('maze4', 44): (20, 25)}
+        costs = [dict(task='maze4', arm=arm, seed=seed, process_cpu_seconds=cpu, elapsed_seconds=wall)
+                 for arm, seed, cpu, wall in [(ADAPTIVE, 42, 20, 22), (ADAPTIVE, 43, 20, 30),
+                                               (SCHEDULED, 42, 30, 66)]]
+        result = forecast(plan, {'maze4': {}}, archived, costs)
+        self.assertEqual([(row['arm'], row['seed'], row['expected_cpu_seconds'], row['limit_seconds']) for row in result],
+                         [(ADAPTIVE, 44, 25.0, 300), (SCHEDULED, 43, 120.0, 420), (SCHEDULED, 44, 60.0, 420)])

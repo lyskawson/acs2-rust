@@ -22,6 +22,8 @@ def register_schedule(runs):
     mazes = calibrate(read(source), {task: cfg['targets'] for task, cfg in configs.items()},
                       plan['pilot']['adaptive_seeds'])
     result = dict(study=STUDY, pilot_training_sha256=digest(source), mazes=mazes)
+    if read(runs / 'scheduled-calibration.json') != result:
+        raise ValueError('the WCSS schedule differs from the training records')
     if SCHEDULE.exists() and read(SCHEDULE) != result:
         raise ValueError('schedule already registered with different values')
     atomic_json(SCHEDULE, result)
@@ -85,8 +87,8 @@ def collect_costs(runs, archives, plan, configs):
     accounting = read(runs / 'accounting.json')
     if accounting['pending'] or accounting['failed'] or accounting['reserved_seconds'] or (runs / 'STOP.json').exists():
         raise ValueError('pilot accounting is incomplete or failed')
-    if len(accounting['records']) != 181 or len({row['JobIDRaw'] for row in accounting['records']}) != 181:
-        raise ValueError('pilot accounting must cover the build and every allocated run once')
+    if len(accounting['records']) != 182 or len({row['JobIDRaw'] for row in accounting['records']}) != 182:
+        raise ValueError('pilot accounting must cover the build, calibration and every allocated run once')
     allocation = {row['JobIDRaw']: row for row in accounting['records']}
     costs = []
     identities = []

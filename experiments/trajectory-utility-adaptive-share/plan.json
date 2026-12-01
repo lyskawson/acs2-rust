@@ -268,7 +268,9 @@
       "woods101_5_alcs": 540,
       "woods102_alcs": 660
     },
-    "time_limit_rule": "Round up to a minute using 1.80 times maximum corresponding fixed-share archive CPU allocation plus 120s. Identity allocations use the same limits and a 300k prefix. Report costs and training-side records only."
+    "time_limit_rule": "Round up to a minute using 1.80 times maximum corresponding fixed-share archive CPU allocation plus 120s. Identity allocations use the same limits and a 300k prefix. Report costs and training-side records only.",
+    "calibration_limit_seconds": 120,
+    "dependency_chain": "Build, then 140 adaptive and 12 identity allocations, then derive the schedule in a one-CPU job from the adaptive training records, then 28 scheduled allocations (seed 42). Retain and verify the schedule file produced on WCSS, then commit it locally before any seed beyond the pilot."
   },
   "analysis": {
     "cap": "registered",
