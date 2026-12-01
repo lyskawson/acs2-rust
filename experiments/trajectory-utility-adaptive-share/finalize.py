@@ -76,11 +76,13 @@ def costs_from_archive(root, plan, configs):
 
 
 def process_time(path):
-    entries = dict(line.strip().rsplit(': ', 1) for line in path.read_text().splitlines() if ': ' in line)
-    if entries['Exit status'] != '0':
-        raise ValueError('unsuccessful timed run')
-    cpu = float(entries['User time (seconds)']) + float(entries['System time (seconds)'])
-    return cpu, int(entries['Maximum resident set size (kbytes)'])
+    usage = read(path)
+    if usage['peak_rss_unit'] != 'kib' or usage['peak_rss'] <= 0:
+        raise ValueError('invalid peak RSS accounting')
+    cpu = usage['user_cpu_seconds'] + usage['system_cpu_seconds']
+    if not isfinite(cpu) or cpu <= 0:
+        raise ValueError('invalid process CPU accounting')
+    return cpu, usage['peak_rss']
 
 
 def collect_costs(runs, archives, plan, configs):
@@ -101,7 +103,7 @@ def collect_costs(runs, archives, plan, configs):
             if launch['run'] != run or completion['checkpoints'] != run['targets'] or digest(rows_path) != completion['rows_sha256']:
                 raise ValueError(f'pilot artifacts differ for {run_key(run)}')
             job = allocation[launch['job']]
-            cpu, memory = process_time(attempt / 'process-time.txt')
+            cpu, memory = process_time(attempt / 'process-resources.json')
             rows = [json.loads(line) for line in rows_path.read_text().splitlines()]
             final = rows[-1]
             costs.append(dict(task=run['task'], arm=run['arm'], seed=run['seed'],

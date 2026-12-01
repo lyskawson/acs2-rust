@@ -189,3 +189,21 @@ class ExecutionTests(unittest.TestCase):
         result = forecast(plan, {'maze4': {}}, archived, costs)
         self.assertEqual([(row['arm'], row['seed'], row['expected_cpu_seconds'], row['limit_seconds']) for row in result],
                          [(ADAPTIVE, 44, 25.0, 300), (SCHEDULED, 43, 120.0, 420), (SCHEDULED, 44, 60.0, 420)])
+
+    def test_measurement_collects_the_childs_cpu_and_rss_without_gnu_time(self):
+        import sys
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from unittest.mock import patch
+        import pilot
+
+        with TemporaryDirectory() as temporary, patch.object(pilot, 'ROOT', Path(temporary)):
+            attempt = Path(temporary)
+            args = [sys.executable, '-c', 'print(sum(x*x for x in range(100000)))']
+            usage = pilot.process(args, attempt, 4)
+            self.assertGreater(usage['user_cpu_seconds'] + usage['system_cpu_seconds'], 0)
+            self.assertGreater(usage['peak_rss'], 0)
+            expected = sum(x*x for x in range(100000))
+            self.assertEqual((attempt/'stdout.txt').read_text().strip(), str(expected))
+            with self.assertRaisesRegex(ValueError, 'exited 7'):
+                pilot.process([sys.executable, '-c', 'raise SystemExit(7)'], attempt, 4)

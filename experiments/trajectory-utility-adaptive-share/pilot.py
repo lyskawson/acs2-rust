@@ -187,11 +187,13 @@ def preserve_stopped_attempt():
         raise ValueError('restart requires an accounted, stopped prior attempt')
     build = read(ROOT / 'submissions/build.json')
     previous = ROOT / 'prior-attempts' / str(build['job'])
-    prior_files = ('build', 'logs', 'assignments', 'submissions', 'attempts', 'accounting.json', 'STOP.json')
+    prior_files = ('build', 'logs', 'assignments', 'submissions', 'attempts', 'accounting.json', 'STOP.json',
+                   'adaptive-training.json', 'scheduled-calibration.json', 'calibration.json')
     atomic_json(ROOT / 'accounting.json', state)
     previous.mkdir(parents=True, exist_ok=False)
     for path in [*(ROOT / name for name in prior_files), *ROOT.glob('STOP-event-*.json')]:
-        path.rename(previous / path.name)
+        if path.exists():
+            path.rename(previous / path.name)
 
 
 def submit(measurement, operations, retry=False):
@@ -239,24 +241,32 @@ def submit(measurement, operations, retry=False):
 
 def process(command, attempt, limit):
     with (attempt / 'stdout.txt').open('wb') as stdout, (attempt / 'stderr.txt').open('wb') as stderr:
+        started = time.monotonic()
         with subprocess.Popen(command, stdout=stdout, stderr=stderr, start_new_session=True) as child:
-            deadline = time.monotonic() + limit
             try:
-                while child.poll() is None:
+                while True:
+                    pid, status, usage = os.wait4(child.pid, os.WNOHANG)
+                    if pid:
+                        child.returncode = os.waitstatus_to_exitcode(status)
+                        if child.returncode:
+                            raise ValueError(f'measurement exited {child.returncode}')
+                        return dict(user_cpu_seconds=usage.ru_utime, system_cpu_seconds=usage.ru_stime,
+                                    elapsed_seconds=time.monotonic()-started, peak_rss=usage.ru_maxrss,
+                                    peak_rss_unit='kib' if sys.platform.startswith('linux') else 'bytes')
                     if (ROOT / 'STOP.json').exists():
                         raise ValueError('pilot stopped while process was running')
-                    if time.monotonic() >= deadline:
+                    if time.monotonic() - started >= limit:
                         raise TimeoutError('measurement exceeded its internal wall limit')
-                    time.sleep(1)
-                if child.returncode:
-                    raise ValueError(f'measurement exited {child.returncode}')
+                    time.sleep(0.2)
             finally:
-                if child.poll() is None:
-                    os.killpg(child.pid, signal.SIGTERM)
+                if child.returncode is None:
                     try:
+                        os.killpg(child.pid, signal.SIGTERM)
                         child.wait(timeout=5)
                     except subprocess.TimeoutExpired:
                         os.killpg(child.pid, signal.SIGKILL)
+                    except ProcessLookupError:
+                        pass
 
 
 def command(run, cfg, out):
@@ -280,7 +290,14 @@ def verify_allocation(manifest, count, memory):
     else:
         selector = job
         index = '0'
-    detail = call(['scontrol', 'show', 'job', '-o', selector])
+    for attempt in range(3):
+        try:
+            detail = call(['scontrol', 'show', 'job', '-o', selector])
+            break
+        except subprocess.CalledProcessError as error:
+            if 'Socket timed out' not in error.output or attempt == 2:
+                raise
+            time.sleep(2**attempt)
     fields = dict(field.split('=', 1) for field in detail.split() if '=' in field)
     if (fields['JobId'] != job or fields['Partition'] != PARTITION or fields['NumCPUs'] != '1'
             or seconds(fields['TimeLimit']) != manifest['limit']
@@ -343,10 +360,10 @@ def worker(path, checksum):
         attempt.mkdir(exist_ok=False)
         out = attempt / 'rows.jsonl'
         cfg = configs[run['task']]
-        args = ['/usr/bin/time', '-v', '-o', str(attempt / 'process-time.txt'), *command(run, cfg, out)]
+        args = command(run, cfg, out)
         atomic_json(attempt / 'run.json', dict(run=run, allocation=allocation, command=args,
                                               job=os.environ['SLURM_JOB_ID'], manifest=manifest))
-        process(args, attempt, remaining)
+        atomic_json(attempt / 'process-resources.json', process(args, attempt, remaining))
         rows = [json.loads(line) for line in out.read_text().splitlines()]
         if len(rows) != len(run['targets']):
             raise ValueError('measurement is missing checkpoint rows')
