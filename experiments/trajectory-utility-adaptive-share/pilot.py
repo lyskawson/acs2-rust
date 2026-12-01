@@ -1,4 +1,6 @@
 import argparse
+import csv
+import io
 import json
 from collections import defaultdict
 from datetime import datetime
@@ -58,6 +60,22 @@ def reservation(manifest):
     return manifest['limit'] * (len(manifest['runs']) or 1)
 
 
+def terminal_array_rows(raw):
+    groups = {}
+    for row in csv.DictReader(io.StringIO(raw), delimiter='|'):
+        id, separator, bounds = row['JobID'].partition('_[')
+        if not separator or row['State'].split()[0].split('+')[0] != 'CANCELLED':
+            continue
+        if row['Start'] not in ('None', 'Unknown') or int(row['CPUTimeRAW'] or 0) != 0:
+            raise ValueError(f'compressed allocation has a CPU charge: {row["JobID"]}')
+        indices = bounds.removesuffix(']').split('%', 1)[0]
+        for part in indices.split(','):
+            first, _, last = part.partition('-')
+            for index in range(int(first), int(last or first) + 1):
+                groups[f'{id}_{index}'] = row
+    return groups
+
+
 def account():
     ledger = [read(path) for path in sorted((ROOT / 'submissions').glob('*.json'))]
     if not ledger:
@@ -67,7 +85,7 @@ def account():
     job_ids = ','.join(str(entry['job']) for entry in ledger)
     raw = call(['sacct', '-X', '-P', '-j', job_ids, '-o',
                 'JobID,JobIDRaw,State,ExitCode,CPUTimeRAW,ElapsedRaw,Start,End,NodeList'])
-    rows = {row['JobID']: row for row in allocation_rows(raw)}
+    rows = terminal_array_rows(raw) | {row['JobID']: row for row in allocation_rows(raw)}
     spent = reserved = 0
     pending = []
     failed = []
@@ -135,7 +153,7 @@ def submit_one(name, manifest, dependency, pilot):
     state = account()
     if state['failed']:
         raise ValueError('a prior pilot allocation failed')
-    committed = require_budget(0, state, charge, pilot['cpu_hour_limit_including_reservations'])
+    committed = require_budget(earlier_charge(), state, charge, pilot['cpu_hour_limit_including_reservations'])
     evidence = dict(command=command, tested=None, committed_cpu_seconds=committed,
                     manifest=manifest, job=None, grant=grant(charge, count or 1))
     evidence['tested'] = call(command[:1] + ['--test-only'] + command[1:])
@@ -157,7 +175,25 @@ def verify_schedule(plan, configs):
     return schedule
 
 
-def submit(phase, measurement, operations):
+def earlier_charge():
+    return sum(read(path)['spent_seconds'] for path in (ROOT / 'prior-attempts').glob('*/accounting.json'))
+
+
+def preserve_stopped_attempt():
+    stopped = ROOT / 'STOP.json'
+    state = account()
+    if not stopped.is_file() or state['pending'] or state['reserved_seconds'] or not state['failed']:
+        raise ValueError('restart requires an accounted, stopped prior attempt')
+    build = read(ROOT / 'submissions/build.json')
+    previous = ROOT / 'prior-attempts' / str(build['job'])
+    prior_files = ('build', 'logs', 'assignments', 'submissions', 'attempts', 'accounting.json', 'STOP.json')
+    atomic_json(ROOT / 'accounting.json', state)
+    previous.mkdir(parents=True, exist_ok=False)
+    for path in [*(ROOT / name for name in prior_files), *ROOT.glob('STOP-event-*.json')]:
+        path.rename(previous / path.name)
+
+
+def submit(phase, measurement, operations, retry=False):
     pin(operations)
     plan, configs, _ = registration()
     pilot = plan['pilot']
@@ -165,13 +201,20 @@ def submit(phase, measurement, operations):
     if phase == 'adaptive':
         if operations != measurement or SCHEDULE.exists():
             raise ValueError('first pilot requires the pre-schedule measurement commit')
-        ROOT.mkdir(parents=True, exist_ok=False)
+        if retry:
+            preserve_stopped_attempt()
+        else:
+            ROOT.mkdir(parents=True, exist_ok=False)
         for directory in ('build', 'logs', 'assignments', 'submissions', 'attempts'):
             (ROOT / directory).mkdir()
         entire_pilot = (6 * sum(pilot['full_budget_limit_seconds'].values())
                         + sum(pilot['identity_limit_seconds'].values()) + pilot['build_limit_seconds'])
+        require_budget(earlier_charge(), {'spent_seconds': 0, 'reserved_seconds': 0},
+                       entire_pilot, pilot['cpu_hour_limit_including_reservations'])
         grant(entire_pilot, sum(len(runs) for _, _, runs in jobs) + 1)
     else:
+        if retry:
+            raise ValueError('restart applies to the stopped adaptive pilot')
         state = account()
         if state['pending'] or state['failed']:
             raise ValueError('adaptive pilot is incomplete')
@@ -269,7 +312,7 @@ def worker(path, checksum):
                     'adaptive', pilot['build_limit_seconds'], digest(BUILD)):
                 raise ValueError('build assignment differs')
             verify_allocation(manifest, 0, 8192)
-            subprocess.run([str(BUILD), str(REPO), manifest['measurement']], check=True)
+            subprocess.run(['bash', str(BUILD), str(REPO), manifest['measurement']], check=True)
             subprocess.run(['cp', str(REPO / 'target/x86_64-unknown-linux-musl/release/acs2-measure'), str(BINARY)], check=True)
             atomic_json(ROOT / 'build/binary.json', dict(commit=manifest['measurement'], sha256=digest(BINARY)))
             return
@@ -297,7 +340,7 @@ def worker(path, checksum):
         rows = [json.loads(line) for line in out.read_text().splitlines()]
         if len(rows) != len(run['targets']):
             raise ValueError('measurement is missing checkpoint rows')
-        for row, point in zip(rows, run['targets'], strict=True):
+        for row, point in zip(rows, run['targets']):
             validate_row(row, run, cfg, preset, manifest['measurement'], point, schedule)
             if row['cpu_model'] != EXPECTED_CPU:
                 raise ValueError('pilot node CPU differs')
@@ -337,6 +380,7 @@ def main():
     submit_action.add_argument('phase', choices=['adaptive', 'scheduled'])
     submit_action.add_argument('measurement')
     submit_action.add_argument('operations')
+    submit_action.add_argument('--retry-stopped', action='store_true')
     worker_action = actions.add_parser('worker')
     worker_action.add_argument('assignment', type=Path)
     worker_action.add_argument('sha256')
@@ -344,14 +388,15 @@ def main():
     actions.add_parser('status')
     options = parser.parse_args()
     if options.action == 'submit':
-        submit(options.phase, options.measurement, options.operations)
+        submit(options.phase, options.measurement, options.operations, options.retry_stopped)
     elif options.action == 'worker':
         worker(options.assignment, options.sha256)
     elif options.action == 'collect-training':
         collect_training()
     else:
         state = account()
-        atomic_json(ROOT / 'accounting.json', dict(state, captured=datetime.now().astimezone().isoformat()))
+        atomic_json(ROOT / 'accounting.json', dict(state, earlier_cpu_seconds=earlier_charge(),
+                                                  captured=datetime.now().astimezone().isoformat()))
         print({key: value for key, value in state.items() if key not in ('raw', 'records', 'pending')},
               'pending', len(state['pending']))
 

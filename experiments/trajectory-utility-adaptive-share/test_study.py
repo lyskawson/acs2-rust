@@ -131,3 +131,19 @@ class WaveTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             admit_wave(queue, [[{}]], 42, True)
         self.assertEqual(queue.account_jobs(), 7)
+
+
+class AccountingTest(unittest.TestCase):
+    def test_compressed_unallocated_cancellations_and_allocated_rows(self):
+        from pilot import terminal_array_rows
+
+        raw = ('JobID|JobIDRaw|State|ExitCode|CPUTimeRAW|ElapsedRaw|Start|End|NodeList\n'
+               '6482107|6482107|FAILED|1:0|1|1|date|date|node\n'
+               '6482109_[0-2,4%4]|6482109|CANCELLED|0:0|0|0|None|date|None assigned\n'
+               '6482109_3|6482110|COMPLETED|0:0|5|5|date|date|node\n'
+               '6482111_[0-1%2]|6482111|PENDING|0:0|0|0|None|None|None assigned\n')
+        cancelled = terminal_array_rows(raw)
+        self.assertEqual(list(cancelled), ['6482109_0', '6482109_1', '6482109_2', '6482109_4'])
+        self.assertEqual(sum(int(row['CPUTimeRAW']) for row in cancelled.values()), 0)
+        with self.assertRaises(ValueError):
+            terminal_array_rows(raw.replace('CANCELLED|0:0|0|0', 'CANCELLED|0:0|1|0'))
