@@ -120,13 +120,14 @@ mod tests {
         let mut success = 0;
         let mut draws = 0;
         let mut sum = 0.0;
+        let decay = |count| (0..count).fold(1.0, |value, _| 0.99 * value);
         for (index, reached) in sequence.enumerate() {
             let episodes = (index + 1) as u64;
             success += u64::from(reached);
             let expected = if episodes <= 303 {
-                1.0 - 0.99_f64.powi(success as i32)
+                1.0 - decay(success)
             } else {
-                (1.0 - 0.99_f64.powi(300)) * 0.99_f64.powi((episodes - 303) as i32)
+                (1.0 - decay(300)) * decay(episodes - 303)
             };
             control.episode(episodes, reached);
             assert_eq!(control.stats.episodes, episodes);
