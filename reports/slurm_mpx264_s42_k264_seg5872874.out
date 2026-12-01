@@ -3607,3 +3607,5 @@ acs2-bench mpx-reach: agent=acs2 sizes=[264] n_exp=1 seed=42 rss_cap=13GB time_c
   mpx-264 traj: trials=79460000 wall=7006152s knowledge=0.0000 reliable=0 spec=0.00 pop=131461
   mpx-264 traj: trials=79465000 wall=7006536s knowledge=0.0000 reliable=0 spec=0.00 pop=131320
   mpx-264 traj: trials=79470000 wall=7006922s knowledge=0.0000 reliable=0 spec=0.00 pop=130836
+  mpx-264 traj: trials=79475000 wall=7007290s knowledge=0.0000 reliable=0 spec=0.00 pop=131789
+  mpx-264 traj: trials=79480000 wall=7007679s knowledge=0.0000 reliable=0 spec=0.00 pop=131654
