@@ -237,52 +237,95 @@ compute nodes'. Run from the git clone `~/acs2-rust-repo`.
 
 Submit: `sbatch [--mem=32G] --export=ALL,TAG=<tag>,U_MAX=..,AGENT=..,ENCODING=..,EPSILON=..,EVAL_INTERVAL=.. slurm/mpx_reach.sh <size> <seed> <time_cap_secs> [extra flags]`
 
-Status: `./slurm/mpx_status.sh`. Output lands in `~/mpx_runs/`, **outside** the
-checkout — writing into the tracked `reports/` made every `git pull` collide with a
-running job.
+Status: `./slurm/mpx_status.sh`. Output lands in `~/mpx_runs/`, a link into the project
+directory on Lustre, **outside** the checkout — writing into the tracked `reports/` made
+every `git pull` collide with a running job.
 
-### Disk — two quotas, and the chain lives under the smaller one
+### Disk — the chain writes to Lustre, because home can fill without us
 
-| where | quota | read it with | holds |
+| where | limits | read it with | holds |
 |---|---|---|---|
-| home, `hnud:/users` | **51,200 MB hard** per user, no soft limit; 1,000k files | `quota -s` | both lines' clones, toolchains, `~/mpx_runs` with the k264 checkpoints |
-| `/lustre/pd03/hpc-alelys2099-1784823245` (`pd01`, `pd02` link to `pd03`) | the grant's 200 GB: project quota 180 G soft / 200 G hard, 943k / 1,049k files | `lfs quota -h -p 755 /lustre/pd03` | `~/tu_runs` (a link into it since 2026-12-02) |
+| home, `hnud:/users`, NFSv3, one 16 TB volume for all WCSS users | **51,200 MB hard per user**; **16,384 G hard for the whole `esci-users` group**, 16,281 G of it used on 2026-12-02 | `quota -s` and `quota -s -g`; `df -h ~` | both lines' clones and toolchains, `~/mpx_runs.home` until the step below |
+| `/lustre/pd03/hpc-alelys2099-1784823245` (`pd01`, `pd02` link to `pd03`) | the grant's 200 GB: project 755, 180 G soft / 200 G hard, 943k / 1,049k files | `lfs quota -h -p 755 /lustre/pd03` | `mpx_runs` and `tu_runs`, each linked from home |
 
-Both quotas are shared by both lines. **Home hit its hard limit on 2026-12-02 at 15:27**, and
-the trajectory-utility grid failed with `Errno 122 Disk quota exceeded`. The k264 segment
-running then (5872874) lost nothing, checked the same evening: its evaluation grid is
-continuous from 62,320,000 to 80,675,000 trials at 5,000 (3,672 points), its accuracy grid
-at 100,000 (183 points), no segment log contains a NUL byte, both checkpoint generations
-(80,518,000 trials, saved 17:20, and 80,618,000, saved 19:43) pass their SHA-256, and no
-staging file was left behind. Reading at 21:00: home 2,744 MB, Lustre 8.8 G.
+**Home refused writes on 2026-12-02 at 15:27** and the trajectory-utility grid failed with
+`Errno 122 Disk quota exceeded`. The account held 36.3 GiB right after the failure (the
+other line's reading), under its 50 GiB, so the user quota does not explain it. The limit that does is the `esci-users`
+group quota: every WCSS user in that group shares it, it is the size of the volume, and at
+21:39 it had 103 G left (`df -h ~` showed 104 G free, 100%). That is an inference from the
+numbers, not a record of what refused the write. Either way the cause can lie outside both
+lines, and it can recur.
 
-A save refused by the quota cannot leave a short checkpoint: `checkpoint::write` panics on
-a failed write, flush or `sync_all`, before anything is renamed. Not observed, but it
-follows from the code: the process dies instead, `afterany` releases the next segment,
-and that one fails as soon as a write is refused, so **the pending segments can drain in
-minutes**. If a k264 segment ends early, read `quota -s` before anything else, then
-resubmit the rest of the chain with the same `TAG` so it resumes from the same
+The k264 segment running then (5872874) lost nothing. Checked the same evening:
+
+- the evaluation grid is continuous from 62,320,000 to 80,675,000 trials at 5,000 (3,672
+  points), and the accuracy grid at 100,000 (183 points);
+- no segment log contains a NUL byte;
+- both checkpoint generations pass their SHA-256: 80,518,000 trials, saved 17:20, and
+  80,618,000, saved 19:43;
+- no staging file was left behind.
+
+A refused save cannot leave a short checkpoint: `checkpoint::write` panics on a failed
+write, flush or `sync_all`, before anything is renamed. The process dies instead,
+`afterany` releases the next segment, and that one fails as soon as a write is refused.
+**The pending segments can drain in minutes.** This has not been observed; it follows
+from the code. If a k264 segment ends early, read the quotas above before anything else,
+then resubmit the rest of the chain with the same `TAG` so it resumes from the same
 checkpoint.
 
-**The MPX files stay in home**, decided 2026-12-02. They take about 0.9 GB: `~/mpx_runs`
-488 MB, most of it the two checkpoint generations, plus the two clones and `~/mpx_bin`. A
-checkpoint is ~1.8 kB per classifier on disk at 80.6 M trials, so at the 13 GB RSS cap
-(~750,000 classifiers) the pair is ~2.7 GB. What filled home was the other line's run
-output, and that now sits on Lustre, so a grid that fills its own quota no longer reaches
-the chain. Moving `~/mpx_runs` while the chain runs would lose log lines: the running
-segment's stdout is an open descriptor on the home file and keeps writing to the old
-inode. There is no gap between segments to move in: the pending jobs carry
-`StdOut=/home/alelys2099/mpx_runs/slurm-<id>.wrapper`, and the script copy `sbatch` stored at
-submission derives `$HOME/mpx_runs`. If it ever has to move, do it after the chain, or
-cancel the pending segments, let the running one end, move, leave a link at
-`~/mpx_runs`, and resubmit with the same `TAG`.
+**`~/mpx_runs` moved to Lustre on 2026-12-02 at 21:41, and `~/mpx_runs` is now a link to
+`/lustre/pd03/hpc-alelys2099-1784823245/mpx_runs`.** The move was timed between two saves:
+it was guarded on the predicted next save, on an unchanged primary and on no staging file,
+and 153 files were compared by SHA-256 before the swap. Nothing in the chain had to
+change. The pending segments' `StdOut=/home/alelys2099/mpx_runs/slurm-<id>.wrapper` and the
+`$HOME/mpx_runs` that the stored script copy derives both resolve through the link. Lustre
+was confirmed mounted and writable on r22c01b01, the running segment's node, with
+`srun --jobid=5872874 --overlap`. Other Bem2 nodes were not checked one by one. If a later
+segment fails within seconds of starting, check `/lustre/pd03` on its node first. The first
+save after the move landed on Lustre at 22:07:47: 80,718,000 trials, SHA-256 verified, the
+copied 19:43 generation rotated to `.prev`, and the home copy untouched.
+
+To run a command inside the running job, pass `srun ... < /dev/null` when the command comes
+from `ssh ... 'bash -s' < script`. Otherwise `srun` forwards stdin to its task and swallows
+the rest of the script without an error.
+
+The running segment's own log could not move with the rest. Its stdout is an open
+descriptor on the home inode, so it stays at
+`~/mpx_runs.home/slurm_mpx264_s42_k264_seg5872874.out`, and the Lustre directory holds a
+link to it. On the compute node `/proc/<pid>/fd/1` still names the old path, because that is
+the node's cached name for the file. Do not read it as a lost log. The inode is the one now
+at `~/mpx_runs.home` (1887183840, the same size from both sides). At 22:09 the evaluation
+grid was continuous through 80,715,000 trials (3,680 points), the accuracy grid through
+80,700,000, with no NUL bytes. This file stays on the shared home volume until the segment
+ends, so it carries the old risk for that last day. `tools/sync_runs.sh` skips that link: rsync copies it as a link, and `[ -f ]`
+refuses a dangling one. The archive therefore stops at 80,680,000 trials for that segment
+until the step below.
+
+**Pending, once 5872874 has ended** (about 2026-12-03 21:00 on its 1,800,000 s cap; SLURM's
+limit is 2026-12-04 01:41): replace the link with the
+finished file and retire the home copy, then sync. Everything else in `~/mpx_runs.home` was
+verified identical at the move and has been stale since; its checkpoints are older
+generations and must never be resumed from.
+
+```
+L=/lustre/pd03/hpc-alelys2099-1784823245/mpx_runs; F=slurm_mpx264_s42_k264_seg5872874.out
+squeue -j 5872874 -h                                   # must print nothing
+rm "$L/$F" && cp -p ~/mpx_runs.home/$F "$L/$F" && cmp ~/mpx_runs.home/$F "$L/$F" \
+  && rm -r ~/mpx_runs.home
+```
+
+The MPX footprint is small: `mpx_runs` is 488 MB, most of it the two checkpoint
+generations. A checkpoint is ~1.8 kB per classifier on disk at 80.6 M trials, so at the
+13 GB RSS cap (~750,000 classifiers) the pair is ~2.7 GB. The Lustre project quota is
+shared with the other line's runs, so the cascade above applies there too if that quota
+fills.
 
 ### Budget — read this before submitting anything
 
 Grant: **20,000 CPU-hours** since the second increase landed on 2026-11-24 (5,000
 originally, 15,000 from 2026-09-11, 20,000 from 2026-11-24 — QOS `GrpTRESMins
-cpu=1200000`), 2026-07-23 to 2027-07-24, 200 GB of project disk on Lustre, which is
-separate from the 50 GB home quota the chain writes to (see Disk above).
+cpu=1200000`), 2026-07-23 to 2027-07-24, 200 GB of project disk on Lustre, which
+holds `~/mpx_runs` since 2026-12-02 (see Disk above).
 **The account also caps 500 submitted and 250 running jobs, and both lines share them**,
 so a chain of long segments has to leave room for a line submitting in waves.
 
