@@ -824,3 +824,140 @@ fn write_distances_count_draws_and_classifier_writes_on_a_disconnected_maze() {
         (("trajectory_utility", false, None), DistanceCounts { draws: 2, writes: 7 }),
     ]));
 }
+
+#[test]
+fn adaptive_agent_requests_routes_using_the_just_completed_episode() {
+    use acs2_core::ports::environment::{Environment, StepOutcome};
+    use acs2_core::ports::goal::GoalLayout;
+
+    struct OneStepSuccess;
+
+    impl Environment<2> for OneStepSuccess {
+        fn reset(&mut self) -> Perception<2> {
+            let start = self.episode_start();
+            GoalLayout::<1, 1, 2>::join(&start.observation, &start.desired)
+        }
+
+        fn step(&mut self, _: usize) -> StepOutcome<2> {
+            let step = self.last_step();
+            StepOutcome {
+                observation: GoalLayout::<1, 1, 2>::join(&step.observation, &goal(2)),
+                reward: 32.0,
+                terminated: true,
+                truncated: false,
+                info: (),
+            }
+        }
+    }
+
+    impl GoalEvaluator<1, 1> for OneStepSuccess {
+        fn outcome(&self, step: &GoalStep<1, 1>, desired: &Goal<1>) -> GoalOutcome {
+            OBJECTIVE.outcome(step, desired)
+        }
+
+        fn is_reached(&self, achieved: &Goal<1>, desired: &Goal<1>) -> bool {
+            achieved == desired
+        }
+    }
+
+    impl ReplayEnvironment<1, 1, 2> for OneStepSuccess {
+        fn episode_start(&self) -> GoalStart<1, 1> {
+            GoalStart {
+                observation: Perception::new([Token(0)]),
+                achieved: goal(0),
+                desired: goal(2),
+            }
+        }
+
+        fn last_step(&self) -> GoalStep<1, 1> {
+            raw(2)
+        }
+    }
+
+    struct TestRandom(Option<ChaChaRandomSource>);
+
+    impl RandomSource for TestRandom {
+        fn gen_bool(&mut self, probability: f64) -> bool {
+            match &mut self.0 {
+                None => probability > 0.102,
+                Some(rng) => rng.gen_bool(probability),
+            }
+        }
+
+        fn gen_range(&mut self, bound: usize) -> usize {
+            match &mut self.0 {
+                None => {
+                    assert_eq!(bound, 3);
+                    1
+                }
+                Some(rng) => rng.gen_range(bound),
+            }
+        }
+
+        fn gen_unit(&mut self) -> f64 {
+            match &mut self.0 {
+                None => unreachable!("routing does not draw from the unit interval"),
+                Some(rng) => rng.gen_unit(),
+            }
+        }
+    }
+
+    let parameters = UtilityConfiguration::pilot(Measure::RandomGoal);
+    let mut agent = Agent::<1, 1, 2, _, _>::new(
+        config(),
+        replay(20),
+        &[goal(2)],
+        ChaChaRandomSource::from_seed(18),
+        TestRandom(Some(ChaChaRandomSource::from_seed(19))),
+        Some((parameters, UtilityRandom {
+            routes: TestRandom(None),
+            candidates: TestRandom(Some(ChaChaRandomSource::from_seed(20))),
+            dose_fallback: None,
+        })),
+    ).with_share_policy(SharePolicy::Adaptive, &[20]);
+    let mut env = OneStepSuccess;
+    for step in 0..10 {
+        agent.train_episode(&mut env, step);
+    }
+    let before = agent.trajectory_utility().unwrap();
+    assert_eq!(before.share.unwrap().lambda, 0.1);
+    assert_eq!(before.draw_requests, ByRoute { original: 0, hindsight: 30, trajectory_utility: 0 });
+    agent.train_episode(&mut env, 10);
+    let after = agent.trajectory_utility().unwrap();
+    assert!(after.share.unwrap().lambda > 0.102);
+    assert_eq!(after.draw_requests, ByRoute { original: 0, hindsight: 30, trajectory_utility: 3 });
+}
+
+#[test]
+fn a_goal_visited_only_at_the_episode_start_is_unreached() {
+    use super::goal_reach::DistanceCounts;
+
+    let goals = [goal(0), goal(2)];
+    let mut store = TrajectoryStore::new(8);
+    let id = store.insert(trajectory(2, &[0, 1, 2])).unwrap();
+    let mut sampler = acs2_trajectory::Sampler::new(
+        SamplerConfiguration {
+            selection: Selection {
+                strategy: GoalStrategy::Final,
+                admissibility: Admissibility::FromNonGoalState,
+                candidate_filter: false,
+            },
+            relabeled_proportion: 2.0 / 3.0,
+            truncation: TruncationMode::Bootstrap,
+        },
+        ChaChaRandomSource::from_seed(23),
+    );
+    let sample = sampler.draw_routed::<1, 1, 2>(
+        &store, (id, 1), &OBJECTIVE, DrawRoute::TrajectoryUtility(Some(goal(0))),
+    ).unwrap();
+    assert!(!sample.provenance.fallback);
+    assert_eq!(sample.goal, goal(0));
+    let mut counters = GoalReachCounters::new(UtilityConfiguration::pilot(Measure::RandomGoal), &goals);
+    counters.write_distances = Some(WriteDistances::new(BTreeMap::from([
+        ((goal(1), goal(0)), Some(1)),
+    ])));
+    counters.record(store.episode(id).unwrap(), &sample, 2, false);
+    assert_eq!(counters.write_distances.unwrap().bins, BTreeMap::from([
+        (("trajectory_utility", false, Some(1)), DistanceCounts { draws: 1, writes: 2 }),
+    ]));
+}

@@ -87,3 +87,17 @@ class MeasurementTest(unittest.TestCase):
             self.assertGreaterEqual(sum(interval), 5900)
             for count, expected in zip(interval, (1/3, (1-mean)*2/3, mean*2/3), strict=True):
                 self.assertAlmostEqual(count/sum(interval), expected, delta=0.025)
+
+    def test_validate_row_rejects_unreconciled_write_distance_draws_and_writes(self):
+        task = 'maze4'
+        (row,), run = self.run_rows(task, ADAPTIVE, [1000])
+        row['source_state'] = 'clean'
+        args = (run, self.configs[task], self.preset, row['commit'], 1000, None)
+        validate_row(row, *args)
+        for field in ('draws', 'writes'):
+            with self.subTest(field=field):
+                tampered = json.loads(json.dumps(row))
+                bin = next(b for b in tampered['goal_reach']['write_distances'] if b['writes'] > 0)
+                bin[field] += 1
+                with self.assertRaisesRegex(ValueError, 'write-distance bins do not reconcile'):
+                    validate_row(tampered, *args)
