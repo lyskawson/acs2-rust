@@ -241,11 +241,48 @@ Status: `./slurm/mpx_status.sh`. Output lands in `~/mpx_runs/`, **outside** the
 checkout — writing into the tracked `reports/` made every `git pull` collide with a
 running job.
 
+### Disk — two quotas, and the chain lives under the smaller one
+
+| where | quota | read it with | holds |
+|---|---|---|---|
+| home, `hnud:/users` | **51,200 MB hard** per user, no soft limit; 1,000k files | `quota -s` | both lines' clones, toolchains, `~/mpx_runs` with the k264 checkpoints |
+| `/lustre/pd03/hpc-alelys2099-1784823245` (`pd01`, `pd02` link to `pd03`) | the grant's 200 GB: project quota 180 G soft / 200 G hard, 943k / 1,049k files | `lfs quota -h -p 755 /lustre/pd03` | `~/tu_runs` (a link into it since 2026-12-02) |
+
+Both quotas are shared by both lines. **Home hit its hard limit on 2026-12-02 at 15:27**, and
+the trajectory-utility grid failed with `Errno 122 Disk quota exceeded`. The k264 segment
+running then (5872874) lost nothing, checked the same evening: its evaluation grid is
+continuous from 62,320,000 to 80,675,000 trials at 5,000 (3,672 points), its accuracy grid
+at 100,000 (183 points), no segment log contains a NUL byte, both checkpoint generations
+(80,518,000 trials, saved 17:20, and 80,618,000, saved 19:43) pass their SHA-256, and no
+staging file was left behind. Reading at 21:00: home 2,744 MB, Lustre 8.8 G.
+
+A save refused by the quota cannot leave a short checkpoint: `checkpoint::write` panics on
+a failed write, flush or `sync_all`, before anything is renamed. Not observed, but it
+follows from the code: the process dies instead, `afterany` releases the next segment,
+and that one fails as soon as a write is refused, so **the pending segments can drain in
+minutes**. If a k264 segment ends early, read `quota -s` before anything else, then
+resubmit the rest of the chain with the same `TAG` so it resumes from the same
+checkpoint.
+
+**The MPX files stay in home**, decided 2026-12-02. They take about 0.9 GB: `~/mpx_runs`
+488 MB, most of it the two checkpoint generations, plus the two clones and `~/mpx_bin`. A
+checkpoint is ~1.8 kB per classifier on disk at 80.6 M trials, so at the 13 GB RSS cap
+(~750,000 classifiers) the pair is ~2.7 GB. What filled home was the other line's run
+output, and that now sits on Lustre, so a grid that fills its own quota no longer reaches
+the chain. Moving `~/mpx_runs` while the chain runs would lose log lines: the running
+segment's stdout is an open descriptor on the home file and keeps writing to the old
+inode. There is no gap between segments to move in: the pending jobs carry
+`StdOut=/home/alelys2099/mpx_runs/slurm-<id>.wrapper`, and the script copy `sbatch` stored at
+submission derives `$HOME/mpx_runs`. If it ever has to move, do it after the chain, or
+cancel the pending segments, let the running one end, move, leave a link at
+`~/mpx_runs`, and resubmit with the same `TAG`.
+
 ### Budget — read this before submitting anything
 
 Grant: **20,000 CPU-hours** since the second increase landed on 2026-11-24 (5,000
 originally, 15,000 from 2026-09-11, 20,000 from 2026-11-24 — QOS `GrpTRESMins
-cpu=1200000`), 2026-07-23 to 2027-07-24, 200 GB disk (160 MB used; disk is a non-issue).
+cpu=1200000`), 2026-07-23 to 2027-07-24, 200 GB of project disk on Lustre, which is
+separate from the 50 GB home quota the chain writes to (see Disk above).
 **The account also caps 500 submitted and 250 running jobs, and both lines share them**,
 so a chain of long segments has to leave room for a line submitting in waves.
 
