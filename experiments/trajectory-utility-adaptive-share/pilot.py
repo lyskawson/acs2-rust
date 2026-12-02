@@ -239,7 +239,8 @@ def submit(measurement, operations, retry=False):
         raise
 
 
-def process(command, attempt, limit):
+def process(command, attempt, limit, stop_path=None):
+    stop_path = stop_path if stop_path is not None else ROOT / 'STOP.json'
     with (attempt / 'stdout.txt').open('wb') as stdout, (attempt / 'stderr.txt').open('wb') as stderr:
         started = time.monotonic()
         with subprocess.Popen(command, stdout=stdout, stderr=stderr, start_new_session=True) as child:
@@ -253,8 +254,8 @@ def process(command, attempt, limit):
                         return dict(user_cpu_seconds=usage.ru_utime, system_cpu_seconds=usage.ru_stime,
                                     elapsed_seconds=time.monotonic()-started, peak_rss=usage.ru_maxrss,
                                     peak_rss_unit='kib' if sys.platform.startswith('linux') else 'bytes')
-                    if (ROOT / 'STOP.json').exists():
-                        raise ValueError('pilot stopped while process was running')
+                    if stop_path.exists():
+                        raise ValueError('study stopped while process was running')
                     if time.monotonic() - started >= limit:
                         raise TimeoutError('measurement exceeded its internal wall limit')
                     time.sleep(0.2)
@@ -269,7 +270,7 @@ def process(command, attempt, limit):
                         pass
 
 
-def command(run, cfg, out):
+def command(run, cfg, out, schedule_path=None):
     args = [str(BINARY), '--task', run['task'], '--agents', run['arm'], '--seeds', str(run['seed']),
             '--encoding', cfg['encoding'], '--cap', str(cfg['cap']), '--pool', cfg['pool'],
             '--protocol', cfg['protocol'], '--targets', ','.join(map(str, run['targets'])),
@@ -277,7 +278,7 @@ def command(run, cfg, out):
     if 'lambda_constant' in run:
         args.extend(['--tu-constant-share', str(run['lambda_constant']), '--no-tu-write-distances'])
     elif run['arm'] == SCHEDULED:
-        args.extend(['--tu-share-schedule', str(SCHEDULE)])
+        args.extend(['--tu-share-schedule', str(schedule_path if schedule_path is not None else SCHEDULE)])
     return args
 
 

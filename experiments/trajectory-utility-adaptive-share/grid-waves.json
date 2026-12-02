@@ -1,0 +1,5742 @@
+[
+  {
+    "wave": 1,
+    "tasks": 238,
+    "reserved_cpu_seconds": 918000,
+    "runs": [
+      {
+        "task": "mazee2_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 47,
+        "limit_seconds": 38520
+      },
+      {
+        "task": "mazee2_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 51,
+        "limit_seconds": 38520
+      },
+      {
+        "task": "mazee2_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 55,
+        "limit_seconds": 38520
+      },
+      {
+        "task": "mazee2_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 59,
+        "limit_seconds": 38520
+      },
+      {
+        "task": "mazee2_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 44,
+        "limit_seconds": 38340
+      },
+      {
+        "task": "mazee2_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 48,
+        "limit_seconds": 38340
+      },
+      {
+        "task": "mazee2_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 52,
+        "limit_seconds": 38340
+      },
+      {
+        "task": "mazee2_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 56,
+        "limit_seconds": 38340
+      },
+      {
+        "task": "mazee2_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 60,
+        "limit_seconds": 38340
+      },
+      {
+        "task": "mazee3_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 49,
+        "limit_seconds": 36300
+      },
+      {
+        "task": "mazee3_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 53,
+        "limit_seconds": 36300
+      },
+      {
+        "task": "mazee3_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 57,
+        "limit_seconds": 36300
+      },
+      {
+        "task": "mazee3_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 61,
+        "limit_seconds": 36300
+      },
+      {
+        "task": "mazee3_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 46,
+        "limit_seconds": 34200
+      },
+      {
+        "task": "mazee3_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 50,
+        "limit_seconds": 34200
+      },
+      {
+        "task": "mazee3_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 54,
+        "limit_seconds": 34200
+      },
+      {
+        "task": "mazee3_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 58,
+        "limit_seconds": 34200
+      },
+      {
+        "task": "mazee1_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 47,
+        "limit_seconds": 11280
+      },
+      {
+        "task": "mazee1_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 51,
+        "limit_seconds": 11280
+      },
+      {
+        "task": "mazee1_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 55,
+        "limit_seconds": 11280
+      },
+      {
+        "task": "mazee1_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 59,
+        "limit_seconds": 11280
+      },
+      {
+        "task": "mazee1_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 44,
+        "limit_seconds": 11280
+      },
+      {
+        "task": "mazee1_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 48,
+        "limit_seconds": 11280
+      },
+      {
+        "task": "mazee1_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 52,
+        "limit_seconds": 11280
+      },
+      {
+        "task": "mazee1_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 56,
+        "limit_seconds": 11280
+      },
+      {
+        "task": "mazee1_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 60,
+        "limit_seconds": 11280
+      },
+      {
+        "task": "cassandra4x4_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 49,
+        "limit_seconds": 4980
+      },
+      {
+        "task": "cassandra4x4_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 53,
+        "limit_seconds": 4980
+      },
+      {
+        "task": "cassandra4x4_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 57,
+        "limit_seconds": 4980
+      },
+      {
+        "task": "cassandra4x4_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 61,
+        "limit_seconds": 4980
+      },
+      {
+        "task": "cassandra4x4_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 46,
+        "limit_seconds": 4980
+      },
+      {
+        "task": "cassandra4x4_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 50,
+        "limit_seconds": 4980
+      },
+      {
+        "task": "cassandra4x4_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 54,
+        "limit_seconds": 4980
+      },
+      {
+        "task": "cassandra4x4_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 58,
+        "limit_seconds": 4980
+      },
+      {
+        "task": "miyazakia_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 47,
+        "limit_seconds": 3840
+      },
+      {
+        "task": "miyazakia_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 51,
+        "limit_seconds": 3840
+      },
+      {
+        "task": "miyazakia_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 55,
+        "limit_seconds": 3840
+      },
+      {
+        "task": "miyazakia_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 59,
+        "limit_seconds": 3840
+      },
+      {
+        "task": "miyazakia_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 44,
+        "limit_seconds": 3840
+      },
+      {
+        "task": "miyazakia_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 48,
+        "limit_seconds": 3840
+      },
+      {
+        "task": "miyazakia_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 52,
+        "limit_seconds": 3840
+      },
+      {
+        "task": "miyazakia_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 56,
+        "limit_seconds": 3840
+      },
+      {
+        "task": "miyazakia_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 60,
+        "limit_seconds": 3840
+      },
+      {
+        "task": "miyazakib_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 45,
+        "limit_seconds": 2640
+      },
+      {
+        "task": "miyazakib_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 49,
+        "limit_seconds": 2640
+      },
+      {
+        "task": "miyazakib_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 53,
+        "limit_seconds": 2640
+      },
+      {
+        "task": "miyazakib_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 57,
+        "limit_seconds": 2640
+      },
+      {
+        "task": "miyazakib_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 61,
+        "limit_seconds": 2640
+      },
+      {
+        "task": "miyazakib_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 50,
+        "limit_seconds": 2580
+      },
+      {
+        "task": "miyazakib_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 54,
+        "limit_seconds": 2580
+      },
+      {
+        "task": "miyazakib_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 58,
+        "limit_seconds": 2580
+      },
+      {
+        "task": "mazeb_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 47,
+        "limit_seconds": 1260
+      },
+      {
+        "task": "mazeb_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 51,
+        "limit_seconds": 1260
+      },
+      {
+        "task": "mazeb_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 55,
+        "limit_seconds": 1260
+      },
+      {
+        "task": "mazeb_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 59,
+        "limit_seconds": 1260
+      },
+      {
+        "task": "mazeb_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 44,
+        "limit_seconds": 1200
+      },
+      {
+        "task": "mazeb_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 48,
+        "limit_seconds": 1200
+      },
+      {
+        "task": "mazeb_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 52,
+        "limit_seconds": 1200
+      },
+      {
+        "task": "mazeb_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 56,
+        "limit_seconds": 1200
+      },
+      {
+        "task": "mazeb_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 60,
+        "limit_seconds": 1200
+      },
+      {
+        "task": "woods1_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 49,
+        "limit_seconds": 1080
+      },
+      {
+        "task": "woods1_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 53,
+        "limit_seconds": 1080
+      },
+      {
+        "task": "woods1_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 57,
+        "limit_seconds": 1080
+      },
+      {
+        "task": "woods1_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 61,
+        "limit_seconds": 1080
+      },
+      {
+        "task": "woods1_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 46,
+        "limit_seconds": 1080
+      },
+      {
+        "task": "woods1_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 50,
+        "limit_seconds": 1080
+      },
+      {
+        "task": "woods1_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 54,
+        "limit_seconds": 1080
+      },
+      {
+        "task": "woods1_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 58,
+        "limit_seconds": 1080
+      },
+      {
+        "task": "woods102_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 47,
+        "limit_seconds": 900
+      },
+      {
+        "task": "woods102_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 51,
+        "limit_seconds": 900
+      },
+      {
+        "task": "woods102_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 55,
+        "limit_seconds": 900
+      },
+      {
+        "task": "woods102_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 59,
+        "limit_seconds": 900
+      },
+      {
+        "task": "maze6",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 48,
+        "limit_seconds": 840
+      },
+      {
+        "task": "maze6",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 52,
+        "limit_seconds": 840
+      },
+      {
+        "task": "maze6",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 56,
+        "limit_seconds": 840
+      },
+      {
+        "task": "maze6",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 60,
+        "limit_seconds": 840
+      },
+      {
+        "task": "maze5",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 49,
+        "limit_seconds": 780
+      },
+      {
+        "task": "maze5",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 53,
+        "limit_seconds": 780
+      },
+      {
+        "task": "maze5",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 57,
+        "limit_seconds": 780
+      },
+      {
+        "task": "maze5",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 61,
+        "limit_seconds": 780
+      },
+      {
+        "task": "woods102_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 46,
+        "limit_seconds": 780
+      },
+      {
+        "task": "woods102_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 50,
+        "limit_seconds": 780
+      },
+      {
+        "task": "woods102_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 54,
+        "limit_seconds": 780
+      },
+      {
+        "task": "woods102_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 58,
+        "limit_seconds": 780
+      },
+      {
+        "task": "maze7",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 47,
+        "limit_seconds": 720
+      },
+      {
+        "task": "maze7",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 51,
+        "limit_seconds": 720
+      },
+      {
+        "task": "maze7",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 55,
+        "limit_seconds": 720
+      },
+      {
+        "task": "maze7",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 59,
+        "limit_seconds": 720
+      },
+      {
+        "task": "mazed_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 48,
+        "limit_seconds": 720
+      },
+      {
+        "task": "mazed_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 52,
+        "limit_seconds": 720
+      },
+      {
+        "task": "mazed_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 56,
+        "limit_seconds": 720
+      },
+      {
+        "task": "mazed_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 60,
+        "limit_seconds": 720
+      },
+      {
+        "task": "mazed_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 45,
+        "limit_seconds": 720
+      },
+      {
+        "task": "mazed_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 49,
+        "limit_seconds": 720
+      },
+      {
+        "task": "mazed_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 53,
+        "limit_seconds": 720
+      },
+      {
+        "task": "mazed_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 57,
+        "limit_seconds": 720
+      },
+      {
+        "task": "mazed_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 61,
+        "limit_seconds": 720
+      },
+      {
+        "task": "maze5",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 46,
+        "limit_seconds": 660
+      },
+      {
+        "task": "maze5",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 50,
+        "limit_seconds": 660
+      },
+      {
+        "task": "maze5",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 54,
+        "limit_seconds": 660
+      },
+      {
+        "task": "maze5",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 58,
+        "limit_seconds": 660
+      },
+      {
+        "task": "maze6",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 43,
+        "limit_seconds": 660
+      },
+      {
+        "task": "maze6",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 47,
+        "limit_seconds": 660
+      },
+      {
+        "task": "maze6",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 51,
+        "limit_seconds": 660
+      },
+      {
+        "task": "maze6",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 55,
+        "limit_seconds": 660
+      },
+      {
+        "task": "maze6",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 59,
+        "limit_seconds": 660
+      },
+      {
+        "task": "maze7",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 44,
+        "limit_seconds": 660
+      },
+      {
+        "task": "maze7",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 48,
+        "limit_seconds": 660
+      },
+      {
+        "task": "maze7",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 52,
+        "limit_seconds": 660
+      },
+      {
+        "task": "maze7",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 56,
+        "limit_seconds": 660
+      },
+      {
+        "task": "maze7",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 60,
+        "limit_seconds": 660
+      },
+      {
+        "task": "littman89_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 49,
+        "limit_seconds": 540
+      },
+      {
+        "task": "littman89_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 53,
+        "limit_seconds": 540
+      },
+      {
+        "task": "littman89_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 57,
+        "limit_seconds": 540
+      },
+      {
+        "task": "littman89_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 61,
+        "limit_seconds": 540
+      },
+      {
+        "task": "woods101_5_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 50,
+        "limit_seconds": 540
+      },
+      {
+        "task": "woods101_5_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 54,
+        "limit_seconds": 540
+      },
+      {
+        "task": "woods101_5_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 58,
+        "limit_seconds": 540
+      },
+      {
+        "task": "woods101_5_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 43,
+        "limit_seconds": 540
+      },
+      {
+        "task": "woods101_5_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 47,
+        "limit_seconds": 540
+      },
+      {
+        "task": "woods101_5_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 51,
+        "limit_seconds": 540
+      },
+      {
+        "task": "woods101_5_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 55,
+        "limit_seconds": 540
+      },
+      {
+        "task": "woods101_5_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 59,
+        "limit_seconds": 540
+      },
+      {
+        "task": "littman89_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 44,
+        "limit_seconds": 480
+      },
+      {
+        "task": "littman89_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 48,
+        "limit_seconds": 480
+      },
+      {
+        "task": "littman89_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 52,
+        "limit_seconds": 480
+      },
+      {
+        "task": "littman89_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 56,
+        "limit_seconds": 480
+      },
+      {
+        "task": "littman89_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 60,
+        "limit_seconds": 480
+      },
+      {
+        "task": "maze4",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 49,
+        "limit_seconds": 480
+      },
+      {
+        "task": "maze4",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 53,
+        "limit_seconds": 480
+      },
+      {
+        "task": "maze4",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 57,
+        "limit_seconds": 480
+      },
+      {
+        "task": "maze4",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 61,
+        "limit_seconds": 480
+      },
+      {
+        "task": "maze4",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 46,
+        "limit_seconds": 480
+      },
+      {
+        "task": "maze4",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 50,
+        "limit_seconds": 480
+      },
+      {
+        "task": "maze4",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 54,
+        "limit_seconds": 480
+      },
+      {
+        "task": "maze4",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 58,
+        "limit_seconds": 480
+      },
+      {
+        "task": "maze10_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 47,
+        "limit_seconds": 420
+      },
+      {
+        "task": "maze10_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 51,
+        "limit_seconds": 420
+      },
+      {
+        "task": "maze10_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 55,
+        "limit_seconds": 420
+      },
+      {
+        "task": "maze10_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 59,
+        "limit_seconds": 420
+      },
+      {
+        "task": "maze10_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 44,
+        "limit_seconds": 360
+      },
+      {
+        "task": "maze10_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 48,
+        "limit_seconds": 360
+      },
+      {
+        "task": "maze10_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 52,
+        "limit_seconds": 360
+      },
+      {
+        "task": "maze10_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 56,
+        "limit_seconds": 360
+      },
+      {
+        "task": "maze10_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 60,
+        "limit_seconds": 360
+      },
+      {
+        "task": "mazef4_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 49,
+        "limit_seconds": 360
+      },
+      {
+        "task": "mazef4_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 53,
+        "limit_seconds": 360
+      },
+      {
+        "task": "mazef4_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 57,
+        "limit_seconds": 360
+      },
+      {
+        "task": "mazef4_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 61,
+        "limit_seconds": 360
+      },
+      {
+        "task": "mazef4_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 46,
+        "limit_seconds": 360
+      },
+      {
+        "task": "mazef4_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 50,
+        "limit_seconds": 360
+      },
+      {
+        "task": "mazef4_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 54,
+        "limit_seconds": 360
+      },
+      {
+        "task": "mazef4_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 58,
+        "limit_seconds": 360
+      },
+      {
+        "task": "woods14",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 47,
+        "limit_seconds": 360
+      },
+      {
+        "task": "woods14",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 51,
+        "limit_seconds": 360
+      },
+      {
+        "task": "woods14",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 55,
+        "limit_seconds": 360
+      },
+      {
+        "task": "woods14",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 59,
+        "limit_seconds": 360
+      },
+      {
+        "task": "woods14",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 44,
+        "limit_seconds": 360
+      },
+      {
+        "task": "woods14",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 48,
+        "limit_seconds": 360
+      },
+      {
+        "task": "woods14",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 52,
+        "limit_seconds": 360
+      },
+      {
+        "task": "woods14",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 56,
+        "limit_seconds": 360
+      },
+      {
+        "task": "woods14",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 60,
+        "limit_seconds": 360
+      },
+      {
+        "task": "maze7_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 49,
+        "limit_seconds": 300
+      },
+      {
+        "task": "maze7_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 53,
+        "limit_seconds": 300
+      },
+      {
+        "task": "maze7_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 57,
+        "limit_seconds": 300
+      },
+      {
+        "task": "maze7_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 61,
+        "limit_seconds": 300
+      },
+      {
+        "task": "maze7_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 46,
+        "limit_seconds": 300
+      },
+      {
+        "task": "maze7_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 50,
+        "limit_seconds": 300
+      },
+      {
+        "task": "maze7_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 54,
+        "limit_seconds": 300
+      },
+      {
+        "task": "maze7_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 58,
+        "limit_seconds": 300
+      },
+      {
+        "task": "mazea_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 47,
+        "limit_seconds": 300
+      },
+      {
+        "task": "mazea_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 51,
+        "limit_seconds": 300
+      },
+      {
+        "task": "mazea_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 55,
+        "limit_seconds": 300
+      },
+      {
+        "task": "mazea_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 59,
+        "limit_seconds": 300
+      },
+      {
+        "task": "mazea_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 44,
+        "limit_seconds": 300
+      },
+      {
+        "task": "mazea_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 48,
+        "limit_seconds": 300
+      },
+      {
+        "task": "mazea_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 52,
+        "limit_seconds": 300
+      },
+      {
+        "task": "mazea_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 56,
+        "limit_seconds": 300
+      },
+      {
+        "task": "mazea_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 60,
+        "limit_seconds": 300
+      },
+      {
+        "task": "mazef3_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 45,
+        "limit_seconds": 300
+      },
+      {
+        "task": "mazef3_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 49,
+        "limit_seconds": 300
+      },
+      {
+        "task": "mazef3_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 53,
+        "limit_seconds": 300
+      },
+      {
+        "task": "mazef3_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 57,
+        "limit_seconds": 300
+      },
+      {
+        "task": "mazef3_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 61,
+        "limit_seconds": 300
+      },
+      {
+        "task": "woods101_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 50,
+        "limit_seconds": 300
+      },
+      {
+        "task": "woods101_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 54,
+        "limit_seconds": 300
+      },
+      {
+        "task": "woods101_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 58,
+        "limit_seconds": 300
+      },
+      {
+        "task": "woods101_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 43,
+        "limit_seconds": 300
+      },
+      {
+        "task": "woods101_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 47,
+        "limit_seconds": 300
+      },
+      {
+        "task": "woods101_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 51,
+        "limit_seconds": 300
+      },
+      {
+        "task": "woods101_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 55,
+        "limit_seconds": 300
+      },
+      {
+        "task": "woods101_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 59,
+        "limit_seconds": 300
+      },
+      {
+        "task": "littman57_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 48,
+        "limit_seconds": 240
+      },
+      {
+        "task": "littman57_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 52,
+        "limit_seconds": 240
+      },
+      {
+        "task": "littman57_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 56,
+        "limit_seconds": 240
+      },
+      {
+        "task": "littman57_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 60,
+        "limit_seconds": 240
+      },
+      {
+        "task": "littman57_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 45,
+        "limit_seconds": 240
+      },
+      {
+        "task": "littman57_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 49,
+        "limit_seconds": 240
+      },
+      {
+        "task": "littman57_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 53,
+        "limit_seconds": 240
+      },
+      {
+        "task": "littman57_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 57,
+        "limit_seconds": 240
+      },
+      {
+        "task": "littman57_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 61,
+        "limit_seconds": 240
+      },
+      {
+        "task": "mazef1_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 50,
+        "limit_seconds": 240
+      },
+      {
+        "task": "mazef1_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 54,
+        "limit_seconds": 240
+      },
+      {
+        "task": "mazef1_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 58,
+        "limit_seconds": 240
+      },
+      {
+        "task": "mazef1_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 43,
+        "limit_seconds": 240
+      },
+      {
+        "task": "mazef1_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 47,
+        "limit_seconds": 240
+      },
+      {
+        "task": "mazef1_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 51,
+        "limit_seconds": 240
+      },
+      {
+        "task": "mazef1_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 55,
+        "limit_seconds": 240
+      },
+      {
+        "task": "mazef1_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 59,
+        "limit_seconds": 240
+      },
+      {
+        "task": "mazef2_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 48,
+        "limit_seconds": 240
+      },
+      {
+        "task": "mazef2_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 52,
+        "limit_seconds": 240
+      },
+      {
+        "task": "mazef2_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 56,
+        "limit_seconds": 240
+      },
+      {
+        "task": "mazef2_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 60,
+        "limit_seconds": 240
+      },
+      {
+        "task": "mazef2_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 45,
+        "limit_seconds": 240
+      },
+      {
+        "task": "mazef2_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 49,
+        "limit_seconds": 240
+      },
+      {
+        "task": "mazef2_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 53,
+        "limit_seconds": 240
+      },
+      {
+        "task": "mazef2_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 57,
+        "limit_seconds": 240
+      },
+      {
+        "task": "mazef2_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 61,
+        "limit_seconds": 240
+      },
+      {
+        "task": "mazef3_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 50,
+        "limit_seconds": 240
+      },
+      {
+        "task": "mazef3_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 54,
+        "limit_seconds": 240
+      },
+      {
+        "task": "mazef3_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 58,
+        "limit_seconds": 240
+      },
+      {
+        "task": "mazema",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 47,
+        "limit_seconds": 240
+      },
+      {
+        "task": "mazema",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 51,
+        "limit_seconds": 240
+      },
+      {
+        "task": "mazema",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 55,
+        "limit_seconds": 240
+      },
+      {
+        "task": "mazema",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 59,
+        "limit_seconds": 240
+      },
+      {
+        "task": "mazema",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 44,
+        "limit_seconds": 240
+      },
+      {
+        "task": "mazema",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 48,
+        "limit_seconds": 240
+      },
+      {
+        "task": "mazema",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 52,
+        "limit_seconds": 240
+      },
+      {
+        "task": "mazema",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 56,
+        "limit_seconds": 240
+      },
+      {
+        "task": "mazema",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 60,
+        "limit_seconds": 240
+      },
+      {
+        "task": "woods100_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 49,
+        "limit_seconds": 180
+      },
+      {
+        "task": "woods100_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 53,
+        "limit_seconds": 180
+      },
+      {
+        "task": "woods100_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 57,
+        "limit_seconds": 180
+      },
+      {
+        "task": "woods100_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 61,
+        "limit_seconds": 180
+      },
+      {
+        "task": "woods100_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 46,
+        "limit_seconds": 180
+      },
+      {
+        "task": "woods100_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 50,
+        "limit_seconds": 180
+      },
+      {
+        "task": "woods100_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 54,
+        "limit_seconds": 180
+      },
+      {
+        "task": "woods100_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 58,
+        "limit_seconds": 180
+      }
+    ]
+  },
+  {
+    "wave": 2,
+    "tasks": 238,
+    "reserved_cpu_seconds": 915780,
+    "runs": [
+      {
+        "task": "mazee2_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 48,
+        "limit_seconds": 38520
+      },
+      {
+        "task": "mazee2_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 52,
+        "limit_seconds": 38520
+      },
+      {
+        "task": "mazee2_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 56,
+        "limit_seconds": 38520
+      },
+      {
+        "task": "mazee2_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 60,
+        "limit_seconds": 38520
+      },
+      {
+        "task": "mazee2_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 45,
+        "limit_seconds": 38340
+      },
+      {
+        "task": "mazee2_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 49,
+        "limit_seconds": 38340
+      },
+      {
+        "task": "mazee2_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 53,
+        "limit_seconds": 38340
+      },
+      {
+        "task": "mazee2_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 57,
+        "limit_seconds": 38340
+      },
+      {
+        "task": "mazee2_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 61,
+        "limit_seconds": 38340
+      },
+      {
+        "task": "mazee3_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 50,
+        "limit_seconds": 36300
+      },
+      {
+        "task": "mazee3_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 54,
+        "limit_seconds": 36300
+      },
+      {
+        "task": "mazee3_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 58,
+        "limit_seconds": 36300
+      },
+      {
+        "task": "mazee3_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 43,
+        "limit_seconds": 34200
+      },
+      {
+        "task": "mazee3_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 47,
+        "limit_seconds": 34200
+      },
+      {
+        "task": "mazee3_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 51,
+        "limit_seconds": 34200
+      },
+      {
+        "task": "mazee3_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 55,
+        "limit_seconds": 34200
+      },
+      {
+        "task": "mazee3_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 59,
+        "limit_seconds": 34200
+      },
+      {
+        "task": "mazee1_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 48,
+        "limit_seconds": 11280
+      },
+      {
+        "task": "mazee1_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 52,
+        "limit_seconds": 11280
+      },
+      {
+        "task": "mazee1_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 56,
+        "limit_seconds": 11280
+      },
+      {
+        "task": "mazee1_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 60,
+        "limit_seconds": 11280
+      },
+      {
+        "task": "mazee1_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 45,
+        "limit_seconds": 11280
+      },
+      {
+        "task": "mazee1_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 49,
+        "limit_seconds": 11280
+      },
+      {
+        "task": "mazee1_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 53,
+        "limit_seconds": 11280
+      },
+      {
+        "task": "mazee1_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 57,
+        "limit_seconds": 11280
+      },
+      {
+        "task": "mazee1_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 61,
+        "limit_seconds": 11280
+      },
+      {
+        "task": "cassandra4x4_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 50,
+        "limit_seconds": 4980
+      },
+      {
+        "task": "cassandra4x4_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 54,
+        "limit_seconds": 4980
+      },
+      {
+        "task": "cassandra4x4_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 58,
+        "limit_seconds": 4980
+      },
+      {
+        "task": "cassandra4x4_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 43,
+        "limit_seconds": 4980
+      },
+      {
+        "task": "cassandra4x4_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 47,
+        "limit_seconds": 4980
+      },
+      {
+        "task": "cassandra4x4_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 51,
+        "limit_seconds": 4980
+      },
+      {
+        "task": "cassandra4x4_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 55,
+        "limit_seconds": 4980
+      },
+      {
+        "task": "cassandra4x4_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 59,
+        "limit_seconds": 4980
+      },
+      {
+        "task": "miyazakia_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 48,
+        "limit_seconds": 3840
+      },
+      {
+        "task": "miyazakia_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 52,
+        "limit_seconds": 3840
+      },
+      {
+        "task": "miyazakia_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 56,
+        "limit_seconds": 3840
+      },
+      {
+        "task": "miyazakia_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 60,
+        "limit_seconds": 3840
+      },
+      {
+        "task": "miyazakia_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 45,
+        "limit_seconds": 3840
+      },
+      {
+        "task": "miyazakia_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 49,
+        "limit_seconds": 3840
+      },
+      {
+        "task": "miyazakia_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 53,
+        "limit_seconds": 3840
+      },
+      {
+        "task": "miyazakia_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 57,
+        "limit_seconds": 3840
+      },
+      {
+        "task": "miyazakia_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 61,
+        "limit_seconds": 3840
+      },
+      {
+        "task": "miyazakib_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 46,
+        "limit_seconds": 2640
+      },
+      {
+        "task": "miyazakib_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 50,
+        "limit_seconds": 2640
+      },
+      {
+        "task": "miyazakib_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 54,
+        "limit_seconds": 2640
+      },
+      {
+        "task": "miyazakib_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 58,
+        "limit_seconds": 2640
+      },
+      {
+        "task": "miyazakib_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 47,
+        "limit_seconds": 2580
+      },
+      {
+        "task": "miyazakib_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 51,
+        "limit_seconds": 2580
+      },
+      {
+        "task": "miyazakib_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 55,
+        "limit_seconds": 2580
+      },
+      {
+        "task": "miyazakib_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 59,
+        "limit_seconds": 2580
+      },
+      {
+        "task": "mazeb_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 48,
+        "limit_seconds": 1260
+      },
+      {
+        "task": "mazeb_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 52,
+        "limit_seconds": 1260
+      },
+      {
+        "task": "mazeb_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 56,
+        "limit_seconds": 1260
+      },
+      {
+        "task": "mazeb_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 60,
+        "limit_seconds": 1260
+      },
+      {
+        "task": "mazeb_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 45,
+        "limit_seconds": 1200
+      },
+      {
+        "task": "mazeb_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 49,
+        "limit_seconds": 1200
+      },
+      {
+        "task": "mazeb_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 53,
+        "limit_seconds": 1200
+      },
+      {
+        "task": "mazeb_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 57,
+        "limit_seconds": 1200
+      },
+      {
+        "task": "mazeb_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 61,
+        "limit_seconds": 1200
+      },
+      {
+        "task": "woods1_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 50,
+        "limit_seconds": 1080
+      },
+      {
+        "task": "woods1_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 54,
+        "limit_seconds": 1080
+      },
+      {
+        "task": "woods1_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 58,
+        "limit_seconds": 1080
+      },
+      {
+        "task": "woods1_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 43,
+        "limit_seconds": 1080
+      },
+      {
+        "task": "woods1_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 47,
+        "limit_seconds": 1080
+      },
+      {
+        "task": "woods1_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 51,
+        "limit_seconds": 1080
+      },
+      {
+        "task": "woods1_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 55,
+        "limit_seconds": 1080
+      },
+      {
+        "task": "woods1_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 59,
+        "limit_seconds": 1080
+      },
+      {
+        "task": "woods102_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 48,
+        "limit_seconds": 900
+      },
+      {
+        "task": "woods102_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 52,
+        "limit_seconds": 900
+      },
+      {
+        "task": "woods102_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 56,
+        "limit_seconds": 900
+      },
+      {
+        "task": "woods102_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 60,
+        "limit_seconds": 900
+      },
+      {
+        "task": "maze6",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 49,
+        "limit_seconds": 840
+      },
+      {
+        "task": "maze6",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 53,
+        "limit_seconds": 840
+      },
+      {
+        "task": "maze6",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 57,
+        "limit_seconds": 840
+      },
+      {
+        "task": "maze6",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 61,
+        "limit_seconds": 840
+      },
+      {
+        "task": "maze5",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 50,
+        "limit_seconds": 780
+      },
+      {
+        "task": "maze5",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 54,
+        "limit_seconds": 780
+      },
+      {
+        "task": "maze5",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 58,
+        "limit_seconds": 780
+      },
+      {
+        "task": "woods102_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 43,
+        "limit_seconds": 780
+      },
+      {
+        "task": "woods102_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 47,
+        "limit_seconds": 780
+      },
+      {
+        "task": "woods102_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 51,
+        "limit_seconds": 780
+      },
+      {
+        "task": "woods102_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 55,
+        "limit_seconds": 780
+      },
+      {
+        "task": "woods102_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 59,
+        "limit_seconds": 780
+      },
+      {
+        "task": "maze7",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 48,
+        "limit_seconds": 720
+      },
+      {
+        "task": "maze7",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 52,
+        "limit_seconds": 720
+      },
+      {
+        "task": "maze7",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 56,
+        "limit_seconds": 720
+      },
+      {
+        "task": "maze7",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 60,
+        "limit_seconds": 720
+      },
+      {
+        "task": "mazed_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 49,
+        "limit_seconds": 720
+      },
+      {
+        "task": "mazed_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 53,
+        "limit_seconds": 720
+      },
+      {
+        "task": "mazed_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 57,
+        "limit_seconds": 720
+      },
+      {
+        "task": "mazed_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 61,
+        "limit_seconds": 720
+      },
+      {
+        "task": "mazed_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 46,
+        "limit_seconds": 720
+      },
+      {
+        "task": "mazed_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 50,
+        "limit_seconds": 720
+      },
+      {
+        "task": "mazed_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 54,
+        "limit_seconds": 720
+      },
+      {
+        "task": "mazed_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 58,
+        "limit_seconds": 720
+      },
+      {
+        "task": "maze5",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 43,
+        "limit_seconds": 660
+      },
+      {
+        "task": "maze5",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 47,
+        "limit_seconds": 660
+      },
+      {
+        "task": "maze5",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 51,
+        "limit_seconds": 660
+      },
+      {
+        "task": "maze5",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 55,
+        "limit_seconds": 660
+      },
+      {
+        "task": "maze5",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 59,
+        "limit_seconds": 660
+      },
+      {
+        "task": "maze6",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 44,
+        "limit_seconds": 660
+      },
+      {
+        "task": "maze6",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 48,
+        "limit_seconds": 660
+      },
+      {
+        "task": "maze6",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 52,
+        "limit_seconds": 660
+      },
+      {
+        "task": "maze6",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 56,
+        "limit_seconds": 660
+      },
+      {
+        "task": "maze6",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 60,
+        "limit_seconds": 660
+      },
+      {
+        "task": "maze7",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 45,
+        "limit_seconds": 660
+      },
+      {
+        "task": "maze7",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 49,
+        "limit_seconds": 660
+      },
+      {
+        "task": "maze7",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 53,
+        "limit_seconds": 660
+      },
+      {
+        "task": "maze7",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 57,
+        "limit_seconds": 660
+      },
+      {
+        "task": "maze7",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 61,
+        "limit_seconds": 660
+      },
+      {
+        "task": "littman89_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 50,
+        "limit_seconds": 540
+      },
+      {
+        "task": "littman89_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 54,
+        "limit_seconds": 540
+      },
+      {
+        "task": "littman89_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 58,
+        "limit_seconds": 540
+      },
+      {
+        "task": "woods101_5_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 47,
+        "limit_seconds": 540
+      },
+      {
+        "task": "woods101_5_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 51,
+        "limit_seconds": 540
+      },
+      {
+        "task": "woods101_5_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 55,
+        "limit_seconds": 540
+      },
+      {
+        "task": "woods101_5_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 59,
+        "limit_seconds": 540
+      },
+      {
+        "task": "woods101_5_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 44,
+        "limit_seconds": 540
+      },
+      {
+        "task": "woods101_5_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 48,
+        "limit_seconds": 540
+      },
+      {
+        "task": "woods101_5_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 52,
+        "limit_seconds": 540
+      },
+      {
+        "task": "woods101_5_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 56,
+        "limit_seconds": 540
+      },
+      {
+        "task": "woods101_5_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 60,
+        "limit_seconds": 540
+      },
+      {
+        "task": "littman89_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 45,
+        "limit_seconds": 480
+      },
+      {
+        "task": "littman89_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 49,
+        "limit_seconds": 480
+      },
+      {
+        "task": "littman89_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 53,
+        "limit_seconds": 480
+      },
+      {
+        "task": "littman89_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 57,
+        "limit_seconds": 480
+      },
+      {
+        "task": "littman89_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 61,
+        "limit_seconds": 480
+      },
+      {
+        "task": "maze4",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 50,
+        "limit_seconds": 480
+      },
+      {
+        "task": "maze4",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 54,
+        "limit_seconds": 480
+      },
+      {
+        "task": "maze4",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 58,
+        "limit_seconds": 480
+      },
+      {
+        "task": "maze4",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 43,
+        "limit_seconds": 480
+      },
+      {
+        "task": "maze4",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 47,
+        "limit_seconds": 480
+      },
+      {
+        "task": "maze4",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 51,
+        "limit_seconds": 480
+      },
+      {
+        "task": "maze4",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 55,
+        "limit_seconds": 480
+      },
+      {
+        "task": "maze4",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 59,
+        "limit_seconds": 480
+      },
+      {
+        "task": "maze10_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 48,
+        "limit_seconds": 420
+      },
+      {
+        "task": "maze10_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 52,
+        "limit_seconds": 420
+      },
+      {
+        "task": "maze10_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 56,
+        "limit_seconds": 420
+      },
+      {
+        "task": "maze10_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 60,
+        "limit_seconds": 420
+      },
+      {
+        "task": "maze10_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 45,
+        "limit_seconds": 360
+      },
+      {
+        "task": "maze10_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 49,
+        "limit_seconds": 360
+      },
+      {
+        "task": "maze10_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 53,
+        "limit_seconds": 360
+      },
+      {
+        "task": "maze10_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 57,
+        "limit_seconds": 360
+      },
+      {
+        "task": "maze10_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 61,
+        "limit_seconds": 360
+      },
+      {
+        "task": "mazef4_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 50,
+        "limit_seconds": 360
+      },
+      {
+        "task": "mazef4_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 54,
+        "limit_seconds": 360
+      },
+      {
+        "task": "mazef4_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 58,
+        "limit_seconds": 360
+      },
+      {
+        "task": "mazef4_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 43,
+        "limit_seconds": 360
+      },
+      {
+        "task": "mazef4_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 47,
+        "limit_seconds": 360
+      },
+      {
+        "task": "mazef4_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 51,
+        "limit_seconds": 360
+      },
+      {
+        "task": "mazef4_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 55,
+        "limit_seconds": 360
+      },
+      {
+        "task": "mazef4_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 59,
+        "limit_seconds": 360
+      },
+      {
+        "task": "woods14",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 48,
+        "limit_seconds": 360
+      },
+      {
+        "task": "woods14",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 52,
+        "limit_seconds": 360
+      },
+      {
+        "task": "woods14",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 56,
+        "limit_seconds": 360
+      },
+      {
+        "task": "woods14",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 60,
+        "limit_seconds": 360
+      },
+      {
+        "task": "woods14",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 45,
+        "limit_seconds": 360
+      },
+      {
+        "task": "woods14",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 49,
+        "limit_seconds": 360
+      },
+      {
+        "task": "woods14",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 53,
+        "limit_seconds": 360
+      },
+      {
+        "task": "woods14",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 57,
+        "limit_seconds": 360
+      },
+      {
+        "task": "woods14",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 61,
+        "limit_seconds": 360
+      },
+      {
+        "task": "maze7_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 50,
+        "limit_seconds": 300
+      },
+      {
+        "task": "maze7_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 54,
+        "limit_seconds": 300
+      },
+      {
+        "task": "maze7_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 58,
+        "limit_seconds": 300
+      },
+      {
+        "task": "maze7_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 43,
+        "limit_seconds": 300
+      },
+      {
+        "task": "maze7_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 47,
+        "limit_seconds": 300
+      },
+      {
+        "task": "maze7_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 51,
+        "limit_seconds": 300
+      },
+      {
+        "task": "maze7_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 55,
+        "limit_seconds": 300
+      },
+      {
+        "task": "maze7_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 59,
+        "limit_seconds": 300
+      },
+      {
+        "task": "mazea_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 48,
+        "limit_seconds": 300
+      },
+      {
+        "task": "mazea_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 52,
+        "limit_seconds": 300
+      },
+      {
+        "task": "mazea_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 56,
+        "limit_seconds": 300
+      },
+      {
+        "task": "mazea_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 60,
+        "limit_seconds": 300
+      },
+      {
+        "task": "mazea_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 45,
+        "limit_seconds": 300
+      },
+      {
+        "task": "mazea_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 49,
+        "limit_seconds": 300
+      },
+      {
+        "task": "mazea_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 53,
+        "limit_seconds": 300
+      },
+      {
+        "task": "mazea_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 57,
+        "limit_seconds": 300
+      },
+      {
+        "task": "mazea_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 61,
+        "limit_seconds": 300
+      },
+      {
+        "task": "mazef3_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 46,
+        "limit_seconds": 300
+      },
+      {
+        "task": "mazef3_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 50,
+        "limit_seconds": 300
+      },
+      {
+        "task": "mazef3_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 54,
+        "limit_seconds": 300
+      },
+      {
+        "task": "mazef3_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 58,
+        "limit_seconds": 300
+      },
+      {
+        "task": "woods101_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 47,
+        "limit_seconds": 300
+      },
+      {
+        "task": "woods101_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 51,
+        "limit_seconds": 300
+      },
+      {
+        "task": "woods101_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 55,
+        "limit_seconds": 300
+      },
+      {
+        "task": "woods101_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 59,
+        "limit_seconds": 300
+      },
+      {
+        "task": "woods101_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 44,
+        "limit_seconds": 300
+      },
+      {
+        "task": "woods101_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 48,
+        "limit_seconds": 300
+      },
+      {
+        "task": "woods101_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 52,
+        "limit_seconds": 300
+      },
+      {
+        "task": "woods101_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 56,
+        "limit_seconds": 300
+      },
+      {
+        "task": "woods101_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 60,
+        "limit_seconds": 300
+      },
+      {
+        "task": "littman57_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 49,
+        "limit_seconds": 240
+      },
+      {
+        "task": "littman57_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 53,
+        "limit_seconds": 240
+      },
+      {
+        "task": "littman57_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 57,
+        "limit_seconds": 240
+      },
+      {
+        "task": "littman57_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 61,
+        "limit_seconds": 240
+      },
+      {
+        "task": "littman57_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 46,
+        "limit_seconds": 240
+      },
+      {
+        "task": "littman57_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 50,
+        "limit_seconds": 240
+      },
+      {
+        "task": "littman57_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 54,
+        "limit_seconds": 240
+      },
+      {
+        "task": "littman57_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 58,
+        "limit_seconds": 240
+      },
+      {
+        "task": "mazef1_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 47,
+        "limit_seconds": 240
+      },
+      {
+        "task": "mazef1_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 51,
+        "limit_seconds": 240
+      },
+      {
+        "task": "mazef1_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 55,
+        "limit_seconds": 240
+      },
+      {
+        "task": "mazef1_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 59,
+        "limit_seconds": 240
+      },
+      {
+        "task": "mazef1_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 44,
+        "limit_seconds": 240
+      },
+      {
+        "task": "mazef1_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 48,
+        "limit_seconds": 240
+      },
+      {
+        "task": "mazef1_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 52,
+        "limit_seconds": 240
+      },
+      {
+        "task": "mazef1_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 56,
+        "limit_seconds": 240
+      },
+      {
+        "task": "mazef1_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 60,
+        "limit_seconds": 240
+      },
+      {
+        "task": "mazef2_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 49,
+        "limit_seconds": 240
+      },
+      {
+        "task": "mazef2_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 53,
+        "limit_seconds": 240
+      },
+      {
+        "task": "mazef2_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 57,
+        "limit_seconds": 240
+      },
+      {
+        "task": "mazef2_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 61,
+        "limit_seconds": 240
+      },
+      {
+        "task": "mazef2_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 46,
+        "limit_seconds": 240
+      },
+      {
+        "task": "mazef2_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 50,
+        "limit_seconds": 240
+      },
+      {
+        "task": "mazef2_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 54,
+        "limit_seconds": 240
+      },
+      {
+        "task": "mazef2_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 58,
+        "limit_seconds": 240
+      },
+      {
+        "task": "mazef3_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 47,
+        "limit_seconds": 240
+      },
+      {
+        "task": "mazef3_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 51,
+        "limit_seconds": 240
+      },
+      {
+        "task": "mazef3_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 55,
+        "limit_seconds": 240
+      },
+      {
+        "task": "mazef3_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 59,
+        "limit_seconds": 240
+      },
+      {
+        "task": "mazema",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 48,
+        "limit_seconds": 240
+      },
+      {
+        "task": "mazema",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 52,
+        "limit_seconds": 240
+      },
+      {
+        "task": "mazema",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 56,
+        "limit_seconds": 240
+      },
+      {
+        "task": "mazema",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 60,
+        "limit_seconds": 240
+      },
+      {
+        "task": "mazema",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 45,
+        "limit_seconds": 240
+      },
+      {
+        "task": "mazema",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 49,
+        "limit_seconds": 240
+      },
+      {
+        "task": "mazema",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 53,
+        "limit_seconds": 240
+      },
+      {
+        "task": "mazema",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 57,
+        "limit_seconds": 240
+      },
+      {
+        "task": "mazema",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 61,
+        "limit_seconds": 240
+      },
+      {
+        "task": "woods100_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 50,
+        "limit_seconds": 180
+      },
+      {
+        "task": "woods100_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 54,
+        "limit_seconds": 180
+      },
+      {
+        "task": "woods100_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 58,
+        "limit_seconds": 180
+      },
+      {
+        "task": "woods100_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 43,
+        "limit_seconds": 180
+      },
+      {
+        "task": "woods100_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 47,
+        "limit_seconds": 180
+      },
+      {
+        "task": "woods100_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 51,
+        "limit_seconds": 180
+      },
+      {
+        "task": "woods100_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 55,
+        "limit_seconds": 180
+      },
+      {
+        "task": "woods100_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 59,
+        "limit_seconds": 180
+      }
+    ]
+  },
+  {
+    "wave": 3,
+    "tasks": 238,
+    "reserved_cpu_seconds": 905820,
+    "runs": [
+      {
+        "task": "mazee2_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 49,
+        "limit_seconds": 38520
+      },
+      {
+        "task": "mazee2_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 53,
+        "limit_seconds": 38520
+      },
+      {
+        "task": "mazee2_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 57,
+        "limit_seconds": 38520
+      },
+      {
+        "task": "mazee2_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 61,
+        "limit_seconds": 38520
+      },
+      {
+        "task": "mazee2_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 46,
+        "limit_seconds": 38340
+      },
+      {
+        "task": "mazee2_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 50,
+        "limit_seconds": 38340
+      },
+      {
+        "task": "mazee2_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 54,
+        "limit_seconds": 38340
+      },
+      {
+        "task": "mazee2_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 58,
+        "limit_seconds": 38340
+      },
+      {
+        "task": "mazee3_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 47,
+        "limit_seconds": 36300
+      },
+      {
+        "task": "mazee3_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 51,
+        "limit_seconds": 36300
+      },
+      {
+        "task": "mazee3_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 55,
+        "limit_seconds": 36300
+      },
+      {
+        "task": "mazee3_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 59,
+        "limit_seconds": 36300
+      },
+      {
+        "task": "mazee3_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 44,
+        "limit_seconds": 34200
+      },
+      {
+        "task": "mazee3_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 48,
+        "limit_seconds": 34200
+      },
+      {
+        "task": "mazee3_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 52,
+        "limit_seconds": 34200
+      },
+      {
+        "task": "mazee3_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 56,
+        "limit_seconds": 34200
+      },
+      {
+        "task": "mazee3_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 60,
+        "limit_seconds": 34200
+      },
+      {
+        "task": "mazee1_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 49,
+        "limit_seconds": 11280
+      },
+      {
+        "task": "mazee1_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 53,
+        "limit_seconds": 11280
+      },
+      {
+        "task": "mazee1_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 57,
+        "limit_seconds": 11280
+      },
+      {
+        "task": "mazee1_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 61,
+        "limit_seconds": 11280
+      },
+      {
+        "task": "mazee1_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 46,
+        "limit_seconds": 11280
+      },
+      {
+        "task": "mazee1_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 50,
+        "limit_seconds": 11280
+      },
+      {
+        "task": "mazee1_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 54,
+        "limit_seconds": 11280
+      },
+      {
+        "task": "mazee1_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 58,
+        "limit_seconds": 11280
+      },
+      {
+        "task": "cassandra4x4_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 47,
+        "limit_seconds": 4980
+      },
+      {
+        "task": "cassandra4x4_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 51,
+        "limit_seconds": 4980
+      },
+      {
+        "task": "cassandra4x4_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 55,
+        "limit_seconds": 4980
+      },
+      {
+        "task": "cassandra4x4_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 59,
+        "limit_seconds": 4980
+      },
+      {
+        "task": "cassandra4x4_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 44,
+        "limit_seconds": 4980
+      },
+      {
+        "task": "cassandra4x4_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 48,
+        "limit_seconds": 4980
+      },
+      {
+        "task": "cassandra4x4_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 52,
+        "limit_seconds": 4980
+      },
+      {
+        "task": "cassandra4x4_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 56,
+        "limit_seconds": 4980
+      },
+      {
+        "task": "cassandra4x4_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 60,
+        "limit_seconds": 4980
+      },
+      {
+        "task": "miyazakia_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 49,
+        "limit_seconds": 3840
+      },
+      {
+        "task": "miyazakia_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 53,
+        "limit_seconds": 3840
+      },
+      {
+        "task": "miyazakia_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 57,
+        "limit_seconds": 3840
+      },
+      {
+        "task": "miyazakia_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 61,
+        "limit_seconds": 3840
+      },
+      {
+        "task": "miyazakia_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 46,
+        "limit_seconds": 3840
+      },
+      {
+        "task": "miyazakia_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 50,
+        "limit_seconds": 3840
+      },
+      {
+        "task": "miyazakia_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 54,
+        "limit_seconds": 3840
+      },
+      {
+        "task": "miyazakia_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 58,
+        "limit_seconds": 3840
+      },
+      {
+        "task": "miyazakib_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 43,
+        "limit_seconds": 2640
+      },
+      {
+        "task": "miyazakib_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 47,
+        "limit_seconds": 2640
+      },
+      {
+        "task": "miyazakib_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 51,
+        "limit_seconds": 2640
+      },
+      {
+        "task": "miyazakib_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 55,
+        "limit_seconds": 2640
+      },
+      {
+        "task": "miyazakib_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 59,
+        "limit_seconds": 2640
+      },
+      {
+        "task": "miyazakib_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 48,
+        "limit_seconds": 2580
+      },
+      {
+        "task": "miyazakib_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 52,
+        "limit_seconds": 2580
+      },
+      {
+        "task": "miyazakib_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 56,
+        "limit_seconds": 2580
+      },
+      {
+        "task": "miyazakib_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 60,
+        "limit_seconds": 2580
+      },
+      {
+        "task": "mazeb_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 49,
+        "limit_seconds": 1260
+      },
+      {
+        "task": "mazeb_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 53,
+        "limit_seconds": 1260
+      },
+      {
+        "task": "mazeb_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 57,
+        "limit_seconds": 1260
+      },
+      {
+        "task": "mazeb_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 61,
+        "limit_seconds": 1260
+      },
+      {
+        "task": "mazeb_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 46,
+        "limit_seconds": 1200
+      },
+      {
+        "task": "mazeb_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 50,
+        "limit_seconds": 1200
+      },
+      {
+        "task": "mazeb_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 54,
+        "limit_seconds": 1200
+      },
+      {
+        "task": "mazeb_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 58,
+        "limit_seconds": 1200
+      },
+      {
+        "task": "woods1_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 47,
+        "limit_seconds": 1080
+      },
+      {
+        "task": "woods1_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 51,
+        "limit_seconds": 1080
+      },
+      {
+        "task": "woods1_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 55,
+        "limit_seconds": 1080
+      },
+      {
+        "task": "woods1_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 59,
+        "limit_seconds": 1080
+      },
+      {
+        "task": "woods1_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 44,
+        "limit_seconds": 1080
+      },
+      {
+        "task": "woods1_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 48,
+        "limit_seconds": 1080
+      },
+      {
+        "task": "woods1_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 52,
+        "limit_seconds": 1080
+      },
+      {
+        "task": "woods1_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 56,
+        "limit_seconds": 1080
+      },
+      {
+        "task": "woods1_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 60,
+        "limit_seconds": 1080
+      },
+      {
+        "task": "woods102_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 49,
+        "limit_seconds": 900
+      },
+      {
+        "task": "woods102_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 53,
+        "limit_seconds": 900
+      },
+      {
+        "task": "woods102_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 57,
+        "limit_seconds": 900
+      },
+      {
+        "task": "woods102_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 61,
+        "limit_seconds": 900
+      },
+      {
+        "task": "maze6",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 50,
+        "limit_seconds": 840
+      },
+      {
+        "task": "maze6",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 54,
+        "limit_seconds": 840
+      },
+      {
+        "task": "maze6",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 58,
+        "limit_seconds": 840
+      },
+      {
+        "task": "maze5",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 47,
+        "limit_seconds": 780
+      },
+      {
+        "task": "maze5",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 51,
+        "limit_seconds": 780
+      },
+      {
+        "task": "maze5",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 55,
+        "limit_seconds": 780
+      },
+      {
+        "task": "maze5",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 59,
+        "limit_seconds": 780
+      },
+      {
+        "task": "woods102_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 44,
+        "limit_seconds": 780
+      },
+      {
+        "task": "woods102_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 48,
+        "limit_seconds": 780
+      },
+      {
+        "task": "woods102_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 52,
+        "limit_seconds": 780
+      },
+      {
+        "task": "woods102_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 56,
+        "limit_seconds": 780
+      },
+      {
+        "task": "woods102_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 60,
+        "limit_seconds": 780
+      },
+      {
+        "task": "maze7",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 49,
+        "limit_seconds": 720
+      },
+      {
+        "task": "maze7",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 53,
+        "limit_seconds": 720
+      },
+      {
+        "task": "maze7",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 57,
+        "limit_seconds": 720
+      },
+      {
+        "task": "maze7",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 61,
+        "limit_seconds": 720
+      },
+      {
+        "task": "mazed_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 50,
+        "limit_seconds": 720
+      },
+      {
+        "task": "mazed_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 54,
+        "limit_seconds": 720
+      },
+      {
+        "task": "mazed_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 58,
+        "limit_seconds": 720
+      },
+      {
+        "task": "mazed_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 43,
+        "limit_seconds": 720
+      },
+      {
+        "task": "mazed_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 47,
+        "limit_seconds": 720
+      },
+      {
+        "task": "mazed_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 51,
+        "limit_seconds": 720
+      },
+      {
+        "task": "mazed_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 55,
+        "limit_seconds": 720
+      },
+      {
+        "task": "mazed_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 59,
+        "limit_seconds": 720
+      },
+      {
+        "task": "maze5",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 44,
+        "limit_seconds": 660
+      },
+      {
+        "task": "maze5",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 48,
+        "limit_seconds": 660
+      },
+      {
+        "task": "maze5",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 52,
+        "limit_seconds": 660
+      },
+      {
+        "task": "maze5",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 56,
+        "limit_seconds": 660
+      },
+      {
+        "task": "maze5",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 60,
+        "limit_seconds": 660
+      },
+      {
+        "task": "maze6",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 45,
+        "limit_seconds": 660
+      },
+      {
+        "task": "maze6",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 49,
+        "limit_seconds": 660
+      },
+      {
+        "task": "maze6",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 53,
+        "limit_seconds": 660
+      },
+      {
+        "task": "maze6",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 57,
+        "limit_seconds": 660
+      },
+      {
+        "task": "maze6",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 61,
+        "limit_seconds": 660
+      },
+      {
+        "task": "maze7",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 46,
+        "limit_seconds": 660
+      },
+      {
+        "task": "maze7",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 50,
+        "limit_seconds": 660
+      },
+      {
+        "task": "maze7",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 54,
+        "limit_seconds": 660
+      },
+      {
+        "task": "maze7",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 58,
+        "limit_seconds": 660
+      },
+      {
+        "task": "littman89_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 47,
+        "limit_seconds": 540
+      },
+      {
+        "task": "littman89_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 51,
+        "limit_seconds": 540
+      },
+      {
+        "task": "littman89_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 55,
+        "limit_seconds": 540
+      },
+      {
+        "task": "littman89_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 59,
+        "limit_seconds": 540
+      },
+      {
+        "task": "woods101_5_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 48,
+        "limit_seconds": 540
+      },
+      {
+        "task": "woods101_5_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 52,
+        "limit_seconds": 540
+      },
+      {
+        "task": "woods101_5_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 56,
+        "limit_seconds": 540
+      },
+      {
+        "task": "woods101_5_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 60,
+        "limit_seconds": 540
+      },
+      {
+        "task": "woods101_5_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 45,
+        "limit_seconds": 540
+      },
+      {
+        "task": "woods101_5_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 49,
+        "limit_seconds": 540
+      },
+      {
+        "task": "woods101_5_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 53,
+        "limit_seconds": 540
+      },
+      {
+        "task": "woods101_5_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 57,
+        "limit_seconds": 540
+      },
+      {
+        "task": "woods101_5_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 61,
+        "limit_seconds": 540
+      },
+      {
+        "task": "littman89_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 46,
+        "limit_seconds": 480
+      },
+      {
+        "task": "littman89_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 50,
+        "limit_seconds": 480
+      },
+      {
+        "task": "littman89_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 54,
+        "limit_seconds": 480
+      },
+      {
+        "task": "littman89_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 58,
+        "limit_seconds": 480
+      },
+      {
+        "task": "maze4",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 47,
+        "limit_seconds": 480
+      },
+      {
+        "task": "maze4",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 51,
+        "limit_seconds": 480
+      },
+      {
+        "task": "maze4",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 55,
+        "limit_seconds": 480
+      },
+      {
+        "task": "maze4",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 59,
+        "limit_seconds": 480
+      },
+      {
+        "task": "maze4",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 44,
+        "limit_seconds": 480
+      },
+      {
+        "task": "maze4",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 48,
+        "limit_seconds": 480
+      },
+      {
+        "task": "maze4",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 52,
+        "limit_seconds": 480
+      },
+      {
+        "task": "maze4",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 56,
+        "limit_seconds": 480
+      },
+      {
+        "task": "maze4",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 60,
+        "limit_seconds": 480
+      },
+      {
+        "task": "maze10_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 49,
+        "limit_seconds": 420
+      },
+      {
+        "task": "maze10_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 53,
+        "limit_seconds": 420
+      },
+      {
+        "task": "maze10_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 57,
+        "limit_seconds": 420
+      },
+      {
+        "task": "maze10_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 61,
+        "limit_seconds": 420
+      },
+      {
+        "task": "maze10_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 46,
+        "limit_seconds": 360
+      },
+      {
+        "task": "maze10_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 50,
+        "limit_seconds": 360
+      },
+      {
+        "task": "maze10_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 54,
+        "limit_seconds": 360
+      },
+      {
+        "task": "maze10_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 58,
+        "limit_seconds": 360
+      },
+      {
+        "task": "mazef4_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 47,
+        "limit_seconds": 360
+      },
+      {
+        "task": "mazef4_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 51,
+        "limit_seconds": 360
+      },
+      {
+        "task": "mazef4_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 55,
+        "limit_seconds": 360
+      },
+      {
+        "task": "mazef4_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 59,
+        "limit_seconds": 360
+      },
+      {
+        "task": "mazef4_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 44,
+        "limit_seconds": 360
+      },
+      {
+        "task": "mazef4_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 48,
+        "limit_seconds": 360
+      },
+      {
+        "task": "mazef4_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 52,
+        "limit_seconds": 360
+      },
+      {
+        "task": "mazef4_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 56,
+        "limit_seconds": 360
+      },
+      {
+        "task": "mazef4_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 60,
+        "limit_seconds": 360
+      },
+      {
+        "task": "woods14",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 49,
+        "limit_seconds": 360
+      },
+      {
+        "task": "woods14",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 53,
+        "limit_seconds": 360
+      },
+      {
+        "task": "woods14",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 57,
+        "limit_seconds": 360
+      },
+      {
+        "task": "woods14",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 61,
+        "limit_seconds": 360
+      },
+      {
+        "task": "woods14",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 46,
+        "limit_seconds": 360
+      },
+      {
+        "task": "woods14",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 50,
+        "limit_seconds": 360
+      },
+      {
+        "task": "woods14",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 54,
+        "limit_seconds": 360
+      },
+      {
+        "task": "woods14",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 58,
+        "limit_seconds": 360
+      },
+      {
+        "task": "maze7_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 47,
+        "limit_seconds": 300
+      },
+      {
+        "task": "maze7_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 51,
+        "limit_seconds": 300
+      },
+      {
+        "task": "maze7_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 55,
+        "limit_seconds": 300
+      },
+      {
+        "task": "maze7_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 59,
+        "limit_seconds": 300
+      },
+      {
+        "task": "maze7_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 44,
+        "limit_seconds": 300
+      },
+      {
+        "task": "maze7_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 48,
+        "limit_seconds": 300
+      },
+      {
+        "task": "maze7_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 52,
+        "limit_seconds": 300
+      },
+      {
+        "task": "maze7_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 56,
+        "limit_seconds": 300
+      },
+      {
+        "task": "maze7_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 60,
+        "limit_seconds": 300
+      },
+      {
+        "task": "mazea_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 49,
+        "limit_seconds": 300
+      },
+      {
+        "task": "mazea_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 53,
+        "limit_seconds": 300
+      },
+      {
+        "task": "mazea_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 57,
+        "limit_seconds": 300
+      },
+      {
+        "task": "mazea_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 61,
+        "limit_seconds": 300
+      },
+      {
+        "task": "mazea_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 46,
+        "limit_seconds": 300
+      },
+      {
+        "task": "mazea_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 50,
+        "limit_seconds": 300
+      },
+      {
+        "task": "mazea_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 54,
+        "limit_seconds": 300
+      },
+      {
+        "task": "mazea_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 58,
+        "limit_seconds": 300
+      },
+      {
+        "task": "mazef3_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 43,
+        "limit_seconds": 300
+      },
+      {
+        "task": "mazef3_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 47,
+        "limit_seconds": 300
+      },
+      {
+        "task": "mazef3_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 51,
+        "limit_seconds": 300
+      },
+      {
+        "task": "mazef3_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 55,
+        "limit_seconds": 300
+      },
+      {
+        "task": "mazef3_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 59,
+        "limit_seconds": 300
+      },
+      {
+        "task": "woods101_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 48,
+        "limit_seconds": 300
+      },
+      {
+        "task": "woods101_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 52,
+        "limit_seconds": 300
+      },
+      {
+        "task": "woods101_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 56,
+        "limit_seconds": 300
+      },
+      {
+        "task": "woods101_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 60,
+        "limit_seconds": 300
+      },
+      {
+        "task": "woods101_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 45,
+        "limit_seconds": 300
+      },
+      {
+        "task": "woods101_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 49,
+        "limit_seconds": 300
+      },
+      {
+        "task": "woods101_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 53,
+        "limit_seconds": 300
+      },
+      {
+        "task": "woods101_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 57,
+        "limit_seconds": 300
+      },
+      {
+        "task": "woods101_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 61,
+        "limit_seconds": 300
+      },
+      {
+        "task": "littman57_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 50,
+        "limit_seconds": 240
+      },
+      {
+        "task": "littman57_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 54,
+        "limit_seconds": 240
+      },
+      {
+        "task": "littman57_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 58,
+        "limit_seconds": 240
+      },
+      {
+        "task": "littman57_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 43,
+        "limit_seconds": 240
+      },
+      {
+        "task": "littman57_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 47,
+        "limit_seconds": 240
+      },
+      {
+        "task": "littman57_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 51,
+        "limit_seconds": 240
+      },
+      {
+        "task": "littman57_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 55,
+        "limit_seconds": 240
+      },
+      {
+        "task": "littman57_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 59,
+        "limit_seconds": 240
+      },
+      {
+        "task": "mazef1_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 48,
+        "limit_seconds": 240
+      },
+      {
+        "task": "mazef1_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 52,
+        "limit_seconds": 240
+      },
+      {
+        "task": "mazef1_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 56,
+        "limit_seconds": 240
+      },
+      {
+        "task": "mazef1_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 60,
+        "limit_seconds": 240
+      },
+      {
+        "task": "mazef1_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 45,
+        "limit_seconds": 240
+      },
+      {
+        "task": "mazef1_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 49,
+        "limit_seconds": 240
+      },
+      {
+        "task": "mazef1_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 53,
+        "limit_seconds": 240
+      },
+      {
+        "task": "mazef1_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 57,
+        "limit_seconds": 240
+      },
+      {
+        "task": "mazef1_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 61,
+        "limit_seconds": 240
+      },
+      {
+        "task": "mazef2_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 50,
+        "limit_seconds": 240
+      },
+      {
+        "task": "mazef2_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 54,
+        "limit_seconds": 240
+      },
+      {
+        "task": "mazef2_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 58,
+        "limit_seconds": 240
+      },
+      {
+        "task": "mazef2_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 43,
+        "limit_seconds": 240
+      },
+      {
+        "task": "mazef2_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 47,
+        "limit_seconds": 240
+      },
+      {
+        "task": "mazef2_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 51,
+        "limit_seconds": 240
+      },
+      {
+        "task": "mazef2_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 55,
+        "limit_seconds": 240
+      },
+      {
+        "task": "mazef2_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 59,
+        "limit_seconds": 240
+      },
+      {
+        "task": "mazef3_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 48,
+        "limit_seconds": 240
+      },
+      {
+        "task": "mazef3_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 52,
+        "limit_seconds": 240
+      },
+      {
+        "task": "mazef3_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 56,
+        "limit_seconds": 240
+      },
+      {
+        "task": "mazef3_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 60,
+        "limit_seconds": 240
+      },
+      {
+        "task": "mazema",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 49,
+        "limit_seconds": 240
+      },
+      {
+        "task": "mazema",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 53,
+        "limit_seconds": 240
+      },
+      {
+        "task": "mazema",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 57,
+        "limit_seconds": 240
+      },
+      {
+        "task": "mazema",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 61,
+        "limit_seconds": 240
+      },
+      {
+        "task": "mazema",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 46,
+        "limit_seconds": 240
+      },
+      {
+        "task": "mazema",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 50,
+        "limit_seconds": 240
+      },
+      {
+        "task": "mazema",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 54,
+        "limit_seconds": 240
+      },
+      {
+        "task": "mazema",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 58,
+        "limit_seconds": 240
+      },
+      {
+        "task": "woods100_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 47,
+        "limit_seconds": 180
+      },
+      {
+        "task": "woods100_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 51,
+        "limit_seconds": 180
+      },
+      {
+        "task": "woods100_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 55,
+        "limit_seconds": 180
+      },
+      {
+        "task": "woods100_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 59,
+        "limit_seconds": 180
+      },
+      {
+        "task": "woods100_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 44,
+        "limit_seconds": 180
+      },
+      {
+        "task": "woods100_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 48,
+        "limit_seconds": 180
+      },
+      {
+        "task": "woods100_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 52,
+        "limit_seconds": 180
+      },
+      {
+        "task": "woods100_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 56,
+        "limit_seconds": 180
+      },
+      {
+        "task": "woods100_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 60,
+        "limit_seconds": 180
+      }
+    ]
+  },
+  {
+    "wave": 4,
+    "tasks": 238,
+    "reserved_cpu_seconds": 905340,
+    "runs": [
+      {
+        "task": "mazee2_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 50,
+        "limit_seconds": 38520
+      },
+      {
+        "task": "mazee2_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 54,
+        "limit_seconds": 38520
+      },
+      {
+        "task": "mazee2_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 58,
+        "limit_seconds": 38520
+      },
+      {
+        "task": "mazee2_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 43,
+        "limit_seconds": 38340
+      },
+      {
+        "task": "mazee2_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 47,
+        "limit_seconds": 38340
+      },
+      {
+        "task": "mazee2_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 51,
+        "limit_seconds": 38340
+      },
+      {
+        "task": "mazee2_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 55,
+        "limit_seconds": 38340
+      },
+      {
+        "task": "mazee2_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 59,
+        "limit_seconds": 38340
+      },
+      {
+        "task": "mazee3_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 48,
+        "limit_seconds": 36300
+      },
+      {
+        "task": "mazee3_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 52,
+        "limit_seconds": 36300
+      },
+      {
+        "task": "mazee3_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 56,
+        "limit_seconds": 36300
+      },
+      {
+        "task": "mazee3_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 60,
+        "limit_seconds": 36300
+      },
+      {
+        "task": "mazee3_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 45,
+        "limit_seconds": 34200
+      },
+      {
+        "task": "mazee3_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 49,
+        "limit_seconds": 34200
+      },
+      {
+        "task": "mazee3_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 53,
+        "limit_seconds": 34200
+      },
+      {
+        "task": "mazee3_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 57,
+        "limit_seconds": 34200
+      },
+      {
+        "task": "mazee3_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 61,
+        "limit_seconds": 34200
+      },
+      {
+        "task": "mazee1_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 50,
+        "limit_seconds": 11280
+      },
+      {
+        "task": "mazee1_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 54,
+        "limit_seconds": 11280
+      },
+      {
+        "task": "mazee1_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 58,
+        "limit_seconds": 11280
+      },
+      {
+        "task": "mazee1_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 43,
+        "limit_seconds": 11280
+      },
+      {
+        "task": "mazee1_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 47,
+        "limit_seconds": 11280
+      },
+      {
+        "task": "mazee1_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 51,
+        "limit_seconds": 11280
+      },
+      {
+        "task": "mazee1_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 55,
+        "limit_seconds": 11280
+      },
+      {
+        "task": "mazee1_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 59,
+        "limit_seconds": 11280
+      },
+      {
+        "task": "cassandra4x4_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 48,
+        "limit_seconds": 4980
+      },
+      {
+        "task": "cassandra4x4_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 52,
+        "limit_seconds": 4980
+      },
+      {
+        "task": "cassandra4x4_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 56,
+        "limit_seconds": 4980
+      },
+      {
+        "task": "cassandra4x4_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 60,
+        "limit_seconds": 4980
+      },
+      {
+        "task": "cassandra4x4_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 45,
+        "limit_seconds": 4980
+      },
+      {
+        "task": "cassandra4x4_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 49,
+        "limit_seconds": 4980
+      },
+      {
+        "task": "cassandra4x4_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 53,
+        "limit_seconds": 4980
+      },
+      {
+        "task": "cassandra4x4_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 57,
+        "limit_seconds": 4980
+      },
+      {
+        "task": "cassandra4x4_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 61,
+        "limit_seconds": 4980
+      },
+      {
+        "task": "miyazakia_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 50,
+        "limit_seconds": 3840
+      },
+      {
+        "task": "miyazakia_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 54,
+        "limit_seconds": 3840
+      },
+      {
+        "task": "miyazakia_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 58,
+        "limit_seconds": 3840
+      },
+      {
+        "task": "miyazakia_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 43,
+        "limit_seconds": 3840
+      },
+      {
+        "task": "miyazakia_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 47,
+        "limit_seconds": 3840
+      },
+      {
+        "task": "miyazakia_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 51,
+        "limit_seconds": 3840
+      },
+      {
+        "task": "miyazakia_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 55,
+        "limit_seconds": 3840
+      },
+      {
+        "task": "miyazakia_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 59,
+        "limit_seconds": 3840
+      },
+      {
+        "task": "miyazakib_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 44,
+        "limit_seconds": 2640
+      },
+      {
+        "task": "miyazakib_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 48,
+        "limit_seconds": 2640
+      },
+      {
+        "task": "miyazakib_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 52,
+        "limit_seconds": 2640
+      },
+      {
+        "task": "miyazakib_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 56,
+        "limit_seconds": 2640
+      },
+      {
+        "task": "miyazakib_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 60,
+        "limit_seconds": 2640
+      },
+      {
+        "task": "miyazakib_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 49,
+        "limit_seconds": 2580
+      },
+      {
+        "task": "miyazakib_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 53,
+        "limit_seconds": 2580
+      },
+      {
+        "task": "miyazakib_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 57,
+        "limit_seconds": 2580
+      },
+      {
+        "task": "miyazakib_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 61,
+        "limit_seconds": 2580
+      },
+      {
+        "task": "mazeb_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 50,
+        "limit_seconds": 1260
+      },
+      {
+        "task": "mazeb_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 54,
+        "limit_seconds": 1260
+      },
+      {
+        "task": "mazeb_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 58,
+        "limit_seconds": 1260
+      },
+      {
+        "task": "mazeb_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 43,
+        "limit_seconds": 1200
+      },
+      {
+        "task": "mazeb_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 47,
+        "limit_seconds": 1200
+      },
+      {
+        "task": "mazeb_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 51,
+        "limit_seconds": 1200
+      },
+      {
+        "task": "mazeb_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 55,
+        "limit_seconds": 1200
+      },
+      {
+        "task": "mazeb_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 59,
+        "limit_seconds": 1200
+      },
+      {
+        "task": "woods1_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 48,
+        "limit_seconds": 1080
+      },
+      {
+        "task": "woods1_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 52,
+        "limit_seconds": 1080
+      },
+      {
+        "task": "woods1_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 56,
+        "limit_seconds": 1080
+      },
+      {
+        "task": "woods1_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 60,
+        "limit_seconds": 1080
+      },
+      {
+        "task": "woods1_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 45,
+        "limit_seconds": 1080
+      },
+      {
+        "task": "woods1_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 49,
+        "limit_seconds": 1080
+      },
+      {
+        "task": "woods1_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 53,
+        "limit_seconds": 1080
+      },
+      {
+        "task": "woods1_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 57,
+        "limit_seconds": 1080
+      },
+      {
+        "task": "woods1_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 61,
+        "limit_seconds": 1080
+      },
+      {
+        "task": "woods102_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 50,
+        "limit_seconds": 900
+      },
+      {
+        "task": "woods102_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 54,
+        "limit_seconds": 900
+      },
+      {
+        "task": "woods102_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 58,
+        "limit_seconds": 900
+      },
+      {
+        "task": "maze6",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 47,
+        "limit_seconds": 840
+      },
+      {
+        "task": "maze6",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 51,
+        "limit_seconds": 840
+      },
+      {
+        "task": "maze6",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 55,
+        "limit_seconds": 840
+      },
+      {
+        "task": "maze6",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 59,
+        "limit_seconds": 840
+      },
+      {
+        "task": "maze5",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 48,
+        "limit_seconds": 780
+      },
+      {
+        "task": "maze5",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 52,
+        "limit_seconds": 780
+      },
+      {
+        "task": "maze5",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 56,
+        "limit_seconds": 780
+      },
+      {
+        "task": "maze5",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 60,
+        "limit_seconds": 780
+      },
+      {
+        "task": "woods102_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 45,
+        "limit_seconds": 780
+      },
+      {
+        "task": "woods102_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 49,
+        "limit_seconds": 780
+      },
+      {
+        "task": "woods102_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 53,
+        "limit_seconds": 780
+      },
+      {
+        "task": "woods102_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 57,
+        "limit_seconds": 780
+      },
+      {
+        "task": "woods102_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 61,
+        "limit_seconds": 780
+      },
+      {
+        "task": "maze7",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 50,
+        "limit_seconds": 720
+      },
+      {
+        "task": "maze7",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 54,
+        "limit_seconds": 720
+      },
+      {
+        "task": "maze7",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 58,
+        "limit_seconds": 720
+      },
+      {
+        "task": "mazed_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 47,
+        "limit_seconds": 720
+      },
+      {
+        "task": "mazed_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 51,
+        "limit_seconds": 720
+      },
+      {
+        "task": "mazed_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 55,
+        "limit_seconds": 720
+      },
+      {
+        "task": "mazed_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 59,
+        "limit_seconds": 720
+      },
+      {
+        "task": "mazed_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 44,
+        "limit_seconds": 720
+      },
+      {
+        "task": "mazed_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 48,
+        "limit_seconds": 720
+      },
+      {
+        "task": "mazed_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 52,
+        "limit_seconds": 720
+      },
+      {
+        "task": "mazed_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 56,
+        "limit_seconds": 720
+      },
+      {
+        "task": "mazed_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 60,
+        "limit_seconds": 720
+      },
+      {
+        "task": "maze5",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 45,
+        "limit_seconds": 660
+      },
+      {
+        "task": "maze5",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 49,
+        "limit_seconds": 660
+      },
+      {
+        "task": "maze5",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 53,
+        "limit_seconds": 660
+      },
+      {
+        "task": "maze5",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 57,
+        "limit_seconds": 660
+      },
+      {
+        "task": "maze5",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 61,
+        "limit_seconds": 660
+      },
+      {
+        "task": "maze6",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 46,
+        "limit_seconds": 660
+      },
+      {
+        "task": "maze6",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 50,
+        "limit_seconds": 660
+      },
+      {
+        "task": "maze6",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 54,
+        "limit_seconds": 660
+      },
+      {
+        "task": "maze6",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 58,
+        "limit_seconds": 660
+      },
+      {
+        "task": "maze7",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 43,
+        "limit_seconds": 660
+      },
+      {
+        "task": "maze7",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 47,
+        "limit_seconds": 660
+      },
+      {
+        "task": "maze7",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 51,
+        "limit_seconds": 660
+      },
+      {
+        "task": "maze7",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 55,
+        "limit_seconds": 660
+      },
+      {
+        "task": "maze7",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 59,
+        "limit_seconds": 660
+      },
+      {
+        "task": "littman89_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 48,
+        "limit_seconds": 540
+      },
+      {
+        "task": "littman89_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 52,
+        "limit_seconds": 540
+      },
+      {
+        "task": "littman89_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 56,
+        "limit_seconds": 540
+      },
+      {
+        "task": "littman89_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 60,
+        "limit_seconds": 540
+      },
+      {
+        "task": "woods101_5_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 49,
+        "limit_seconds": 540
+      },
+      {
+        "task": "woods101_5_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 53,
+        "limit_seconds": 540
+      },
+      {
+        "task": "woods101_5_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 57,
+        "limit_seconds": 540
+      },
+      {
+        "task": "woods101_5_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 61,
+        "limit_seconds": 540
+      },
+      {
+        "task": "woods101_5_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 46,
+        "limit_seconds": 540
+      },
+      {
+        "task": "woods101_5_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 50,
+        "limit_seconds": 540
+      },
+      {
+        "task": "woods101_5_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 54,
+        "limit_seconds": 540
+      },
+      {
+        "task": "woods101_5_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 58,
+        "limit_seconds": 540
+      },
+      {
+        "task": "littman89_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 43,
+        "limit_seconds": 480
+      },
+      {
+        "task": "littman89_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 47,
+        "limit_seconds": 480
+      },
+      {
+        "task": "littman89_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 51,
+        "limit_seconds": 480
+      },
+      {
+        "task": "littman89_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 55,
+        "limit_seconds": 480
+      },
+      {
+        "task": "littman89_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 59,
+        "limit_seconds": 480
+      },
+      {
+        "task": "maze4",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 48,
+        "limit_seconds": 480
+      },
+      {
+        "task": "maze4",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 52,
+        "limit_seconds": 480
+      },
+      {
+        "task": "maze4",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 56,
+        "limit_seconds": 480
+      },
+      {
+        "task": "maze4",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 60,
+        "limit_seconds": 480
+      },
+      {
+        "task": "maze4",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 45,
+        "limit_seconds": 480
+      },
+      {
+        "task": "maze4",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 49,
+        "limit_seconds": 480
+      },
+      {
+        "task": "maze4",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 53,
+        "limit_seconds": 480
+      },
+      {
+        "task": "maze4",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 57,
+        "limit_seconds": 480
+      },
+      {
+        "task": "maze4",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 61,
+        "limit_seconds": 480
+      },
+      {
+        "task": "maze10_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 50,
+        "limit_seconds": 420
+      },
+      {
+        "task": "maze10_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 54,
+        "limit_seconds": 420
+      },
+      {
+        "task": "maze10_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 58,
+        "limit_seconds": 420
+      },
+      {
+        "task": "maze10_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 43,
+        "limit_seconds": 360
+      },
+      {
+        "task": "maze10_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 47,
+        "limit_seconds": 360
+      },
+      {
+        "task": "maze10_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 51,
+        "limit_seconds": 360
+      },
+      {
+        "task": "maze10_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 55,
+        "limit_seconds": 360
+      },
+      {
+        "task": "maze10_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 59,
+        "limit_seconds": 360
+      },
+      {
+        "task": "mazef4_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 48,
+        "limit_seconds": 360
+      },
+      {
+        "task": "mazef4_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 52,
+        "limit_seconds": 360
+      },
+      {
+        "task": "mazef4_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 56,
+        "limit_seconds": 360
+      },
+      {
+        "task": "mazef4_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 60,
+        "limit_seconds": 360
+      },
+      {
+        "task": "mazef4_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 45,
+        "limit_seconds": 360
+      },
+      {
+        "task": "mazef4_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 49,
+        "limit_seconds": 360
+      },
+      {
+        "task": "mazef4_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 53,
+        "limit_seconds": 360
+      },
+      {
+        "task": "mazef4_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 57,
+        "limit_seconds": 360
+      },
+      {
+        "task": "mazef4_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 61,
+        "limit_seconds": 360
+      },
+      {
+        "task": "woods14",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 50,
+        "limit_seconds": 360
+      },
+      {
+        "task": "woods14",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 54,
+        "limit_seconds": 360
+      },
+      {
+        "task": "woods14",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 58,
+        "limit_seconds": 360
+      },
+      {
+        "task": "woods14",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 43,
+        "limit_seconds": 360
+      },
+      {
+        "task": "woods14",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 47,
+        "limit_seconds": 360
+      },
+      {
+        "task": "woods14",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 51,
+        "limit_seconds": 360
+      },
+      {
+        "task": "woods14",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 55,
+        "limit_seconds": 360
+      },
+      {
+        "task": "woods14",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 59,
+        "limit_seconds": 360
+      },
+      {
+        "task": "maze7_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 48,
+        "limit_seconds": 300
+      },
+      {
+        "task": "maze7_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 52,
+        "limit_seconds": 300
+      },
+      {
+        "task": "maze7_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 56,
+        "limit_seconds": 300
+      },
+      {
+        "task": "maze7_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 60,
+        "limit_seconds": 300
+      },
+      {
+        "task": "maze7_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 45,
+        "limit_seconds": 300
+      },
+      {
+        "task": "maze7_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 49,
+        "limit_seconds": 300
+      },
+      {
+        "task": "maze7_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 53,
+        "limit_seconds": 300
+      },
+      {
+        "task": "maze7_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 57,
+        "limit_seconds": 300
+      },
+      {
+        "task": "maze7_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 61,
+        "limit_seconds": 300
+      },
+      {
+        "task": "mazea_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 50,
+        "limit_seconds": 300
+      },
+      {
+        "task": "mazea_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 54,
+        "limit_seconds": 300
+      },
+      {
+        "task": "mazea_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 58,
+        "limit_seconds": 300
+      },
+      {
+        "task": "mazea_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 43,
+        "limit_seconds": 300
+      },
+      {
+        "task": "mazea_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 47,
+        "limit_seconds": 300
+      },
+      {
+        "task": "mazea_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 51,
+        "limit_seconds": 300
+      },
+      {
+        "task": "mazea_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 55,
+        "limit_seconds": 300
+      },
+      {
+        "task": "mazea_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 59,
+        "limit_seconds": 300
+      },
+      {
+        "task": "mazef3_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 44,
+        "limit_seconds": 300
+      },
+      {
+        "task": "mazef3_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 48,
+        "limit_seconds": 300
+      },
+      {
+        "task": "mazef3_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 52,
+        "limit_seconds": 300
+      },
+      {
+        "task": "mazef3_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 56,
+        "limit_seconds": 300
+      },
+      {
+        "task": "mazef3_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 60,
+        "limit_seconds": 300
+      },
+      {
+        "task": "woods101_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 49,
+        "limit_seconds": 300
+      },
+      {
+        "task": "woods101_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 53,
+        "limit_seconds": 300
+      },
+      {
+        "task": "woods101_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 57,
+        "limit_seconds": 300
+      },
+      {
+        "task": "woods101_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 61,
+        "limit_seconds": 300
+      },
+      {
+        "task": "woods101_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 46,
+        "limit_seconds": 300
+      },
+      {
+        "task": "woods101_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 50,
+        "limit_seconds": 300
+      },
+      {
+        "task": "woods101_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 54,
+        "limit_seconds": 300
+      },
+      {
+        "task": "woods101_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 58,
+        "limit_seconds": 300
+      },
+      {
+        "task": "littman57_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 47,
+        "limit_seconds": 240
+      },
+      {
+        "task": "littman57_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 51,
+        "limit_seconds": 240
+      },
+      {
+        "task": "littman57_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 55,
+        "limit_seconds": 240
+      },
+      {
+        "task": "littman57_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 59,
+        "limit_seconds": 240
+      },
+      {
+        "task": "littman57_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 44,
+        "limit_seconds": 240
+      },
+      {
+        "task": "littman57_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 48,
+        "limit_seconds": 240
+      },
+      {
+        "task": "littman57_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 52,
+        "limit_seconds": 240
+      },
+      {
+        "task": "littman57_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 56,
+        "limit_seconds": 240
+      },
+      {
+        "task": "littman57_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 60,
+        "limit_seconds": 240
+      },
+      {
+        "task": "mazef1_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 49,
+        "limit_seconds": 240
+      },
+      {
+        "task": "mazef1_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 53,
+        "limit_seconds": 240
+      },
+      {
+        "task": "mazef1_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 57,
+        "limit_seconds": 240
+      },
+      {
+        "task": "mazef1_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 61,
+        "limit_seconds": 240
+      },
+      {
+        "task": "mazef1_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 46,
+        "limit_seconds": 240
+      },
+      {
+        "task": "mazef1_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 50,
+        "limit_seconds": 240
+      },
+      {
+        "task": "mazef1_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 54,
+        "limit_seconds": 240
+      },
+      {
+        "task": "mazef1_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 58,
+        "limit_seconds": 240
+      },
+      {
+        "task": "mazef2_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 47,
+        "limit_seconds": 240
+      },
+      {
+        "task": "mazef2_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 51,
+        "limit_seconds": 240
+      },
+      {
+        "task": "mazef2_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 55,
+        "limit_seconds": 240
+      },
+      {
+        "task": "mazef2_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 59,
+        "limit_seconds": 240
+      },
+      {
+        "task": "mazef2_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 44,
+        "limit_seconds": 240
+      },
+      {
+        "task": "mazef2_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 48,
+        "limit_seconds": 240
+      },
+      {
+        "task": "mazef2_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 52,
+        "limit_seconds": 240
+      },
+      {
+        "task": "mazef2_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 56,
+        "limit_seconds": 240
+      },
+      {
+        "task": "mazef2_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 60,
+        "limit_seconds": 240
+      },
+      {
+        "task": "mazef3_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 49,
+        "limit_seconds": 240
+      },
+      {
+        "task": "mazef3_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 53,
+        "limit_seconds": 240
+      },
+      {
+        "task": "mazef3_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 57,
+        "limit_seconds": 240
+      },
+      {
+        "task": "mazef3_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 61,
+        "limit_seconds": 240
+      },
+      {
+        "task": "mazema",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 50,
+        "limit_seconds": 240
+      },
+      {
+        "task": "mazema",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 54,
+        "limit_seconds": 240
+      },
+      {
+        "task": "mazema",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 58,
+        "limit_seconds": 240
+      },
+      {
+        "task": "mazema",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 43,
+        "limit_seconds": 240
+      },
+      {
+        "task": "mazema",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 47,
+        "limit_seconds": 240
+      },
+      {
+        "task": "mazema",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 51,
+        "limit_seconds": 240
+      },
+      {
+        "task": "mazema",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 55,
+        "limit_seconds": 240
+      },
+      {
+        "task": "mazema",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 59,
+        "limit_seconds": 240
+      },
+      {
+        "task": "woods100_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 48,
+        "limit_seconds": 180
+      },
+      {
+        "task": "woods100_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 52,
+        "limit_seconds": 180
+      },
+      {
+        "task": "woods100_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 56,
+        "limit_seconds": 180
+      },
+      {
+        "task": "woods100_alcs",
+        "arm": "acs2tuher_random_goal_adaptive",
+        "seed": 60,
+        "limit_seconds": 180
+      },
+      {
+        "task": "woods100_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 45,
+        "limit_seconds": 180
+      },
+      {
+        "task": "woods100_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 49,
+        "limit_seconds": 180
+      },
+      {
+        "task": "woods100_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 53,
+        "limit_seconds": 180
+      },
+      {
+        "task": "woods100_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 57,
+        "limit_seconds": 180
+      },
+      {
+        "task": "woods100_alcs",
+        "arm": "acs2tuher_random_goal_scheduled",
+        "seed": 61,
+        "limit_seconds": 180
+      }
+    ]
+  }
+]

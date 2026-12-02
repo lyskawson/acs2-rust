@@ -163,7 +163,8 @@ class ExecutionTests(unittest.TestCase):
             submitted.append((job, name, manifest, dependencies))
             return job
 
-        with TemporaryDirectory() as temporary, patch.object(pilot, 'ROOT', Path(temporary)/'runs'), \
+        with TemporaryDirectory() as temporary, patch.object(pilot, 'HERE', Path(temporary)), \
+                patch.object(pilot, 'ROOT', Path(temporary)/'runs'), \
                 patch.object(pilot, 'pin'), patch.object(pilot, 'grant') as grant, \
                 patch.object(pilot, 'submit_one', side_effect=submit):
             pilot.submit('measurement', 'measurement')

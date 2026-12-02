@@ -1,0 +1,13 @@
+{
+  "study": "trajectory-utility-adaptive-share",
+  "final_plan_sha256": "c01b6d075bb3edd4714dd621a11ce89ca277cdc88d573630066c3976fb3acf69",
+  "waves_sha256": "857136c7a974614fdb861b32e7b74ba34a3fe28e3c08fa9c25ca875c7ef59059",
+  "pilot_accounting_sha256": "0ba56c80f543688154550a15837ae225865c54f66a922151b6e2d16c7a209e5c",
+  "prior_accounting_sha256": {
+    "6482107": "dbd5a0e832d9ee1291d813d033e937b4e666513147df5105123697c26c2d0b22",
+    "6482178": "72a01d10abe17e61c4a84b4d4891680001afa31d3cf170d106e95204b41edc14"
+  },
+  "approved_total_cpu_hours": 1100,
+  "approved_date": "2026-12-02",
+  "earlier_cpu_seconds": 292250
+}
