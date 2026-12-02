@@ -1,0 +1,40 @@
+{
+  "study": "trajectory-utility-adaptive-share",
+  "stage": "grid_pending_approval",
+  "draft_sha256": "30529a9a39babe271cfb20d8e7c26c3af2c0921c8aa1c595a6bac0965801b26e",
+  "schedule_sha256": "ca4bf6e651013b6073f815fc5b360adc01c19df937fb9f3065d356e949a8ef84",
+  "measurement": {
+    "commit": "9c5f8df59b230c87096e61d539b41298f5cd6240",
+    "sha256": "77aa9d0a093172e73e3ecd077dab2d926f6d91b32b1662bd4308dc409a3c3ffd"
+  },
+  "tables": {
+    "adaptive-share-ranges.csv": "cb2bc0599db2001a3f8b1de10a940b5d9f8f5a9f4d7d0b33a114e3f1f6eaa0ff",
+    "copy-verification.json": "957adfcbcba0d8550cb5d18e05150d596c184de14356ca07306442bd39c9ee53",
+    "costs.csv": "74efe4bcd46d62ecab52dc7deea85e3b364c5928dee68c0f48109afe7a4b2a8c",
+    "forecast.csv": "b05ae1e3752c9426f09dfd0aa014f64fc82b342161858e32685b9efacc274128",
+    "identity.json": "26327da6ed89dfb6285564a25825cd77d2285b1caefe5e85a1de5b597a2a53e2",
+    "waves.json": "857136c7a974614fdb861b32e7b74ba34a3fe28e3c08fa9c25ca875c7ef59059"
+  },
+  "pilot": {
+    "completed_runs": 180,
+    "charged_cpu_seconds": 292250,
+    "earlier_cpu_seconds": 217,
+    "maximum_committed_cpu_seconds": 552397,
+    "identity_rows": 72
+  },
+  "forecast": {
+    "remaining_runs": 952,
+    "attempt_spread": 1.8,
+    "method": "Forecast each archive seed CPU cost using the observed adaptive mean or scheduled seed-42 same-seed CPU ratio. For limits use the largest measured elapsed time and scaled archive envelope, multiply by 1.80, add 120 s, and round up to minutes.",
+    "expected_cpu_seconds": 1661717.7043081068,
+    "reservation_seconds": 3645120,
+    "waves": [
+      238,
+      238,
+      238,
+      238
+    ],
+    "other_account_jobs": 7,
+    "dependency": "Each nonfinal wave ends in a held one-task afterok array. Admit its successor while that array is known and only then release the hold. Count all account jobs before admitting each wave."
+  }
+}

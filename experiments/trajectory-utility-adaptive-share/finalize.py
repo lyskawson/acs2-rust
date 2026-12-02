@@ -116,7 +116,8 @@ def collect_costs(runs, archives, plan, configs):
                 reference = plan['pilot']['identity'][run['task']]
                 original = archive_identity_rows(archives, reference, run['targets'])
                 result = compare_identity(rows, original, run)
-                identities.append(dict(task=run['task'], **reference, **result))
+                identities.append(dict(task=run['task'], study=reference['study'], share=reference['share'],
+                                       archive_rows=reference['rows'], sha256=reference['sha256'], **result))
     return accounting, costs, identities
 
 
