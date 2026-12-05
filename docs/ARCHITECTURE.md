@@ -6205,6 +6205,56 @@ paths, threshold crossings, costs, and the per-seed rank correlations.
 The paired confidence intervals and separate t(4) distance view are plotted
 under `stage2-figures`.
 
+## Adaptive and scheduled shares for trajectory utility
+
+The adaptive Random goal agent updates an exponential mean of its own training
+episode successes with α = 0.01. When it stores an episode it clips the updated
+mean to [0.1, 0.9] and uses that λ for the episode's replay draws. The scheduled
+agent uses a per-maze table indexed by the episode's ending interaction count.
+The table gives equal weight to seeds 42–46 and weights λ by draws within each
+seed and nominal checkpoint interval. Both arms use the archived Random goal
+routes and the S+1 update rule. The fixed references are λ = 1/2 without
+aliasing and λ = 1/4 with aliasing. [Registration and frozen schedule](../experiments/trajectory-utility-adaptive-share/)
+
+The complete study covers 1,120 new-arm runs on 28 mazes, seeds 42–61, with
+per-pair records at the registered and 100-step test caps. It reuses 1,120
+archived fixed-share and S+1 runs. Primary success gives equal weight to the
+registered checkpoints within seed. Final success uses the last checkpoint.
+Each contrast uses paired marginal 95% t(19) intervals. Counts are positive
+intervals / negative intervals / mazes assessed after the registered exclusions.
+
+| Contrast at the registered cap | Primary without aliasing | Primary with aliasing | Final without aliasing | Final with aliasing |
+|---|---|---|---|---|
+| Adaptive − fixed | No clear effect (0/2/9) | No clear effect (1/0/19) | No clear effect (0/0/1) | No clear effect (0/0/19) |
+| Adaptive − scheduled | No clear effect (0/0/9) | Mixed (1/1/19) | No clear effect (0/0/1) | No clear effect (0/2/19) |
+| Scheduled − fixed | No clear effect (0/0/9) | No clear effect (0/1/19) | No clear effect (0/0/1) | No clear effect (0/0/19) |
+| Adaptive − S+1 | Improves (5/0/9) | Mixed (5/2/19) | No clear effect (0/0/1) | Mixed (2/2/19) |
+
+Every registered 100-step group verdict is no clear effect. The random-floor
+rule leaves 12 of 19 aliasing mazes at this cap. On the validation block,
+the carry rule selects the fixed share without aliasing (0.753618) and the
+adaptive arm with aliasing (0.629307 versus 0.628556 for the fixed share).
+The group mean success curves and distance contrasts are descriptive. Distance
+contrasts use F, signed error against Q* and success, with 20 seeds for
+adaptive − scheduled and five for the archived references.
+
+Counts for T1 are 6 supported, 1 contradicted and 28 inconclusive, with 21
+excluded by the λ threshold. T2 has 10 supported, 0 contradicted and 14
+inconclusive, with 3 excluded. At 100k, unreached TU goals have a greater
+mean distance from copied-transition starts than both reached TU and hindsight
+goals on all nine mazes without aliasing. The registered comparison weights
+each draw once and clears the five-maze threshold. The tables also report
+the write-weighted distances descriptively.
+
+The grid retained the executable from `9c5f8df` with SHA-256
+`77aa9d0a093172e73e3ecd077dab2d926f6d91b32b1662bd4308dc409a3c3ffd`.
+The 93 restarted runs reproduced all 203 complete pre-STOP rows in binary64,
+including the recorded pairs. Slurm charged 1,923,002 CPU-seconds across the
+pilot, stopped grid and completed restart. The two verified raw copies and
+the analysis tables, checks and figures are under
+`~/tu_runs/trajectory-utility-adaptive-share/` on WCSS and
+`~/Desktop/tu-runs/trajectory-utility-adaptive-share/` locally.
+
 ## Clippy — the determinism invariants, checked by machine
 
 `clippy.toml` at the workspace root turns two claims this document makes into lints:
