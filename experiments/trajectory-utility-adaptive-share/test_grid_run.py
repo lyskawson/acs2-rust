@@ -44,6 +44,30 @@ class FakeSlurm:
 
 
 class GridExecutionTests(unittest.TestCase):
+    def test_wave_needs_room_for_its_held_gate(self):
+        arrays = [{'runs': ['first', 'second'], 'slots': 2}]
+        queue = FakeSlurm(mpx=498)
+
+        self.assertIsNone(admit_parallel_wave(queue, arrays, None, False))
+        self.assertEqual(queue.sequence, [])
+        self.assertEqual(queue.account_jobs(), 498)
+
+        accepted = admit_parallel_wave(queue, arrays, None, True)
+        self.assertEqual(accepted, dict(arrays=[1], gate=None, predecessor=None))
+        self.assertEqual(queue.account_jobs(), 500)
+
+    def test_account_jobs_counts_array_tasks_and_standalone_jobs(self):
+        def squeue(command):
+            if '--array' in command:
+                return '123_0\n123_1\n123_2\n456\n'
+            return '123_[0-2]\n456\n'
+
+        plan = ({}, None, {}, None, None, [])
+        with patch.object(grid_run, 'ledger', return_value={}), \
+                patch.object(grid_run, 'call', side_effect=squeue):
+            queue = grid_run.SlurmQueue(plan, 'operation-commit')
+            self.assertEqual(queue.account_jobs(), 4)
+
     def test_exact_registered_waves_are_admitted_before_the_held_predecessor_is_released(self):
         waves = [[array for array in wave if array['runs']] for wave in grid_run.settings()[-1]]
         queue = FakeSlurm(mpx=7)

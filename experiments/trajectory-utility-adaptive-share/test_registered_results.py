@@ -29,6 +29,42 @@ class RegisteredResultsTests(unittest.TestCase):
                                 ('ci_high', center+critical*error)]:
             self.assertAlmostEqual(row[field], expected, places=14)
 
+    def maze_success_tables(self, final, floor):
+        points = [1000, 3000]
+        self.configs([('maze', NO, points)])
+        scores = {}
+        for index, (arm, final_mean) in enumerate(final.items(), 1):
+            for seed in result.SEEDS:
+                noise = (.001 if seed % 2 else -.001) * index
+                for point, center in zip(points, (.12 + index * .01, final_mean)):
+                    scores['maze', arm, seed, point] = dict(
+                        registered=center + noise, registered_steps=4,
+                        extended=center + noise, extended_steps=8)
+        refs = {'maze': dict(registered=floor, extended=floor, shortest=3)}
+        return result.success_tables(scores, refs, {'maze': False})
+
+    def test_one_arm_above_the_floor_keeps_maze_in_comparisons(self):
+        tables = self.maze_success_tables({A: .45, S: .10, H: .15, BASE: .16}, floor=.25)
+        finalists = [row for row in tables['arm-success']
+                     if row['test_cap'] == 'registered' and row['measure'] == 'final']
+        self.assertEqual(len(finalists), 4)
+        self.assertEqual([row['arm'] for row in finalists if row['ci_low'] > .25], [A])
+
+        comparisons = [row for row in tables['comparisons'] if row['test_cap'] == 'registered']
+        self.assertEqual(len(comparisons), 8)
+        self.assertTrue(all(not row['floor'] and row['counted'] for row in comparisons))
+
+    def test_final_means_between_point_95_and_point_99_do_not_trigger_ceiling(self):
+        tables = self.maze_success_tables({A: .98, S: .97, H: .995, BASE: .93}, floor=.01)
+        finals = [row for row in tables['comparisons'] if row['contrast'] == 2 and row['measure'] == 'final']
+        self.assertCountEqual([row['test_cap'] for row in finals], ['registered', 'extended'])
+        for row in finals:
+            with self.subTest(cap=row['test_cap']):
+                self.assertFalse(row['ceiling'])
+                self.assertTrue(row['counted'])
+                self.interval_matches(row, [.01 + (.001 if seed % 2 == 0 else -.001)
+                                            for seed in result.SEEDS], T19)
+
     def test_floor_ease_ceiling_verdicts_at_both_caps(self):
         tasks = ['floor', 'easy', 'ceiling', 'positive', 'negative']
         self.configs([(t, NO, [1000, 3000]) for t in tasks] + [('alias', ALIAS, [1000, 3000])])
@@ -145,6 +181,48 @@ class RegisteredResultsTests(unittest.TestCase):
         self.assertEqual(counts,{'supported':5,'contradicted':4})
         self.assertTrue(result.distance_prediction_supported(counts))
         self.assertFalse(result.distance_prediction_supported({'supported':4,'contradicted':5}))
+
+    def test_t_predictions_exclude_share_differences_between_point_05_and_point_1(self):
+        design = {1000: (.43, .12), 3000: (.38, .08), 30000: (.57, .15),
+                  100000: (.62, .06), 300000: (.48, .02)}
+        self.configs([('maze', NO, list(design))])
+        scores, shares = {}, []
+        for point, (center, effect) in design.items():
+            for seed in result.SEEDS:
+                noise = .005 if seed % 2 else -.005
+                shares.append(dict(task='maze', seed=seed, nominal_step=point, arm=A,
+                                   **{'share.nominal_interval.mean_lambda': center + noise}))
+                scores['maze', H, seed, point] = {'registered': .5}
+                scores['maze', A, seed, point] = {'registered': .5 + effect + noise}
+        rows = {(row['prediction'], row['nominal_step']): row for row in result.predictions_t(scores, shares)}
+        for name, point, delta in [('T1', 1000, -.07), ('T2', 30000, .07)]:
+            with self.subTest(prediction=name):
+                row = rows[name, point]
+                self.assertAlmostEqual(row['delta_lambda'], delta)
+                self.assertFalse(row['entered'])
+                self.assertIsNone(row['verdict'])
+        self.assertEqual(rows['T1', 3000]['verdict'], 'supported')
+        self.assertEqual(rows['T2', 100000]['verdict'], 'supported')
+
+    def test_distance_prediction_needs_support_against_both_references(self):
+        self.configs([('maze', NO, [30000, 100000])])
+        bins = []
+        for seed in result.SEEDS:
+            at_checkpoint = [('trajectory_utility', False, 4 if seed % 2 else 6),
+                             ('trajectory_utility', True, 3), ('hindsight', True, 5)]
+            for route, reached, distance in at_checkpoint:
+                bins.append(dict(task='maze', group=NO, arm=A, seed=seed, nominal_step=100000,
+                                 route=route, reached=reached, distance=distance, draws=10, writes=20))
+            bins.append(dict(bins[-1], nominal_step=30000, distance=8))
+        _, outcomes = result.prediction_d(bins)
+        draws = {row['reference']: row for row in outcomes if row['weight'] == 'draws'}
+        self.assertEqual(set(draws), {'tu_reached', 'hindsight'})
+        self.interval_matches(draws['tu_reached'], [1 if seed % 2 else 3 for seed in result.SEEDS], T19)
+        self.interval_matches(draws['hindsight'], [-1 if seed % 2 else 1 for seed in result.SEEDS], T19)
+        self.assertGreater(draws['tu_reached']['ci_low'], 0)
+        self.assertLess(draws['hindsight']['ci_low'], 0)
+        self.assertGreater(draws['hindsight']['ci_high'], 0)
+        self.assertEqual([row['maze_verdict'] for row in draws.values()], ['inconclusive'] * 2)
 
     def test_time_view_averages_paired_seed_differences_before_interval(self):
         self.configs([('one',NO,[1000,3000]),('two',NO,[1000])])

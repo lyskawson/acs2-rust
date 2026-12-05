@@ -82,6 +82,48 @@ class RestartTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'coverage'):
             restart.verify_restarts(self.root, approval)
 
+    def test_prefix_rejects_one_bit_changed_in_an_evaluation_pair(self):
+        run = dict(task='maze', arm='adaptive', seed=42, targets=[1000, 3000])
+        old, new = self.root / 'old', self.root / 'new'
+        old.mkdir()
+        new.mkdir()
+        rows = [dict(nominal_step=point,
+                     evaluation_blocks={'test': {'starts': [{'estimated_first_action_value': value}]}},
+                     test_caps={'extended': {}}, trajectory_utility={'cost': {}})
+                for point, value in [(1000, .25), (3000, .75)]]
+        original = ''.join(json.dumps(row) + '\n' for row in rows)
+        (old / 'rows.jsonl').write_text(original)
+        (new / 'rows.jsonl').write_text(original)
+        self.assertEqual(restart.prefix_evidence(run, old, new)['rows'], 2)
+
+        pair = rows[1]['evaluation_blocks']['test']['starts'][0]
+        pair['estimated_first_action_value'] = math.nextafter(.75, math.inf)
+        (new / 'rows.jsonl').write_text(''.join(json.dumps(row) + '\n' for row in rows))
+        with self.assertRaisesRegex(ValueError, '3000.*evaluation_blocks'):
+            restart.prefix_evidence(run, old, new)
+
+    def test_matching_prefix_receipt_does_not_allow_a_fragment(self):
+        run = dict(task='maze', arm='adaptive', seed=42, targets=[1000, 3000])
+        approval = {'prior': {'old_0': dict(run, State='FAILED')}}
+        original = self.root / 'stage2-grid/attempts/maze_adaptive_s42'
+        rerun = self.root / 'stage2-restart/attempts/maze_adaptive_s42'
+        self.json(self.root / 'stage2-restart/submissions/one.json', {'manifest': {'runs': [run]}})
+        original.mkdir(parents=True)
+        rerun.mkdir(parents=True)
+        first = dict(nominal_step=1000, success=.25, test_caps={'extended': {}},
+                     trajectory_utility={'cost': {}})
+        second = dict(first, nominal_step=3000, success=.75)
+        first_line = json.dumps(first) + '\n'
+        fragment = '{"nominal_step": 3000, "success":'
+        source = original / 'rows.jsonl'
+        source.write_text(first_line + fragment)
+        (rerun / 'rows.jsonl').write_text(first_line + json.dumps(second) + '\n')
+        receipt = dict(rows=1, fragment_bytes=len(fragment.encode()), old_sha256=restart.digest(source))
+        self.json(rerun / 'prefix-verification.json', receipt)
+        self.assertEqual(restart.prefix_evidence(run, original, rerun), receipt)
+        with self.assertRaisesRegex(ValueError, 'prefix receipt or completeness differs'):
+            restart.verify_restarts(self.root, approval)
+
     def test_accounting_deduplicates_across_all_sources_and_ignores_zero_slots(self):
         def alloc(job, seconds):
             return dict(JobIDRaw=str(job), CPUTimeRAW=str(seconds))
