@@ -6,6 +6,17 @@ use acs2_core::support::rng::RandomSource;
 
 use super::PerGoalRewards;
 
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct AlpOutcomes {
+    pub steps: u64,
+    pub expected: u64,
+    pub unexpected: u64,
+    pub children_inserted: u64,
+    pub covering_inserted: u64,
+    pub numerosity_added_to_existing: u64,
+    pub removed: u64,
+}
+
 pub(crate) struct AlpSets {
     pub action_set: Vec<ClassifierRef>,
     pub next_matched: Vec<ClassifierRef>,
@@ -19,7 +30,7 @@ pub(crate) fn apply_alp<const G: usize, const M: usize>(
     time: u64,
     config: &Configuration,
     rng: &mut dyn RandomSource,
-) {
+) -> AlpOutcomes {
     let AlpSets {
         next_matched,
         action_set,
@@ -27,7 +38,7 @@ pub(crate) fn apply_alp<const G: usize, const M: usize>(
     let original_action_set = action_set.clone();
     let mut new_list = Vec::new();
     let mut new_values = Vec::new();
-    let mut was_expected_case = false;
+    let mut expected_cases = 0;
     let mut victims = Vec::new();
     for &reference in &original_action_set {
         let classifier = population.get_mut(reference);
@@ -40,7 +51,7 @@ pub(crate) fn apply_alp<const G: usize, const M: usize>(
             unexpected_case(classifier, &sample.state, &sample.next_state, time, config)
         };
         if expected {
-            was_expected_case = true;
+            expected_cases += 1;
         } else if classifier.is_inadequate(config.theta_i) {
             victims.push(reference);
         }
@@ -61,7 +72,8 @@ pub(crate) fn apply_alp<const G: usize, const M: usize>(
             }
         }
     }
-    if !was_expected_case {
+    let children_inserted = new_list.len();
+    if expected_cases == 0 {
         let child = cover(
             &sample.state,
             sample.action,
@@ -82,6 +94,7 @@ pub(crate) fn apply_alp<const G: usize, const M: usize>(
         }
     }
     assert_eq!(new_list.len(), new_values.len());
+    let covering_inserted = new_list.len() - children_inserted;
     for (classifier, values) in new_list.into_iter().zip(new_values) {
         let matches_next = classifier.does_match(&sample.next_state);
         let reference = population.insert(classifier);
@@ -102,4 +115,13 @@ pub(crate) fn apply_alp<const G: usize, const M: usize>(
         }
     }
     assert_eq!(population.len(), rewards.entries.len());
+    AlpOutcomes {
+        steps: 1,
+        expected: expected_cases,
+        unexpected: original_action_set.len() as u64 - expected_cases,
+        children_inserted: children_inserted as u64,
+        covering_inserted: covering_inserted as u64,
+        numerosity_added_to_existing: 0,
+        removed: victims.len() as u64,
+    }
 }

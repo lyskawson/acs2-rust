@@ -17,9 +17,16 @@ use crate::episodic_replay::{
 
 use utility::{first_reach, sample_candidates, ObservationMatches, Scoring};
 
+mod copy_update;
 mod goal_reach;
 mod share;
 mod utility;
+use copy_update::AlpDiagnostics;
+pub(crate) use copy_update::CopyLearning;
+pub use copy_update::{
+    AlpByRoute, AlpMeasurements, AlpOutcomes, LearningSteps, PopulationCounts, TuCopyUpdate,
+    EPISODE_GOAL_ALP_ARM, VALUES_ONLY_ARM,
+};
 pub use goal_reach::{CopyFirstReach, GoalReachCounters, ReachFilter, WriteDistances};
 pub use share::{DrawWeight, ShareMeasurements, SharePolicy, ADAPTIVE_ARM, SCHEDULED_ARM};
 use share::ShareControl;
@@ -57,6 +64,8 @@ pub struct UtilityConfiguration {
     pub refresh_steps: Option<u64>,
     pub reach_filter: ReachFilter,
     pub goal_reach_counters: bool,
+    pub copy_update: TuCopyUpdate,
+    pub alp_diagnostics: bool,
     pub dose_fallback_probability: Option<f64>,
 }
 
@@ -69,11 +78,16 @@ impl UtilityConfiguration {
             refresh_steps: Some(2_000),
             reach_filter: ReachFilter::None,
             goal_reach_counters: false,
+            copy_update: TuCopyUpdate::Full,
+            alp_diagnostics: false,
             dose_fallback_probability: None,
         }
     }
 
     pub fn name(self) -> &'static str {
+        if let Some(arm) = self.copy_update.arm() {
+            return arm;
+        }
         if self.dose_fallback_probability.is_some() {
             return MATCHED_ARM;
         }
@@ -102,6 +116,14 @@ impl UtilityConfiguration {
                 || (self.measure == Measure::RandomGoal && self.tu_share > 0.0),
             "a TU reach filter requires an active random goal route"
         );
+        if self.copy_update != TuCopyUpdate::Full || self.alp_diagnostics {
+            assert!(
+                self.measure == Measure::RandomGoal && self.reach_filter == ReachFilter::None
+                    && self.dose_fallback_probability.is_none() && self.candidates == 8
+                    && self.refresh_steps == Some(2_000),
+                "TU copy ablation requires unfiltered Random goal with K=8 and F=2000"
+            );
+        }
         if let Some(probability) = self.dose_fallback_probability {
             assert!(
                 (0.0..1.0).contains(&probability),
@@ -474,6 +496,7 @@ pub struct Agent<const S: usize, const G: usize, const M: usize, R, P> {
     base: per_goal_reward::Agent<S, G, M, R, P>,
     utility: Option<Utility<G, P>>,
     goal_reach: Option<GoalReachCounters<G>>,
+    alp_diagnostics: Option<AlpDiagnostics>,
     share: Option<ShareControl>,
 }
 
@@ -493,11 +516,12 @@ impl<const S: usize, const G: usize, const M: usize, R: RandomSource, P: RandomS
             parameters.validate();
         }
         let goal_reach = utility.as_ref().and_then(|(parameters, _)| {
-            parameters
-                .goal_reach_counters
+            (parameters.goal_reach_counters || parameters.alp_diagnostics)
                 .then(|| GoalReachCounters::new(*parameters, goals))
         });
         let utility = utility.filter(|(parameters, _)| parameters.tu_share > 0.0);
+        let alp_diagnostics = utility.as_ref()
+            .and_then(|(parameters, _)| parameters.alp_diagnostics.then(AlpDiagnostics::default));
         if utility.is_some() {
             assert_eq!(replay.truncation, TruncationMode::Bootstrap);
         }
@@ -505,6 +529,7 @@ impl<const S: usize, const G: usize, const M: usize, R: RandomSource, P: RandomS
             base: per_goal_reward::Agent::new(config, replay, goals, policy_rng, sampler_rng),
             utility: utility.map(|(config, rng)| Utility::new(config, rng, goals)),
             goal_reach,
+            alp_diagnostics,
             share: None,
         }
     }
@@ -544,6 +569,7 @@ impl<const S: usize, const G: usize, const M: usize, R: RandomSource, P: RandomS
         };
         let mut measurements = utility.measurements();
         measurements.configuration.goal_reach_counters = false;
+        measurements.configuration.alp_diagnostics = false;
         if measurements.configuration.dose_fallback_probability == Some(0.0) {
             measurements.configuration.dose_fallback_probability = None;
         }
@@ -674,12 +700,17 @@ impl<const S: usize, const G: usize, const M: usize, R: RandomSource, P: RandomS
                 }
             }
             let before = scoring(learner).rewards.updates();
-            learner.observe_and_learn(&sample, now);
+            let realized = realized_route(&sample);
+            let mode = utility.configuration.copy_update.for_route(realized);
+            let learning = learner.observe_and_learn_tu(&sample, now, mode);
+            if let Some(diagnostics) = &mut self.alp_diagnostics {
+                diagnostics.record(realized, learning);
+            }
             let after = scoring(learner).rewards.updates();
             let writes = after.original + after.relabeled - before.original - before.relabeled;
             utility
                 .reward_updates
-                .record(realized_route(&sample), writes);
+                .record(realized, writes);
             *utility
                 .updates_per_goal
                 .get_mut(&sample.goal)
@@ -700,6 +731,10 @@ impl<const S: usize, const G: usize, const M: usize, R: RandomSource, P: RandomS
             measurements.share = self.share.as_ref().map(|share| share.stats.clone());
             measurements
         })
+    }
+
+    fn tu_alp_measurements(&self) -> Option<AlpMeasurements> {
+        self.alp_diagnostics.map(|stats| stats.measurements::<S, M>(self.learner().population()))
     }
 
     fn goal_reach(&self) -> Option<&GoalReachCounters<G>> {

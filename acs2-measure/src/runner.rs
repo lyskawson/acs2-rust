@@ -3,7 +3,8 @@ use std::time::{Duration, Instant};
 
 use acs2_agents::acs2er::Agent as Acs2ErAgent;
 use acs2_agents::acs2er::replay::ReplayConfiguration;
-use acs2_agents::acs2tuher::{Measure as UtilityMeasure, ReachFilter, UtilityConfiguration, UtilityRandom, DrawWeight, Measurements as UtilityMeasurements, SharePolicy, WriteDistances, ADAPTIVE_ARM, MATCHED_ARM, SCHEDULED_ARM};
+use acs2_agents::acs2tuher::{Measure as UtilityMeasure, ReachFilter, UtilityConfiguration, UtilityRandom, DrawWeight, Measurements as UtilityMeasurements, SharePolicy, TuCopyUpdate, WriteDistances, ADAPTIVE_ARM, EPISODE_GOAL_ALP_ARM, MATCHED_ARM,
+    SCHEDULED_ARM, VALUES_ONLY_ARM};
 use acs2_core::learning::replay::ReplaySample;
 use acs2_core::learning::action_selection::{ActionSelector, BestAction, EpsilonGreedy};
 use acs2_agents::acs2::Agent;
@@ -84,6 +85,14 @@ impl AgentKind {
             "acs2tuher_mean_value" if proportion == 2.0 / 3.0 => Ok(Self::Acs2TuHer(UtilityConfiguration::pilot(UtilityMeasure::MeanValue))),
             "acs2tuher_trial_update" if proportion == 2.0 / 3.0 => Ok(Self::Acs2TuHer(UtilityConfiguration::pilot(UtilityMeasure::TrialUpdate))),
             "acs2tuher_random_goal" if proportion == 2.0 / 3.0 => Ok(Self::Acs2TuHer(UtilityConfiguration::pilot(UtilityMeasure::RandomGoal))),
+            VALUES_ONLY_ARM if proportion == 2.0 / 3.0 => Ok(Self::Acs2TuHer(UtilityConfiguration {
+                copy_update: TuCopyUpdate::ValuesOnly,
+                ..UtilityConfiguration::pilot(UtilityMeasure::RandomGoal)
+            })),
+            EPISODE_GOAL_ALP_ARM if proportion == 2.0 / 3.0 => Ok(Self::Acs2TuHer(UtilityConfiguration {
+                copy_update: TuCopyUpdate::EpisodeGoalAlp,
+                ..UtilityConfiguration::pilot(UtilityMeasure::RandomGoal)
+            })),
             "acs2tuher_random_goal_unreached" if proportion == 2.0 / 3.0 => Ok(Self::Acs2TuHer(UtilityConfiguration {
                 reach_filter: ReachFilter::Unreached,
                 ..UtilityConfiguration::pilot(UtilityMeasure::RandomGoal)
@@ -212,6 +221,9 @@ pub trait GoalAgent<const S: usize, const G: usize, const M: usize> {
         None
     }
     fn goal_reach(&self) -> Option<Value> {
+        None
+    }
+    fn tu_alp_measurements(&self) -> Option<Value> {
         None
     }
     fn learning_update_counts(&self) -> Option<Value> {
@@ -935,12 +947,15 @@ where T: Task<S, G, M>, F: FnMut(Value),
                 AgentKind::Acs2TuHer(parameters) => Some((parameters, UtilityRandom::seeded(seed, parameters))),
                 _ => None,
             };
-            let mut agent = crate::agents::EpisodicGoalAgent(
-                acs2_agents::acs2tuher::Agent::<S, G, M, _, _>::new(
-                    config, crate::agents::episodic_configuration(preset), goals, agent_rng,
-                    ChaChaRandomSource::from_seed_and_stream(seed, acs2_trajectory::SAMPLER_STREAM),
-                    utility,
-                ));
+            let mut agent = acs2_agents::acs2tuher::Agent::<S, G, M, _, _>::new(
+                config, crate::agents::episodic_configuration(preset), goals, agent_rng,
+                ChaChaRandomSource::from_seed_and_stream(seed, acs2_trajectory::SAMPLER_STREAM),
+                utility,
+            );
+            if matches!(kind, AgentKind::Acs2TuHer(parameters) if parameters.alp_diagnostics) {
+                agent = agent.with_write_distances(write_distances(task, goals));
+            }
+            let mut agent = crate::agents::EpisodicGoalAgent(agent);
             run_goal_agent_protocol_with_sink(protocol, &mut agent, seed, targets, metadata,
                 settings.evaluate_points, emit);
             use acs2_agents::episodic_replay::EpisodicAgent;
@@ -1183,17 +1198,24 @@ where
     )
     .with_share_policy(share.policy, targets);
     if share.write_distances {
-        let distances = task.states().into_iter().flat_map(|state| {
-            let start = task.achieved(state);
-            goals.iter().map(move |goal| ((start, *goal), task.distance(state, goal)))
-        }).collect();
-        agent = agent.with_write_distances(WriteDistances::new(distances));
+        agent = agent.with_write_distances(write_distances(task, goals));
     }
     let mut agent = crate::agents::EpisodicGoalAgent(agent);
     run_goal_agent_protocol_with_sink(protocol, &mut agent, seed, targets, metadata,
         settings.evaluate_points, emit);
     settings.capture_final_state.then(|| (format!("{:?}", agent.0.learner().population().classifiers()),
         agent.0.snapshot()))
+}
+
+fn write_distances<T: Task<S, G, M>, const S: usize, const G: usize, const M: usize>(
+    task: &T,
+    goals: &[Goal<G>],
+) -> WriteDistances<G> {
+    let distances = task.states().into_iter().flat_map(|state| {
+        let start = task.achieved(state);
+        goals.iter().map(move |goal| ((start, *goal), task.distance(state, goal)))
+    }).collect();
+    WriteDistances::new(distances)
 }
 
 pub fn run_goal_agent<T, A, const S: usize, const G: usize, const M: usize>(
@@ -1538,6 +1560,9 @@ fn run_inner<T, A, F, const S: usize, const G: usize, const M: usize>(
                     .as_f64().map(|lambda| lambda * (2.0 / 3.0)));
             }
             row["goal_reach"] = counters;
+        }
+        if let Some(stats) = agent.tu_alp_measurements() {
+            row["tu_alp"] = stats;
         }
         if let Some(heads) = &eval.heads {
             row["heads"] = json!(heads.iter().map(|head| evaluation_json(head, pairs.len(), refs)).collect::<Vec<_>>());

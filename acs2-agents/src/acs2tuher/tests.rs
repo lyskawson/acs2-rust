@@ -961,3 +961,289 @@ fn a_goal_visited_only_at_the_episode_start_is_unreached() {
         (("trajectory_utility", false, Some(1)), DistanceCounts { draws: 1, writes: 2 }),
     ]));
 }
+
+#[test]
+fn values_only_changes_only_tu_goal_entries_with_terminal_and_empty_cases() {
+    let goals = [goal(2), goal(9)];
+    let mut store = TrajectoryStore::new(20);
+    let id = store.insert(trajectory(9, &[0, 1, 2])).unwrap();
+    let mut sampler = acs2_trajectory::Sampler::new(
+        learner(&goals).sampler().configuration(),
+        ChaChaRandomSource::from_seed(22),
+    );
+    for (transition, action, expected) in [
+        (0, 0, vec![(0, 4.0, 0.0), (3, 52.0, 0.0)]),
+        (1, 0, vec![(1, 20.0, 16.0)]),
+        (0, 1, vec![]),
+    ] {
+        let learner = learner(&goals);
+        let mut sample = sampler.draw_routed::<1, 1, 2>(
+            &store, (id, transition), &OBJECTIVE, DrawRoute::TrajectoryUtility(Some(goal(2))),
+        ).unwrap();
+        sample.scored.sample.action = action;
+        assert_eq!(sample.scored.sample.done, transition == 1);
+        let population = learner.population();
+        let before = format!("{:?}", population.classifiers());
+        let mut values = learner.per_goal_rewards().unwrap().clone();
+        let mut expected_values = values.clone();
+        let empty = values.learn_values_only(population, learner.config(), &sample);
+        assert_eq!(empty, expected.is_empty());
+        for &(reference, r, ir) in &expected {
+            let value = expected_values.entry_mut(reference, &goal(2));
+            value.r = r;
+            value.ir = ir;
+            value.updated = true;
+        }
+        for reference in 0..population.len() {
+            for goal in &goals {
+                assert_eq!(values.entry(reference, goal), expected_values.entry(reference, goal));
+            }
+        }
+        assert_eq!(values.updates().relabeled, expected.len() as u64);
+        assert_eq!(values.updates().original, 0);
+        assert_eq!(format!("{:?}", population.classifiers()), before);
+    }
+}
+
+struct TwoSteps {
+    step: u8,
+    desired: u8,
+}
+
+impl Default for TwoSteps {
+    fn default() -> Self {
+        Self { step: 0, desired: 9 }
+    }
+}
+
+impl acs2_core::ports::environment::Environment<2> for TwoSteps {
+    fn reset(&mut self) -> Perception<2> {
+        self.step = 0;
+        Perception::new([Token(0), Token(self.desired)])
+    }
+
+    fn step(&mut self, _: usize) -> acs2_core::ports::environment::StepOutcome<2> {
+        self.step += 1;
+        acs2_core::ports::environment::StepOutcome {
+            observation: Perception::new([Token(self.step), Token(self.desired)]),
+            reward: 0.0,
+            terminated: false,
+            truncated: self.step == 2,
+            info: (),
+        }
+    }
+}
+
+impl GoalEvaluator<1, 1> for TwoSteps {
+    fn outcome(&self, step: &GoalStep<1, 1>, desired: &Goal<1>) -> GoalOutcome {
+        OBJECTIVE.outcome(step, desired)
+    }
+
+    fn is_reached(&self, achieved: &Goal<1>, desired: &Goal<1>) -> bool {
+        achieved == desired
+    }
+}
+
+impl ReplayEnvironment<1, 1, 2> for TwoSteps {
+    fn episode_start(&self) -> GoalStart<1, 1> {
+        GoalStart {
+            observation: Perception::new([Token(0)]),
+            achieved: goal(0),
+            desired: goal(self.desired),
+        }
+    }
+
+    fn last_step(&self) -> GoalStep<1, 1> {
+        GoalStep { time_limit_reached: self.step == 2, ..raw(self.step) }
+    }
+}
+
+#[test]
+fn episode_goal_alp_precedes_matching_and_rl_for_the_tu_goal() {
+    use crate::per_goal_reward::learning::{apply_alp, AlpSets};
+
+    let mut env = TwoSteps::default();
+    let config = Configuration { number_of_possible_actions: 1, ..config() };
+    let rule = |state: u8, goal: Option<u8>, effect: u8, q: f64| {
+        let mut rule = Classifier::general(Some(0), &config);
+        rule.condition.set(0, Token(state));
+        if let Some(goal) = goal {
+            rule.condition.set(1, Token(goal));
+        }
+        rule.effect.set(0, Token(effect));
+        rule.q = q;
+        rule
+    };
+    let rules = vec![
+        rule(0, None, 2, 0.125),
+        rule(0, Some(9), 1, 0.5),
+        rule(0, Some(2), 1, 0.5),
+        rule(1, Some(2), 2, 0.5),
+    ];
+    let mut expected_population = Population::from_classifiers(rules.clone());
+    let mut agent = EpisodicReplay::new(config.clone(), replay(20),
+        learner(&[goal(2), goal(9)]).sampler().configuration(),
+        crate::episodic_replay::CopyUpdate::Full,
+        ChaChaRandomSource::from_seed(18), ChaChaRandomSource::from_seed(19))
+        .with_per_goal_rewards(&[goal(2), goal(9)])
+        .with_population(Population::from_classifiers(rules));
+    let (id, _) = agent.collect_episode(&mut env);
+    let position = (id, 0);
+    let original = agent.draw_routed(position, &env, DrawRoute::Original);
+    let copy = agent.draw_routed(position, &env, DrawRoute::TrajectoryUtility(Some(goal(2))));
+    let raw = original.scored.sample;
+    agent.per_goal_rewards_mut().unwrap().entry_mut(3, &goal(2)).r = 16.0;
+    let mut expected_rewards = agent.per_goal_rewards().unwrap().clone();
+    let mut sets = AlpSets {
+        action_set: vec![0, 1],
+        next_matched: vec![],
+    };
+    let outcomes = apply_alp(
+        &mut expected_rewards, &mut expected_population, &mut sets, &raw, 42, &config,
+        &mut ChaChaRandomSource::from_seed(99),
+    );
+    assert_eq!((outcomes.expected, outcomes.unexpected, outcomes.removed), (1, 1, 1));
+    assert_eq!(expected_population.len(), 3);
+    let sample = copy.scored.sample;
+    let matched = expected_population.form_match_set(&sample.state);
+    let action_set = expected_population.form_action_set(&matched, sample.action);
+    let next_matched = expected_population.form_match_set(&sample.next_state);
+    assert_eq!(action_set, [1]);
+    let bootstrap = expected_rewards.bootstrap(&expected_population, &next_matched, &copy.goal);
+    assert_eq!(bootstrap, 8.0);
+    expected_rewards.update_values(&config, &action_set, &copy.goal, sample.reward, bootstrap,
+        SampleOrigin::Relabeled);
+    let actual = agent.observe_and_learn_tu(&copy, 42, TuCopyUpdate::EpisodeGoalAlp);
+    assert!(matches!(actual, CopyLearning::EpisodeGoalAlp(actual) if actual == outcomes));
+    assert_eq!(format!("{:?}", agent.population().classifiers()),
+        format!("{:?}", expected_population.classifiers()));
+    assert_eq!(agent.per_goal_rewards().unwrap(), &expected_rewards);
+    assert_eq!(agent.population().get(0).q, 0.75);
+    assert_eq!(agent.population().get(1).q, 0.5);
+    assert_eq!(agent.counts().full, 1);
+}
+
+#[test]
+fn a_fixed_store_has_the_same_draws_and_one_rl_step_in_all_arms() {
+    let settings = [TuCopyUpdate::Full, TuCopyUpdate::ValuesOnly, TuCopyUpdate::EpisodeGoalAlp];
+    let goals = [goal(0), goal(1), goal(2), goal(3), goal(9)];
+    let mut env = TwoSteps::default();
+    let fixed_learner = |env: &mut TwoSteps| {
+        let mut learner = learner(&goals);
+        env.desired = 9;
+        learner.collect_episode(env);
+        env.desired = 3;
+        learner.collect_episode(env);
+        learner
+    };
+    let mut learners = settings.map(|_| fixed_learner(&mut env));
+    let mut utilities = settings.map(|copy_update| {
+        let parameters = UtilityConfiguration { copy_update, ..UtilityConfiguration::pilot(Measure::RandomGoal) };
+        let mut utility = Utility::new(parameters, rngs(), &goals);
+        for episode in learners[0].store().episodes() {
+            utility.on_insertion(learners[0].store(), episode.id(), &env, &scoring(&learners[0]), 4);
+        }
+        utility
+    });
+    let mut diagnostics = [AlpDiagnostics::default(); 3];
+    let mut seen = [false; 4];
+    for time in 3..203 {
+        let mut expected = None;
+        for index in 0..settings.len() {
+            let learner = &mut learners[index];
+            let utility = &mut utilities[index];
+            let position = learner.select_transition();
+            if time == 103 {
+                utility.assignments.get_mut(&position.0).unwrap().goal = None;
+            }
+            let (route, forced) = utility.pick_route(
+                learner.store(), position.0, &env, &scoring(learner), time, 0.5,
+            );
+            let draw = learner.draw_routed(position, &env, route);
+            if let Some((expected_route, expected_forced, expected_draw)) = &expected {
+                assert_eq!((route, forced, &draw), (*expected_route, *expected_forced, expected_draw));
+            } else {
+                expected = Some((route, forced, draw.clone()));
+            }
+            let realized = realized_route(&draw);
+            let mode = settings[index].for_route(realized);
+            let learning = learner.observe_and_learn_tu(&draw, time, mode);
+            diagnostics[index].record(realized, learning);
+            let counts = learner.counts();
+            assert_eq!(counts.full + counts.values_only, time - 2);
+            if !matches!(realized, DrawRoute::TrajectoryUtility(_)) {
+                let mut control = fixed_learner(&mut env);
+                let mut paired = fixed_learner(&mut env);
+                control.observe_and_learn(&draw, time);
+                paired.observe_and_learn_tu(&draw, time, mode);
+                assert_eq!(control.snapshot(), paired.snapshot());
+            }
+            seen[match (route, realized) {
+                (DrawRoute::TrajectoryUtility(_), DrawRoute::Original) => 3,
+                (_, DrawRoute::TrajectoryUtility(_)) => 2,
+                (_, DrawRoute::Hindsight) => 1,
+                _ => 0,
+            }] = true;
+        }
+    }
+    assert_eq!(seen, [true; 4]);
+    let measured = diagnostics.map(|stats| stats.measurements::<1, 2>(learners[0].population()));
+    assert_eq!(measured[1].alp.trajectory_utility.steps, 0);
+    assert_eq!(measured[0].alp.trajectory_utility.steps, measured[1].learning_steps.values_only);
+    assert_eq!(measured[0].alp.trajectory_utility.steps, measured[2].learning_steps.episode_goal_alp);
+    assert_eq!(measured[0].alp.original.steps, measured[2].alp.original.steps);
+    assert_eq!(measured[0].alp.hindsight.steps, measured[1].alp.hindsight.steps);
+}
+
+#[test]
+fn alp_diagnostics_count_insertions_removals_and_goal_numerosity() {
+    use acs2_core::learning::replay::ReplaySample;
+    use crate::per_goal_reward::PerGoalRewards;
+
+    let config = config();
+    let mut unanticipated = Classifier::general(Some(0), &config);
+    unanticipated.condition.set(1, Token(9));
+    unanticipated.num = 3;
+    let mut inadequate = Classifier::general(Some(0), &config);
+    inadequate.effect.set(0, Token(2));
+    inadequate.q = 0.125;
+    let mut population = Population::from_classifiers(vec![unanticipated, inadequate]);
+    let mut values = PerGoalRewards::new(&[goal(2), goal(9)], &config, population.len());
+    let mut rng = ChaChaRandomSource::from_seed(72);
+    let sample = ReplaySample {
+        state: Perception::new([Token(0), Token(9)]),
+        next_state: Perception::new([Token(1), Token(9)]),
+        action: 0,
+        reward: 0.0,
+        done: false,
+    };
+    let (_, original) = values.learn_alp(&mut population, &config, &sample, 7, &mut rng);
+    assert_eq!(original, AlpOutcomes {
+        steps: 1, expected: 0, unexpected: 2, children_inserted: 1, covering_inserted: 1,
+        numerosity_added_to_existing: 0, removed: 1,
+    });
+    let (_, hindsight) = values.learn_alp(&mut population, &config, &sample, 8, &mut rng);
+    assert_eq!(hindsight, AlpOutcomes {
+        steps: 1, expected: 2, unexpected: 1, ..AlpOutcomes::default()
+    });
+    let (_, covering_only) = values.learn_alp(&mut population, &config, &ReplaySample {
+        action: 1, ..sample
+    }, 9, &mut rng);
+    assert_eq!(covering_only, AlpOutcomes {
+        steps: 1, covering_inserted: 1, ..AlpOutcomes::default()
+    });
+
+    let mut stats = AlpDiagnostics::default();
+    stats.record(DrawRoute::<1>::Original, CopyLearning::Full(original));
+    stats.record(DrawRoute::<1>::Hindsight, CopyLearning::Full(hindsight));
+    stats.record(DrawRoute::TrajectoryUtility(Some(goal(2))), CopyLearning::EpisodeGoalAlp(covering_only));
+    stats.record(DrawRoute::TrajectoryUtility(Some(goal(2))), CopyLearning::ValuesOnly { empty: true });
+    let measured = stats.measurements::<1, 2>(&population);
+    assert_eq!(measured.alp, AlpByRoute { original, hindsight, trajectory_utility: covering_only });
+    assert_eq!(measured.learning_steps, LearningSteps {
+        full: 2, values_only: 1, values_only_empty_action_set: 1, episode_goal_alp: 1
+    });
+    assert_eq!(measured.population, PopulationCounts {
+        classifiers: 4, numerosity: 6, goal_classifiers: 2, goal_numerosity: 4
+    });
+}

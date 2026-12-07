@@ -1,5 +1,5 @@
 use acs2_agents::acs2tuher::{
-    Agent, Measure, ReachFilter, SharePolicy, UtilityConfiguration, UtilityRandom, MATCHED_ARM, ROUTE_STREAM,
+    Agent, Measure, ReachFilter, SharePolicy, TuCopyUpdate, UtilityConfiguration, UtilityRandom, MATCHED_ARM, ROUTE_STREAM,
 };
 use acs2_agents::episodic_replay::{EpisodicAgent, EpisodicReplay};
 use acs2_core::ports::goal::{Goal, GoalLayout};
@@ -111,10 +111,7 @@ fn disabled_utility_reproduces_s_plus_one_rows_pair_records_and_state() {
                 ChaChaRandomSource::from_seed_and_stream(SEED, acs2_trajectory::SAMPLER_STREAM),
             ),
         );
-    let mut disabled =
-        EpisodicGoalAgent(agent::<8, 2, 10>(8, goals, Some(Measure::MeanValue), 0.0));
     let mut reference = Vec::new();
-    let mut actual = Vec::new();
     let targets = [30, 300, 1_000];
     let metadata = RunMetadata::test("identity");
     run_goal_agent_protocol_with_sink(
@@ -126,19 +123,25 @@ fn disabled_utility_reproduces_s_plus_one_rows_pair_records_and_state() {
         true,
         &mut |row| reference.push(without_timing(row).to_string()),
     );
-    run_goal_agent_protocol_with_sink(
-        &protocol,
-        &mut disabled,
-        SEED,
-        &targets,
-        &metadata,
-        true,
-        &mut |row| actual.push(without_timing(row).to_string()),
-    );
-    assert_eq!(actual, reference);
-    assert_eq!(disabled.0.snapshot(), s_plus_one.0.learner().snapshot());
-    assert!(disabled.0.trajectory_utility().is_none());
-    assert!(actual[2].contains("\"winners\""));
+    assert!(reference[2].contains("\"winners\""));
+    let disabled_parameters = [UtilityConfiguration::pilot(Measure::MeanValue)]
+        .into_iter().chain(
+            [TuCopyUpdate::Full, TuCopyUpdate::ValuesOnly, TuCopyUpdate::EpisodeGoalAlp]
+                .map(|copy_update| UtilityConfiguration { copy_update, ..UtilityConfiguration::pilot(Measure::RandomGoal) }),
+        );
+    for parameters in disabled_parameters {
+        let mut disabled = EpisodicGoalAgent(configured_agent::<8, 2, 10>(
+            8, goals, Some(UtilityConfiguration { tu_share: 0.0, ..parameters }),
+        ));
+        let mut actual = Vec::new();
+        run_goal_agent_protocol_with_sink(
+            &protocol, &mut disabled, SEED, &targets, &metadata, true,
+            &mut |row| actual.push(without_timing(row).to_string()),
+        );
+        assert_eq!(actual, reference);
+        assert_eq!(disabled.0.snapshot(), s_plus_one.0.learner().snapshot());
+        assert!(disabled.0.trajectory_utility().is_none());
+    }
 }
 
 #[test]
@@ -147,13 +150,17 @@ fn all_utility_presets_evaluate_read_only_on_the_registered_pair_blocks() {
         MazePairDistributions::<Coordinates, 2>::registered("maze4", &MAZE4, 5, "coordinates");
     let protocol = distributions.protocol();
     let goals = <_ as Task<8, 2, 10>>::training_goals(protocol.training).unwrap();
-    for measure in MEASURES {
+    for parameters in MEASURES.map(UtilityConfiguration::pilot).into_iter().chain(
+        [TuCopyUpdate::ValuesOnly, TuCopyUpdate::EpisodeGoalAlp].map(|copy_update| UtilityConfiguration {
+            copy_update, alp_diagnostics: true, ..UtilityConfiguration::pilot(Measure::RandomGoal)
+        }),
+    ) {
         assert_protocol_evaluation_read_only(
             &protocol,
             SEED,
             &[30, 120],
-            || EpisodicGoalAgent(agent::<8, 2, 10>(8, goals, Some(measure), 0.5)),
-            |agent| agent.0.snapshot(),
+            || EpisodicGoalAgent(configured_agent::<8, 2, 10>(8, goals, Some(parameters))),
+            |agent| format!("{}|{:?}|{:?}", agent.0.snapshot(), agent.0.goal_reach(), agent.0.tu_alp_measurements()),
         );
     }
 }
@@ -179,7 +186,11 @@ fn all_utility_presets_act_greedily_with_exploration_point_eight() {
             ..UtilityConfiguration::pilot(measure)
         })
         .chain(REACH_ARMS.map(|(filter, share)| reach_arm(filter, share, true)))
-        .chain([matched_arm(0.6, true)]).map(|config| (config, None));
+        .chain([matched_arm(0.6, true)])
+        .chain([TuCopyUpdate::ValuesOnly, TuCopyUpdate::EpisodeGoalAlp].map(|copy_update| {
+            UtilityConfiguration { copy_update, ..UtilityConfiguration::pilot(Measure::RandomGoal) }
+        }))
+        .map(|config| (config, None));
     let dynamic = [SharePolicy::Adaptive, SharePolicy::Scheduled(vec![0.4])]
         .into_iter().map(|policy| (reach_arm(ReachFilter::None, 0.5, true), Some(policy)));
     for (parameters, policy) in presets.chain(dynamic) {
@@ -434,6 +445,8 @@ fn half_share_reproduces_archived_measures_rows_and_pair_records() {
             &protocol,
             AgentKind::Acs2TuHer(UtilityConfiguration {
                 tu_share: 0.5,
+                copy_update: TuCopyUpdate::Full,
+                alp_diagnostics: kind == Measure::RandomGoal,
                 ..UtilityConfiguration::pilot(kind)
             }),
             fixture["seed"].as_u64().unwrap(),
@@ -448,7 +461,7 @@ fn half_share_reproduces_archived_measures_rows_and_pair_records() {
         assert_eq!(actual.len(), expected.len());
         for (row, expected) in actual.into_iter().zip(expected) {
             let mut row = without_timing(row);
-            for key in ["commit", "host", "source_state", "cpu_model"] {
+            for key in ["commit", "host", "source_state", "cpu_model", "tu_alp", "goal_reach"] {
                 row.as_object_mut().unwrap().remove(key);
             }
             row["trajectory_utility"]["cost"]
@@ -850,4 +863,50 @@ fn adaptive_path_uses_neither_evaluation_pairs_nor_checkpoint_boundaries() {
     }
     assert_ne!(evaluated[0]["trajectory_utility"]["share"]["smoothed_success"],
         evaluated[2]["trajectory_utility"]["share"]["smoothed_success"]);
+}
+
+#[test]
+fn alp_diagnostics_leave_checkpoint_rows_and_all_learning_streams_unchanged() {
+    let distributions =
+        MazePairDistributions::<Coordinates, 2>::registered("maze4", &MAZE4, 5, "coordinates");
+    let protocol = distributions.protocol();
+    let modes = [TuCopyUpdate::Full, TuCopyUpdate::ValuesOnly, TuCopyUpdate::EpisodeGoalAlp];
+    for copy_update in modes {
+        let run = |alp_diagnostics| {
+            let parameters = UtilityConfiguration {
+                copy_update, alp_diagnostics, ..UtilityConfiguration::pilot(Measure::RandomGoal)
+            };
+            let mut rows = Vec::new();
+            let snapshot = acs2_measure::runner::run_protocol_with_sink::<_, _, 8, 2, 10>(
+                &protocol, AgentKind::Acs2TuHer(parameters), SEED, &[32, 113, 401],
+                &RunMetadata::test("alp-counter-identity"),
+                RunSettings { evaluate_points: true, capture_final_state: true },
+                &mut |row| rows.push(row),
+            );
+            (rows, snapshot)
+        };
+        let (enabled, with_stats) = run(true);
+        let (disabled, without_stats) = run(false);
+        assert_eq!(with_stats, without_stats);
+        for (mut actual, expected) in enabled.into_iter().zip(disabled) {
+            assert!(actual["goal_reach"]["write_distances"].as_array().is_some_and(|bins| !bins.is_empty()));
+            let counts = actual.as_object_mut().unwrap().remove("tu_alp").unwrap();
+            let draws = &actual["goal_reach"]["realized_draws"];
+            let steps = &counts["learning_steps"];
+            let alp = &counts["alp_by_route"];
+            for route in ["original", "hindsight"] {
+                assert_eq!(alp[route]["steps"], draws[route]);
+            }
+            let tu = draws["trajectory_utility"].as_u64().unwrap();
+            assert!(tu > 0);
+            let sum = |keys: &[&str]| keys.iter().map(|key| steps[*key].as_u64().unwrap()).sum::<u64>();
+            assert_eq!(sum(&["full", "values_only", "episode_goal_alp"]),
+                actual["replay_updates"].as_u64().unwrap());
+            assert_eq!(alp["trajectory_utility"]["steps"], if copy_update == TuCopyUpdate::ValuesOnly { 0 } else { tu });
+            assert_eq!(counts["population"]["classifiers"], actual["population_classifiers"]);
+            assert_eq!(counts["population"]["numerosity"], actual["population_numerosity"]);
+            assert_eq!(without_nondeterministic_fields(actual).to_string(),
+                without_nondeterministic_fields(expected).to_string());
+        }
+    }
 }

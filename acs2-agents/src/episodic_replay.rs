@@ -1,3 +1,4 @@
+use crate::acs2tuher::{CopyLearning, TuCopyUpdate};
 use acs2_core::learning::replay::{replay_learning_step, ReplaySample};
 use acs2_core::trial::TruncationMode;
 use acs2_core::learning::action_selection::{ActionSelector, BestAction, EpsilonGreedy};
@@ -424,16 +425,67 @@ impl<const S: usize, const G: usize, const M: usize, R: RandomSource, P: RandomS
         }
     }
 
-    pub(crate) fn observe_and_learn(&mut self, drawn: &DrawnSample<G, M>, time: u64) {
+    fn observe_draw(&mut self, drawn: &DrawnSample<G, M>) {
         let episode = self.store.episode(drawn.episode).expect("drawn episode retained");
         self.walls.observe(drawn, episode.achieved(drawn.transition), episode.achieved(drawn.transition + 1));
+    }
+
+    pub(crate) fn observe_and_learn(&mut self, drawn: &DrawnSample<G, M>, time: u64) {
+        self.observe_draw(drawn);
         self.learn_draw(drawn, time);
     }
 
+    pub(crate) fn observe_and_learn_tu(
+        &mut self,
+        drawn: &DrawnSample<G, M>,
+        time: u64,
+        update: TuCopyUpdate,
+    ) -> CopyLearning {
+        self.observe_draw(drawn);
+        self.learn_per_goal_draw(drawn, time, update)
+    }
+
+    fn learn_per_goal_draw(
+        &mut self,
+        drawn: &DrawnSample<G, M>,
+        time: u64,
+        update: TuCopyUpdate,
+    ) -> CopyLearning {
+        let rewards = self.per_goal_rewards.as_mut().expect("per-goal rewards");
+        match update {
+            TuCopyUpdate::Full => {
+                let outcomes = rewards.learn::<S, M>(
+                    &mut self.population, &self.config, drawn, time, &mut self.rng,
+                );
+                self.counts.full += 1;
+                CopyLearning::Full(outcomes)
+            }
+            TuCopyUpdate::ValuesOnly => {
+                let empty = rewards.learn_values_only(&self.population, &self.config, drawn);
+                self.counts.values_only += 1;
+                CopyLearning::ValuesOnly { empty }
+            }
+            TuCopyUpdate::EpisodeGoalAlp => {
+                let episode = self.store.episode(drawn.episode).expect("drawn episode retained");
+                let goal = &episode.start().desired;
+                let sample = ReplaySample {
+                    state: GoalLayout::<S, G, M>::join(episode.observation(drawn.transition), goal),
+                    next_state: GoalLayout::<S, G, M>::join(episode.observation(drawn.transition + 1), goal),
+                    ..drawn.scored.sample
+                };
+                let (_, outcomes) = rewards.learn_alp(
+                    &mut self.population, &self.config, &sample, time, &mut self.rng,
+                );
+                rewards.learn_values_only(&self.population, &self.config, drawn);
+                self.counts.full += 1;
+                CopyLearning::EpisodeGoalAlp(outcomes)
+            }
+        }
+    }
+
     pub fn learn_draw(&mut self, drawn: &DrawnSample<G, M>, time: u64) {
-        if let Some(rewards) = &mut self.per_goal_rewards {
-            rewards.learn::<S, M>(&mut self.population, &self.config, drawn, time, &mut self.rng);
-            self.counts.full += 1;
+        if self.per_goal_rewards.is_some() {
+            self.learn_per_goal_draw(drawn, time, TuCopyUpdate::Full);
         } else if self.copy_update == CopyUpdate::RandomRules {
             self.random_rule_updates.as_mut().expect("injected reward-skip stream").learn::<S, M>(
                 &mut self.population, &self.config, &drawn.scored.sample, time, &mut self.rng, drawn.provenance.origin,
@@ -504,6 +556,9 @@ pub trait EpisodicAgent<const S: usize, const G: usize, const M: usize> {
         self.learner_mut().train_episode(env, time);
     }
     fn trajectory_utility(&self) -> Option<crate::acs2tuher::Measurements> {
+        None
+    }
+    fn tu_alp_measurements(&self) -> Option<crate::acs2tuher::AlpMeasurements> {
         None
     }
     fn goal_reach(&self) -> Option<&crate::acs2tuher::GoalReachCounters<G>> {

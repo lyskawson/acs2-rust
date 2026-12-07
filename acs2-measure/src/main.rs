@@ -16,7 +16,7 @@ use acs2_measure::goal_protocol::{
 };
 use acs2_measure::pair_protocol::{MazePairDistributions, MAZE_PAIR_PROTOCOL_ID};
 use acs2_measure::runner::{run_protocol_with_replay_plan, run_protocol_with_share_policy, ShareRun};
-use acs2_agents::acs2tuher::SharePolicy;
+use acs2_agents::acs2tuher::{Measure as TuMeasure, ReachFilter, SharePolicy, TuCopyUpdate};
 use acs2_agents::episodic_replay::ReplayPlan;
 use acs2_measure::runner::{run_with_replay_plan, AgentKind, RunMetadata, RunSettings, ReplayRunSettings};
 use acs2_measure::task::{
@@ -80,6 +80,8 @@ impl Options {
         let mut tu_constant_share = None;
         let mut write_distances = true;
         let mut tu_goal_reach_counters = false;
+        let mut tu_copy_update = None;
+        let mut tu_alp_diagnostics = false;
         let mut dose_fallback_probability = None;
         let mut second_test_cap = None;
         let mut args = std::env::args().skip(1);
@@ -90,6 +92,10 @@ impl Options {
             }
             if flag == "--no-tu-write-distances" {
                 write_distances = false;
+                continue;
+            }
+            if flag == "--tu-alp-diagnostics" {
+                tu_alp_diagnostics = true;
                 continue;
             }
             if flag == "--tu-goal-reach-counters" {
@@ -135,6 +141,12 @@ impl Options {
                 }
                 "--replay-schedule" => replay_schedule = Some(value),
                 "--replay-order" => replay_order = Some(value),
+                "--tu-copy-update" => tu_copy_update = Some(match value.as_str() {
+                    "full" => TuCopyUpdate::Full,
+                    "values_only" => TuCopyUpdate::ValuesOnly,
+                    "episode_goal_alp" => TuCopyUpdate::EpisodeGoalAlp,
+                    _ => panic!("TU copy update must be full, values_only or episode_goal_alp"),
+                }),
                 "--tu-share" => tu_share = Some(value.parse().expect("TU share among copies")),
                 "--tu-share-schedule" => tu_share_schedule = Some(PathBuf::from(value)),
                 "--tu-constant-share" => tu_constant_share = Some(value.parse().expect("constant TU share")),
@@ -253,6 +265,25 @@ impl Options {
                     }
                     parameters.validate();
                 }
+            }
+        }
+        if tu_copy_update.is_some() || tu_alp_diagnostics {
+            assert!(tu_share_run.is_none(), "TU ALP ablation requires a fixed TU share");
+            for agent in &mut agents {
+                let AgentKind::Acs2TuHer(parameters) = agent else {
+                    panic!("TU copy-update options require the Random goal agent");
+                };
+                assert!(parameters.measure == TuMeasure::RandomGoal
+                    && parameters.reach_filter == ReachFilter::None
+                    && parameters.dose_fallback_probability.is_none(),
+                    "TU copy-update options require unfiltered Random goal");
+                if let Some(update) = tu_copy_update {
+                    assert!(parameters.copy_update == TuCopyUpdate::Full || parameters.copy_update == update,
+                        "the named arm disagrees with --tu-copy-update");
+                    parameters.copy_update = update;
+                }
+                parameters.alp_diagnostics = tu_alp_diagnostics;
+                parameters.validate();
             }
         }
         if let Some(blocks) = &evaluation_blocks {

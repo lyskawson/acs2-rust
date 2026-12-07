@@ -1,0 +1,702 @@
+{
+  "cassandra4x4_alcs_acs2tuher_random_goal_s42": {
+    "sha256": "6e90882dcca6bd24eebc5b6e7e03a28b57bd8fed05b4ea8be50850c16b01e5b6",
+    "archive": "grid-stopped/attempts/cassandra4x4_alcs_c3_pairs_acs2tuher_random_goal_s42_a01/measurement/cassandra4x4_alcs_c3_pairs_acs2tuher_random_goal_s42/rows.jsonl",
+    "wcss": "grid/attempts/cassandra4x4_alcs_c3_pairs_acs2tuher_random_goal_s42_a01/measurement/cassandra4x4_alcs_c3_pairs_acs2tuher_random_goal_s42/rows.jsonl"
+  },
+  "cassandra4x4_alcs_acs2tuher_random_goal_s43": {
+    "sha256": "49388fb9fba40c1eb58213ab2007ede846184cb5df1b412ec5b7c53d157842c3",
+    "archive": "grid-stopped/attempts/cassandra4x4_alcs_c3_pairs_acs2tuher_random_goal_s43_a01/measurement/cassandra4x4_alcs_c3_pairs_acs2tuher_random_goal_s43/rows.jsonl",
+    "wcss": "grid/attempts/cassandra4x4_alcs_c3_pairs_acs2tuher_random_goal_s43_a01/measurement/cassandra4x4_alcs_c3_pairs_acs2tuher_random_goal_s43/rows.jsonl"
+  },
+  "cassandra4x4_alcs_acs2tuher_random_goal_s44": {
+    "sha256": "5c11cb34a1aa2d84e993ed3d1f31ddc391aeaa2111b1cc49b8f77706f04e841d",
+    "archive": "grid-stopped/attempts/cassandra4x4_alcs_c3_pairs_acs2tuher_random_goal_s44_a01/measurement/cassandra4x4_alcs_c3_pairs_acs2tuher_random_goal_s44/rows.jsonl",
+    "wcss": "grid/attempts/cassandra4x4_alcs_c3_pairs_acs2tuher_random_goal_s44_a01/measurement/cassandra4x4_alcs_c3_pairs_acs2tuher_random_goal_s44/rows.jsonl"
+  },
+  "cassandra4x4_alcs_acs2tuher_random_goal_s45": {
+    "sha256": "e612a9886116a0e3a3322e0d8795e3d773572d3d0f033a616a4169bf9e8b05c4",
+    "archive": "grid-stopped/attempts/cassandra4x4_alcs_c3_pairs_acs2tuher_random_goal_s45_a01/measurement/cassandra4x4_alcs_c3_pairs_acs2tuher_random_goal_s45/rows.jsonl",
+    "wcss": "grid/attempts/cassandra4x4_alcs_c3_pairs_acs2tuher_random_goal_s45_a01/measurement/cassandra4x4_alcs_c3_pairs_acs2tuher_random_goal_s45/rows.jsonl"
+  },
+  "cassandra4x4_alcs_acs2tuher_random_goal_s46": {
+    "sha256": "23d021481a94bc9e6fe94177fa1c049f0eec34ba612b1fa0c9b2efc2a8958667",
+    "archive": "grid-stopped/attempts/cassandra4x4_alcs_c3_pairs_acs2tuher_random_goal_s46_a01/measurement/cassandra4x4_alcs_c3_pairs_acs2tuher_random_goal_s46/rows.jsonl",
+    "wcss": "grid/attempts/cassandra4x4_alcs_c3_pairs_acs2tuher_random_goal_s46_a01/measurement/cassandra4x4_alcs_c3_pairs_acs2tuher_random_goal_s46/rows.jsonl"
+  },
+  "littman57_alcs_acs2tuher_random_goal_s42": {
+    "sha256": "329f2273555f2517883b7e3d59bfa93440be6aa0e9c440ca84d2777b5d688419",
+    "archive": "pilot/recovery/attempts/littman57_alcs_c10_pairs_acs2tuher_random_goal_s42_a02/measurement/littman57_alcs_c10_pairs_acs2tuher_random_goal_s42/rows.jsonl",
+    "wcss": "recovery/attempts/littman57_alcs_c10_pairs_acs2tuher_random_goal_s42_a02/measurement/littman57_alcs_c10_pairs_acs2tuher_random_goal_s42/rows.jsonl"
+  },
+  "littman57_alcs_acs2tuher_random_goal_s43": {
+    "sha256": "7919b77083cd511614fb0d5d83eccee290ff4f86afcf6283f0d035433b56455a",
+    "archive": "grid-stopped/attempts/littman57_alcs_c10_pairs_acs2tuher_random_goal_s43_a01/measurement/littman57_alcs_c10_pairs_acs2tuher_random_goal_s43/rows.jsonl",
+    "wcss": "grid/attempts/littman57_alcs_c10_pairs_acs2tuher_random_goal_s43_a01/measurement/littman57_alcs_c10_pairs_acs2tuher_random_goal_s43/rows.jsonl"
+  },
+  "littman57_alcs_acs2tuher_random_goal_s44": {
+    "sha256": "df9a97d2b91af583cf79789ffe8c9ec658e0f1a52c20731b4d8e4147ebb22f77",
+    "archive": "grid-stopped/attempts/littman57_alcs_c10_pairs_acs2tuher_random_goal_s44_a01/measurement/littman57_alcs_c10_pairs_acs2tuher_random_goal_s44/rows.jsonl",
+    "wcss": "grid/attempts/littman57_alcs_c10_pairs_acs2tuher_random_goal_s44_a01/measurement/littman57_alcs_c10_pairs_acs2tuher_random_goal_s44/rows.jsonl"
+  },
+  "littman57_alcs_acs2tuher_random_goal_s45": {
+    "sha256": "1136c986221664bae99c05722c2f36f11a785a30c4caf55002ab0ba80c8f0b15",
+    "archive": "grid-stopped/attempts/littman57_alcs_c10_pairs_acs2tuher_random_goal_s45_a01/measurement/littman57_alcs_c10_pairs_acs2tuher_random_goal_s45/rows.jsonl",
+    "wcss": "grid/attempts/littman57_alcs_c10_pairs_acs2tuher_random_goal_s45_a01/measurement/littman57_alcs_c10_pairs_acs2tuher_random_goal_s45/rows.jsonl"
+  },
+  "littman57_alcs_acs2tuher_random_goal_s46": {
+    "sha256": "67da88266d70e26b34f5581249f695b934c899a0d725397a513be42be51a9794",
+    "archive": "grid-stopped/attempts/littman57_alcs_c10_pairs_acs2tuher_random_goal_s46_a01/measurement/littman57_alcs_c10_pairs_acs2tuher_random_goal_s46/rows.jsonl",
+    "wcss": "grid/attempts/littman57_alcs_c10_pairs_acs2tuher_random_goal_s46_a01/measurement/littman57_alcs_c10_pairs_acs2tuher_random_goal_s46/rows.jsonl"
+  },
+  "littman89_alcs_acs2tuher_random_goal_s42": {
+    "sha256": "39a305512c703856a8d7e5b5a10e76c869b25cfd27c8241c51fea44faa8c3e75",
+    "archive": "pilot/attempts/littman89_alcs_c7_pairs_acs2tuher_random_goal_s42_a01/measurement/littman89_alcs_c7_pairs_acs2tuher_random_goal_s42/rows.jsonl",
+    "wcss": "attempts/littman89_alcs_c7_pairs_acs2tuher_random_goal_s42_a01/measurement/littman89_alcs_c7_pairs_acs2tuher_random_goal_s42/rows.jsonl"
+  },
+  "littman89_alcs_acs2tuher_random_goal_s43": {
+    "sha256": "baf7647fa5de81715b85a04f11088f524c96e652b8c2378a669564a8a5f1b58a",
+    "archive": "grid-stopped/attempts/littman89_alcs_c7_pairs_acs2tuher_random_goal_s43_a01/measurement/littman89_alcs_c7_pairs_acs2tuher_random_goal_s43/rows.jsonl",
+    "wcss": "grid/attempts/littman89_alcs_c7_pairs_acs2tuher_random_goal_s43_a01/measurement/littman89_alcs_c7_pairs_acs2tuher_random_goal_s43/rows.jsonl"
+  },
+  "littman89_alcs_acs2tuher_random_goal_s44": {
+    "sha256": "04a37f9a3411776455ba1f9673756d57dc52e8709623a0bba57944e29b9feafa",
+    "archive": "grid-stopped/attempts/littman89_alcs_c7_pairs_acs2tuher_random_goal_s44_a01/measurement/littman89_alcs_c7_pairs_acs2tuher_random_goal_s44/rows.jsonl",
+    "wcss": "grid/attempts/littman89_alcs_c7_pairs_acs2tuher_random_goal_s44_a01/measurement/littman89_alcs_c7_pairs_acs2tuher_random_goal_s44/rows.jsonl"
+  },
+  "littman89_alcs_acs2tuher_random_goal_s45": {
+    "sha256": "474040a4a08d361b6771d5b688801a4f85be19d2415b86c4266c6252123034f9",
+    "archive": "grid-stopped/attempts/littman89_alcs_c7_pairs_acs2tuher_random_goal_s45_a01/measurement/littman89_alcs_c7_pairs_acs2tuher_random_goal_s45/rows.jsonl",
+    "wcss": "grid/attempts/littman89_alcs_c7_pairs_acs2tuher_random_goal_s45_a01/measurement/littman89_alcs_c7_pairs_acs2tuher_random_goal_s45/rows.jsonl"
+  },
+  "littman89_alcs_acs2tuher_random_goal_s46": {
+    "sha256": "9e4985442161753117456f9afeada615a63520de30b18b35416c463307d65acc",
+    "archive": "grid-stopped/attempts/littman89_alcs_c7_pairs_acs2tuher_random_goal_s46_a01/measurement/littman89_alcs_c7_pairs_acs2tuher_random_goal_s46/rows.jsonl",
+    "wcss": "grid/attempts/littman89_alcs_c7_pairs_acs2tuher_random_goal_s46_a01/measurement/littman89_alcs_c7_pairs_acs2tuher_random_goal_s46/rows.jsonl"
+  },
+  "maze10_alcs_acs2tuher_random_goal_s42": {
+    "sha256": "452036e6fda05168bbb22e415cfa0b4b4352ff1d2c2bee491164807a03c4a328",
+    "archive": "pilot/recovery/attempts/maze10_alcs_c10_pairs_acs2tuher_random_goal_s42_a02/measurement/maze10_alcs_c10_pairs_acs2tuher_random_goal_s42/rows.jsonl",
+    "wcss": "recovery/attempts/maze10_alcs_c10_pairs_acs2tuher_random_goal_s42_a02/measurement/maze10_alcs_c10_pairs_acs2tuher_random_goal_s42/rows.jsonl"
+  },
+  "maze10_alcs_acs2tuher_random_goal_s43": {
+    "sha256": "fb336bbfdfe7800033f000184dd5f7fa9de1368e36e1c3a0310f8507184c1640",
+    "archive": "grid-stopped/attempts/maze10_alcs_c10_pairs_acs2tuher_random_goal_s43_a01/measurement/maze10_alcs_c10_pairs_acs2tuher_random_goal_s43/rows.jsonl",
+    "wcss": "grid/attempts/maze10_alcs_c10_pairs_acs2tuher_random_goal_s43_a01/measurement/maze10_alcs_c10_pairs_acs2tuher_random_goal_s43/rows.jsonl"
+  },
+  "maze10_alcs_acs2tuher_random_goal_s44": {
+    "sha256": "e0d45caaa119c1d1276b8fbd37741d18aa27cf2d418b083583bc3021b91636c8",
+    "archive": "grid-stopped/attempts/maze10_alcs_c10_pairs_acs2tuher_random_goal_s44_a01/measurement/maze10_alcs_c10_pairs_acs2tuher_random_goal_s44/rows.jsonl",
+    "wcss": "grid/attempts/maze10_alcs_c10_pairs_acs2tuher_random_goal_s44_a01/measurement/maze10_alcs_c10_pairs_acs2tuher_random_goal_s44/rows.jsonl"
+  },
+  "maze10_alcs_acs2tuher_random_goal_s45": {
+    "sha256": "feb76301b7299d8575afc8eb822a439c59dcfdff480765b538ddc72e90f081ed",
+    "archive": "grid-stopped/attempts/maze10_alcs_c10_pairs_acs2tuher_random_goal_s45_a01/measurement/maze10_alcs_c10_pairs_acs2tuher_random_goal_s45/rows.jsonl",
+    "wcss": "grid/attempts/maze10_alcs_c10_pairs_acs2tuher_random_goal_s45_a01/measurement/maze10_alcs_c10_pairs_acs2tuher_random_goal_s45/rows.jsonl"
+  },
+  "maze10_alcs_acs2tuher_random_goal_s46": {
+    "sha256": "7197644929bca1664efff5c83815fe1c638965f998d7939fd1eeffb56be4d474",
+    "archive": "grid-stopped/attempts/maze10_alcs_c10_pairs_acs2tuher_random_goal_s46_a01/measurement/maze10_alcs_c10_pairs_acs2tuher_random_goal_s46/rows.jsonl",
+    "wcss": "grid/attempts/maze10_alcs_c10_pairs_acs2tuher_random_goal_s46_a01/measurement/maze10_alcs_c10_pairs_acs2tuher_random_goal_s46/rows.jsonl"
+  },
+  "maze4_acs2tuher_random_goal_s42": {
+    "sha256": "4cac8c569a07fafe742b368fb1edf9d75a48ea6c134bc084bcd8d95c2549ab04",
+    "archive": "pilot/recovery/attempts/maze4_c5_pairs_acs2tuher_random_goal_s42_a02/measurement/maze4_c5_pairs_acs2tuher_random_goal_s42/rows.jsonl",
+    "wcss": "recovery/attempts/maze4_c5_pairs_acs2tuher_random_goal_s42_a02/measurement/maze4_c5_pairs_acs2tuher_random_goal_s42/rows.jsonl"
+  },
+  "maze4_acs2tuher_random_goal_s43": {
+    "sha256": "41878de2c26d230a14639c21e5377e03d708378c5bf0e86af16558788b580057",
+    "archive": "grid-stopped/attempts/maze4_c5_pairs_acs2tuher_random_goal_s43_a01/measurement/maze4_c5_pairs_acs2tuher_random_goal_s43/rows.jsonl",
+    "wcss": "grid/attempts/maze4_c5_pairs_acs2tuher_random_goal_s43_a01/measurement/maze4_c5_pairs_acs2tuher_random_goal_s43/rows.jsonl"
+  },
+  "maze4_acs2tuher_random_goal_s44": {
+    "sha256": "b0542b42fbf4cdc32c272fbcb2362cc79c72323a67284bbfaec94e3fab146215",
+    "archive": "grid-stopped/attempts/maze4_c5_pairs_acs2tuher_random_goal_s44_a01/measurement/maze4_c5_pairs_acs2tuher_random_goal_s44/rows.jsonl",
+    "wcss": "grid/attempts/maze4_c5_pairs_acs2tuher_random_goal_s44_a01/measurement/maze4_c5_pairs_acs2tuher_random_goal_s44/rows.jsonl"
+  },
+  "maze4_acs2tuher_random_goal_s45": {
+    "sha256": "5706c4ecbf17dd983cde6c624b8e74f3f0d9e324b97265725f9ea58087504b20",
+    "archive": "grid-stopped/attempts/maze4_c5_pairs_acs2tuher_random_goal_s45_a01/measurement/maze4_c5_pairs_acs2tuher_random_goal_s45/rows.jsonl",
+    "wcss": "grid/attempts/maze4_c5_pairs_acs2tuher_random_goal_s45_a01/measurement/maze4_c5_pairs_acs2tuher_random_goal_s45/rows.jsonl"
+  },
+  "maze4_acs2tuher_random_goal_s46": {
+    "sha256": "ac83059ac7ec654c1d0c8f851a861f66b1116b37966e9a0e55820e180d490314",
+    "archive": "grid-stopped/attempts/maze4_c5_pairs_acs2tuher_random_goal_s46_a01/measurement/maze4_c5_pairs_acs2tuher_random_goal_s46/rows.jsonl",
+    "wcss": "grid/attempts/maze4_c5_pairs_acs2tuher_random_goal_s46_a01/measurement/maze4_c5_pairs_acs2tuher_random_goal_s46/rows.jsonl"
+  },
+  "maze5_acs2tuher_random_goal_s42": {
+    "sha256": "596943358260523ff4b0fadac73b2323ca626021bca2a21d7cdf81cdc2a26ab1",
+    "archive": "grid-stopped/attempts/maze5_c8_pairs_acs2tuher_random_goal_s42_a01/measurement/maze5_c8_pairs_acs2tuher_random_goal_s42/rows.jsonl",
+    "wcss": "grid/attempts/maze5_c8_pairs_acs2tuher_random_goal_s42_a01/measurement/maze5_c8_pairs_acs2tuher_random_goal_s42/rows.jsonl"
+  },
+  "maze5_acs2tuher_random_goal_s43": {
+    "sha256": "bb2d715c52deb8e384d64ab083437926d54f8280ceb154d4de06cb2b4ec253dc",
+    "archive": "grid-stopped/attempts/maze5_c8_pairs_acs2tuher_random_goal_s43_a01/measurement/maze5_c8_pairs_acs2tuher_random_goal_s43/rows.jsonl",
+    "wcss": "grid/attempts/maze5_c8_pairs_acs2tuher_random_goal_s43_a01/measurement/maze5_c8_pairs_acs2tuher_random_goal_s43/rows.jsonl"
+  },
+  "maze5_acs2tuher_random_goal_s44": {
+    "sha256": "2ce71a3287edbbbd5668182afcb9db0f7979273b0ae3b5d3025e93d594c2f7c8",
+    "archive": "grid-stopped/attempts/maze5_c8_pairs_acs2tuher_random_goal_s44_a01/measurement/maze5_c8_pairs_acs2tuher_random_goal_s44/rows.jsonl",
+    "wcss": "grid/attempts/maze5_c8_pairs_acs2tuher_random_goal_s44_a01/measurement/maze5_c8_pairs_acs2tuher_random_goal_s44/rows.jsonl"
+  },
+  "maze5_acs2tuher_random_goal_s45": {
+    "sha256": "a820564fb3d9e552c9e8ca751134fb471492c233991902989ada1a7a189a3f7b",
+    "archive": "grid-stopped/attempts/maze5_c8_pairs_acs2tuher_random_goal_s45_a01/measurement/maze5_c8_pairs_acs2tuher_random_goal_s45/rows.jsonl",
+    "wcss": "grid/attempts/maze5_c8_pairs_acs2tuher_random_goal_s45_a01/measurement/maze5_c8_pairs_acs2tuher_random_goal_s45/rows.jsonl"
+  },
+  "maze5_acs2tuher_random_goal_s46": {
+    "sha256": "036f6ae611e8f61d0e0cee54652390944e16682cc9d89281ea7dbdd7837a5717",
+    "archive": "grid-stopped/attempts/maze5_c8_pairs_acs2tuher_random_goal_s46_a01/measurement/maze5_c8_pairs_acs2tuher_random_goal_s46/rows.jsonl",
+    "wcss": "grid/attempts/maze5_c8_pairs_acs2tuher_random_goal_s46_a01/measurement/maze5_c8_pairs_acs2tuher_random_goal_s46/rows.jsonl"
+  },
+  "maze6_acs2tuher_random_goal_s42": {
+    "sha256": "d790ea4c1b7c9520ea97328962229e271163298ff5b83228db58311eef3530e3",
+    "archive": "grid-stopped/attempts/maze6_c10_pairs_acs2tuher_random_goal_s42_a01/measurement/maze6_c10_pairs_acs2tuher_random_goal_s42/rows.jsonl",
+    "wcss": "grid/attempts/maze6_c10_pairs_acs2tuher_random_goal_s42_a01/measurement/maze6_c10_pairs_acs2tuher_random_goal_s42/rows.jsonl"
+  },
+  "maze6_acs2tuher_random_goal_s43": {
+    "sha256": "460c206e9c1d94dcb46e138f709447af18a32f2e3f59e059771cb6fadc69870f",
+    "archive": "grid-stopped/attempts/maze6_c10_pairs_acs2tuher_random_goal_s43_a01/measurement/maze6_c10_pairs_acs2tuher_random_goal_s43/rows.jsonl",
+    "wcss": "grid/attempts/maze6_c10_pairs_acs2tuher_random_goal_s43_a01/measurement/maze6_c10_pairs_acs2tuher_random_goal_s43/rows.jsonl"
+  },
+  "maze6_acs2tuher_random_goal_s44": {
+    "sha256": "70f69ae4095708831821f620b46a94a1a15a85bc702b00f59820522da1629651",
+    "archive": "grid-stopped/attempts/maze6_c10_pairs_acs2tuher_random_goal_s44_a01/measurement/maze6_c10_pairs_acs2tuher_random_goal_s44/rows.jsonl",
+    "wcss": "grid/attempts/maze6_c10_pairs_acs2tuher_random_goal_s44_a01/measurement/maze6_c10_pairs_acs2tuher_random_goal_s44/rows.jsonl"
+  },
+  "maze6_acs2tuher_random_goal_s45": {
+    "sha256": "26d9b672eee658dc329c04849a5588eaec7b411ace683088afe6e99d6afd1e8c",
+    "archive": "grid-stopped/attempts/maze6_c10_pairs_acs2tuher_random_goal_s45_a01/measurement/maze6_c10_pairs_acs2tuher_random_goal_s45/rows.jsonl",
+    "wcss": "grid/attempts/maze6_c10_pairs_acs2tuher_random_goal_s45_a01/measurement/maze6_c10_pairs_acs2tuher_random_goal_s45/rows.jsonl"
+  },
+  "maze6_acs2tuher_random_goal_s46": {
+    "sha256": "c7d58e0316adbf8293abc8a81f7245093ec80d656179c52650d7fcbb6526e637",
+    "archive": "grid-stopped/attempts/maze6_c10_pairs_acs2tuher_random_goal_s46_a01/measurement/maze6_c10_pairs_acs2tuher_random_goal_s46/rows.jsonl",
+    "wcss": "grid/attempts/maze6_c10_pairs_acs2tuher_random_goal_s46_a01/measurement/maze6_c10_pairs_acs2tuher_random_goal_s46/rows.jsonl"
+  },
+  "maze7_acs2tuher_random_goal_s42": {
+    "sha256": "49277510c6f8aec40f75d8c8c5afc36b1aa9b0130e5f04d30d25f55a8f376d5a",
+    "archive": "grid-stopped/attempts/maze7_c10_pairs_acs2tuher_random_goal_s42_a01/measurement/maze7_c10_pairs_acs2tuher_random_goal_s42/rows.jsonl",
+    "wcss": "grid/attempts/maze7_c10_pairs_acs2tuher_random_goal_s42_a01/measurement/maze7_c10_pairs_acs2tuher_random_goal_s42/rows.jsonl"
+  },
+  "maze7_acs2tuher_random_goal_s43": {
+    "sha256": "82b52ed30f9e0a5c497b8f0570e6325b1b2e949dc50cf13a065cc1c2a5b24e64",
+    "archive": "grid-stopped/attempts/maze7_c10_pairs_acs2tuher_random_goal_s43_a01/measurement/maze7_c10_pairs_acs2tuher_random_goal_s43/rows.jsonl",
+    "wcss": "grid/attempts/maze7_c10_pairs_acs2tuher_random_goal_s43_a01/measurement/maze7_c10_pairs_acs2tuher_random_goal_s43/rows.jsonl"
+  },
+  "maze7_acs2tuher_random_goal_s44": {
+    "sha256": "771a8bf2aa5cb12ca8213c89fb0dacc6b10907f994bed7b992cce2b425e50a0b",
+    "archive": "grid-stopped/attempts/maze7_c10_pairs_acs2tuher_random_goal_s44_a01/measurement/maze7_c10_pairs_acs2tuher_random_goal_s44/rows.jsonl",
+    "wcss": "grid/attempts/maze7_c10_pairs_acs2tuher_random_goal_s44_a01/measurement/maze7_c10_pairs_acs2tuher_random_goal_s44/rows.jsonl"
+  },
+  "maze7_acs2tuher_random_goal_s45": {
+    "sha256": "60d0c1f3b0d047f2a79e522b341041648f965f3cf3a4f1a6567a4cf007f54695",
+    "archive": "grid-stopped/attempts/maze7_c10_pairs_acs2tuher_random_goal_s45_a01/measurement/maze7_c10_pairs_acs2tuher_random_goal_s45/rows.jsonl",
+    "wcss": "grid/attempts/maze7_c10_pairs_acs2tuher_random_goal_s45_a01/measurement/maze7_c10_pairs_acs2tuher_random_goal_s45/rows.jsonl"
+  },
+  "maze7_acs2tuher_random_goal_s46": {
+    "sha256": "b94c17f6595dde36a210a48279c6667b9d96497aa4f08a9c91608d9ab54919c2",
+    "archive": "grid-stopped/attempts/maze7_c10_pairs_acs2tuher_random_goal_s46_a01/measurement/maze7_c10_pairs_acs2tuher_random_goal_s46/rows.jsonl",
+    "wcss": "grid/attempts/maze7_c10_pairs_acs2tuher_random_goal_s46_a01/measurement/maze7_c10_pairs_acs2tuher_random_goal_s46/rows.jsonl"
+  },
+  "maze7_alcs_acs2tuher_random_goal_s42": {
+    "sha256": "e525c11b48a01e6d1daeb1702fb245dd80f933a839282b2e0e0f56e09bb4597a",
+    "archive": "pilot/recovery/attempts/maze7_alcs_c7_pairs_acs2tuher_random_goal_s42_a02/measurement/maze7_alcs_c7_pairs_acs2tuher_random_goal_s42/rows.jsonl",
+    "wcss": "recovery/attempts/maze7_alcs_c7_pairs_acs2tuher_random_goal_s42_a02/measurement/maze7_alcs_c7_pairs_acs2tuher_random_goal_s42/rows.jsonl"
+  },
+  "maze7_alcs_acs2tuher_random_goal_s43": {
+    "sha256": "ee1caf28ac01da9b57bde98b44def8cc573180c8d663e28ac4d744d208ade98b",
+    "archive": "grid-stopped/attempts/maze7_alcs_c7_pairs_acs2tuher_random_goal_s43_a01/measurement/maze7_alcs_c7_pairs_acs2tuher_random_goal_s43/rows.jsonl",
+    "wcss": "grid/attempts/maze7_alcs_c7_pairs_acs2tuher_random_goal_s43_a01/measurement/maze7_alcs_c7_pairs_acs2tuher_random_goal_s43/rows.jsonl"
+  },
+  "maze7_alcs_acs2tuher_random_goal_s44": {
+    "sha256": "b2ed1cd4099269322c02dc5223e93fe33a4f6152ec2fb549780d1f6ea0552844",
+    "archive": "grid-stopped/attempts/maze7_alcs_c7_pairs_acs2tuher_random_goal_s44_a01/measurement/maze7_alcs_c7_pairs_acs2tuher_random_goal_s44/rows.jsonl",
+    "wcss": "grid/attempts/maze7_alcs_c7_pairs_acs2tuher_random_goal_s44_a01/measurement/maze7_alcs_c7_pairs_acs2tuher_random_goal_s44/rows.jsonl"
+  },
+  "maze7_alcs_acs2tuher_random_goal_s45": {
+    "sha256": "1d22597e17f04952eeede646ccb569acc83927a6aa7cea1b49fe9d6da6b7dc95",
+    "archive": "grid-stopped/attempts/maze7_alcs_c7_pairs_acs2tuher_random_goal_s45_a01/measurement/maze7_alcs_c7_pairs_acs2tuher_random_goal_s45/rows.jsonl",
+    "wcss": "grid/attempts/maze7_alcs_c7_pairs_acs2tuher_random_goal_s45_a01/measurement/maze7_alcs_c7_pairs_acs2tuher_random_goal_s45/rows.jsonl"
+  },
+  "maze7_alcs_acs2tuher_random_goal_s46": {
+    "sha256": "ceef8fc3420699b81b85f6847f12a4bfdb10067e82f3fd1b1e2b1d7ad237f7ae",
+    "archive": "grid-stopped/attempts/maze7_alcs_c7_pairs_acs2tuher_random_goal_s46_a01/measurement/maze7_alcs_c7_pairs_acs2tuher_random_goal_s46/rows.jsonl",
+    "wcss": "grid/attempts/maze7_alcs_c7_pairs_acs2tuher_random_goal_s46_a01/measurement/maze7_alcs_c7_pairs_acs2tuher_random_goal_s46/rows.jsonl"
+  },
+  "mazea_alcs_acs2tuher_random_goal_s42": {
+    "sha256": "82f47176e85e828ef5173894b79ab6cb6f9f5af162f38e7fc68db7ef3f64ce1f",
+    "archive": "pilot/recovery/attempts/mazea_alcs_c6_pairs_acs2tuher_random_goal_s42_a02/measurement/mazea_alcs_c6_pairs_acs2tuher_random_goal_s42/rows.jsonl",
+    "wcss": "recovery/attempts/mazea_alcs_c6_pairs_acs2tuher_random_goal_s42_a02/measurement/mazea_alcs_c6_pairs_acs2tuher_random_goal_s42/rows.jsonl"
+  },
+  "mazea_alcs_acs2tuher_random_goal_s43": {
+    "sha256": "c45577d4e1a433b14e9d9844fc980aae02cb32a23ec8d06442bc15f70268652f",
+    "archive": "grid-stopped/attempts/mazea_alcs_c6_pairs_acs2tuher_random_goal_s43_a01/measurement/mazea_alcs_c6_pairs_acs2tuher_random_goal_s43/rows.jsonl",
+    "wcss": "grid/attempts/mazea_alcs_c6_pairs_acs2tuher_random_goal_s43_a01/measurement/mazea_alcs_c6_pairs_acs2tuher_random_goal_s43/rows.jsonl"
+  },
+  "mazea_alcs_acs2tuher_random_goal_s44": {
+    "sha256": "f94e5a03665a5be7549888f4a1de81030ecb01104d03c98966dd294038ab0d8d",
+    "archive": "grid-stopped/attempts/mazea_alcs_c6_pairs_acs2tuher_random_goal_s44_a01/measurement/mazea_alcs_c6_pairs_acs2tuher_random_goal_s44/rows.jsonl",
+    "wcss": "grid/attempts/mazea_alcs_c6_pairs_acs2tuher_random_goal_s44_a01/measurement/mazea_alcs_c6_pairs_acs2tuher_random_goal_s44/rows.jsonl"
+  },
+  "mazea_alcs_acs2tuher_random_goal_s45": {
+    "sha256": "9534c646ca99b36f656dfc8a7a8d8b41dbb46ca0b2bf7370a00ee69001608bb3",
+    "archive": "grid-stopped/attempts/mazea_alcs_c6_pairs_acs2tuher_random_goal_s45_a01/measurement/mazea_alcs_c6_pairs_acs2tuher_random_goal_s45/rows.jsonl",
+    "wcss": "grid/attempts/mazea_alcs_c6_pairs_acs2tuher_random_goal_s45_a01/measurement/mazea_alcs_c6_pairs_acs2tuher_random_goal_s45/rows.jsonl"
+  },
+  "mazea_alcs_acs2tuher_random_goal_s46": {
+    "sha256": "3e6f39245549c48eb1fa14259c0efe71efb330ae5b4aebe15163b454248ae564",
+    "archive": "grid-stopped/attempts/mazea_alcs_c6_pairs_acs2tuher_random_goal_s46_a01/measurement/mazea_alcs_c6_pairs_acs2tuher_random_goal_s46/rows.jsonl",
+    "wcss": "grid/attempts/mazea_alcs_c6_pairs_acs2tuher_random_goal_s46_a01/measurement/mazea_alcs_c6_pairs_acs2tuher_random_goal_s46/rows.jsonl"
+  },
+  "mazeb_alcs_acs2tuher_random_goal_s42": {
+    "sha256": "b11c966c904552d0972368521d82cd8e38c6c4634d642e108346e4af97ea31e7",
+    "archive": "grid-stopped/attempts/mazeb_alcs_c6_pairs_acs2tuher_random_goal_s42_a01/measurement/mazeb_alcs_c6_pairs_acs2tuher_random_goal_s42/rows.jsonl",
+    "wcss": "grid/attempts/mazeb_alcs_c6_pairs_acs2tuher_random_goal_s42_a01/measurement/mazeb_alcs_c6_pairs_acs2tuher_random_goal_s42/rows.jsonl"
+  },
+  "mazeb_alcs_acs2tuher_random_goal_s43": {
+    "sha256": "641c66b7fe6cbfd5526d3206772bcd4e9033422a790581e0dc88b8c2c6926f24",
+    "archive": "grid-stopped/attempts/mazeb_alcs_c6_pairs_acs2tuher_random_goal_s43_a01/measurement/mazeb_alcs_c6_pairs_acs2tuher_random_goal_s43/rows.jsonl",
+    "wcss": "grid/attempts/mazeb_alcs_c6_pairs_acs2tuher_random_goal_s43_a01/measurement/mazeb_alcs_c6_pairs_acs2tuher_random_goal_s43/rows.jsonl"
+  },
+  "mazeb_alcs_acs2tuher_random_goal_s44": {
+    "sha256": "4422511a70e1ea8178ae3b7265cb1c668da9f507271909bda28a96061d29ccc6",
+    "archive": "grid-stopped/attempts/mazeb_alcs_c6_pairs_acs2tuher_random_goal_s44_a01/measurement/mazeb_alcs_c6_pairs_acs2tuher_random_goal_s44/rows.jsonl",
+    "wcss": "grid/attempts/mazeb_alcs_c6_pairs_acs2tuher_random_goal_s44_a01/measurement/mazeb_alcs_c6_pairs_acs2tuher_random_goal_s44/rows.jsonl"
+  },
+  "mazeb_alcs_acs2tuher_random_goal_s45": {
+    "sha256": "ca007a898d245de4ac6972e2772166b7c7d9d5b1a3848d4ef0a85d9330369d65",
+    "archive": "grid-stopped/attempts/mazeb_alcs_c6_pairs_acs2tuher_random_goal_s45_a01/measurement/mazeb_alcs_c6_pairs_acs2tuher_random_goal_s45/rows.jsonl",
+    "wcss": "grid/attempts/mazeb_alcs_c6_pairs_acs2tuher_random_goal_s45_a01/measurement/mazeb_alcs_c6_pairs_acs2tuher_random_goal_s45/rows.jsonl"
+  },
+  "mazeb_alcs_acs2tuher_random_goal_s46": {
+    "sha256": "efb5676da8acb4b1964c8538777296b111b52d6c96a494f022455f04da9b13d3",
+    "archive": "grid-stopped/attempts/mazeb_alcs_c6_pairs_acs2tuher_random_goal_s46_a01/measurement/mazeb_alcs_c6_pairs_acs2tuher_random_goal_s46/rows.jsonl",
+    "wcss": "grid/attempts/mazeb_alcs_c6_pairs_acs2tuher_random_goal_s46_a01/measurement/mazeb_alcs_c6_pairs_acs2tuher_random_goal_s46/rows.jsonl"
+  },
+  "mazed_alcs_acs2tuher_random_goal_s42": {
+    "sha256": "fe6446528beb0cdce11555164c1ee3bbf984d73289b21b2b177cf6f93b4008fa",
+    "archive": "grid-stopped/attempts/mazed_alcs_c6_pairs_acs2tuher_random_goal_s42_a01/measurement/mazed_alcs_c6_pairs_acs2tuher_random_goal_s42/rows.jsonl",
+    "wcss": "grid/attempts/mazed_alcs_c6_pairs_acs2tuher_random_goal_s42_a01/measurement/mazed_alcs_c6_pairs_acs2tuher_random_goal_s42/rows.jsonl"
+  },
+  "mazed_alcs_acs2tuher_random_goal_s43": {
+    "sha256": "bafe257bff74f758a0ed54b1e2d5a2fa7cb8bfa918890797cf643036072715c9",
+    "archive": "grid-stopped/attempts/mazed_alcs_c6_pairs_acs2tuher_random_goal_s43_a01/measurement/mazed_alcs_c6_pairs_acs2tuher_random_goal_s43/rows.jsonl",
+    "wcss": "grid/attempts/mazed_alcs_c6_pairs_acs2tuher_random_goal_s43_a01/measurement/mazed_alcs_c6_pairs_acs2tuher_random_goal_s43/rows.jsonl"
+  },
+  "mazed_alcs_acs2tuher_random_goal_s44": {
+    "sha256": "9343a63765cdb009d986ac2b5728ff44706355dac91e4fd8b4efd8615ef09085",
+    "archive": "grid-stopped/attempts/mazed_alcs_c6_pairs_acs2tuher_random_goal_s44_a01/measurement/mazed_alcs_c6_pairs_acs2tuher_random_goal_s44/rows.jsonl",
+    "wcss": "grid/attempts/mazed_alcs_c6_pairs_acs2tuher_random_goal_s44_a01/measurement/mazed_alcs_c6_pairs_acs2tuher_random_goal_s44/rows.jsonl"
+  },
+  "mazed_alcs_acs2tuher_random_goal_s45": {
+    "sha256": "20e9f1758c825910f8d13fe72a8a2357aeccc97e0f80534bf08c6ebf8458e75a",
+    "archive": "grid-stopped/attempts/mazed_alcs_c6_pairs_acs2tuher_random_goal_s45_a01/measurement/mazed_alcs_c6_pairs_acs2tuher_random_goal_s45/rows.jsonl",
+    "wcss": "grid/attempts/mazed_alcs_c6_pairs_acs2tuher_random_goal_s45_a01/measurement/mazed_alcs_c6_pairs_acs2tuher_random_goal_s45/rows.jsonl"
+  },
+  "mazed_alcs_acs2tuher_random_goal_s46": {
+    "sha256": "4aa0f2b9ee716b103344cf924fab5008eff7c754afa80d9a54d9e9bc0f2ed382",
+    "archive": "grid-stopped/attempts/mazed_alcs_c6_pairs_acs2tuher_random_goal_s46_a01/measurement/mazed_alcs_c6_pairs_acs2tuher_random_goal_s46/rows.jsonl",
+    "wcss": "grid/attempts/mazed_alcs_c6_pairs_acs2tuher_random_goal_s46_a01/measurement/mazed_alcs_c6_pairs_acs2tuher_random_goal_s46/rows.jsonl"
+  },
+  "mazee1_alcs_acs2tuher_random_goal_s42": {
+    "sha256": "edcf2b7eefe7d78e174932b5e2cd774d8763a1417f0faa738f72071e281fe6ab",
+    "archive": "grid-stopped/attempts/mazee1_alcs_c7_pairs_acs2tuher_random_goal_s42_a01/measurement/mazee1_alcs_c7_pairs_acs2tuher_random_goal_s42/rows.jsonl",
+    "wcss": "grid/attempts/mazee1_alcs_c7_pairs_acs2tuher_random_goal_s42_a01/measurement/mazee1_alcs_c7_pairs_acs2tuher_random_goal_s42/rows.jsonl"
+  },
+  "mazee1_alcs_acs2tuher_random_goal_s43": {
+    "sha256": "7ff75dc2ec45555a3a7082c249a0c67d4ce3087b2ff3c69c2b8a031b211f1115",
+    "archive": "grid-stopped/attempts/mazee1_alcs_c7_pairs_acs2tuher_random_goal_s43_a01/measurement/mazee1_alcs_c7_pairs_acs2tuher_random_goal_s43/rows.jsonl",
+    "wcss": "grid/attempts/mazee1_alcs_c7_pairs_acs2tuher_random_goal_s43_a01/measurement/mazee1_alcs_c7_pairs_acs2tuher_random_goal_s43/rows.jsonl"
+  },
+  "mazee1_alcs_acs2tuher_random_goal_s44": {
+    "sha256": "e21d1c985f3b9f3e144ba78a3be9fb86ccb2edd5d59c1719398eebf45b43ac03",
+    "archive": "grid-stopped/attempts/mazee1_alcs_c7_pairs_acs2tuher_random_goal_s44_a01/measurement/mazee1_alcs_c7_pairs_acs2tuher_random_goal_s44/rows.jsonl",
+    "wcss": "grid/attempts/mazee1_alcs_c7_pairs_acs2tuher_random_goal_s44_a01/measurement/mazee1_alcs_c7_pairs_acs2tuher_random_goal_s44/rows.jsonl"
+  },
+  "mazee1_alcs_acs2tuher_random_goal_s45": {
+    "sha256": "df126ffefc388625b4b6d70d9c8284852770abf33314642a91124c0093b546ba",
+    "archive": "grid-stopped/attempts/mazee1_alcs_c7_pairs_acs2tuher_random_goal_s45_a01/measurement/mazee1_alcs_c7_pairs_acs2tuher_random_goal_s45/rows.jsonl",
+    "wcss": "grid/attempts/mazee1_alcs_c7_pairs_acs2tuher_random_goal_s45_a01/measurement/mazee1_alcs_c7_pairs_acs2tuher_random_goal_s45/rows.jsonl"
+  },
+  "mazee1_alcs_acs2tuher_random_goal_s46": {
+    "sha256": "c3ede9969f00c2aa681d278d797ef6bdda3cfd14577cd3612691b8cab8c660c1",
+    "archive": "grid-stopped/attempts/mazee1_alcs_c7_pairs_acs2tuher_random_goal_s46_a01/measurement/mazee1_alcs_c7_pairs_acs2tuher_random_goal_s46/rows.jsonl",
+    "wcss": "grid/attempts/mazee1_alcs_c7_pairs_acs2tuher_random_goal_s46_a01/measurement/mazee1_alcs_c7_pairs_acs2tuher_random_goal_s46/rows.jsonl"
+  },
+  "mazee2_alcs_acs2tuher_random_goal_s42": {
+    "sha256": "8a27754d26180875651b28b588ba03c07ca9e2a2afc34a84584463d283467fd7",
+    "archive": "grid-stopped/attempts/mazee2_alcs_c6_pairs_acs2tuher_random_goal_s42_a01/measurement/mazee2_alcs_c6_pairs_acs2tuher_random_goal_s42/rows.jsonl",
+    "wcss": "grid/attempts/mazee2_alcs_c6_pairs_acs2tuher_random_goal_s42_a01/measurement/mazee2_alcs_c6_pairs_acs2tuher_random_goal_s42/rows.jsonl"
+  },
+  "mazee2_alcs_acs2tuher_random_goal_s43": {
+    "sha256": "4b6d26f0317e3651e8ebd117fb9072416bfa0b10c00f229eb2df6a2e6739274e",
+    "archive": "grid-recovery/attempts/mazee2_alcs_c6_pairs_acs2tuher_random_goal_s43_a02/measurement/mazee2_alcs_c6_pairs_acs2tuher_random_goal_s43/rows.jsonl",
+    "wcss": "grid-recovery/attempts/mazee2_alcs_c6_pairs_acs2tuher_random_goal_s43_a02/measurement/mazee2_alcs_c6_pairs_acs2tuher_random_goal_s43/rows.jsonl"
+  },
+  "mazee2_alcs_acs2tuher_random_goal_s44": {
+    "sha256": "12a47c1d8d56c64732dd266a9a56add1e3da45b28681fd1676373549be8bf8ee",
+    "archive": "grid-recovery/attempts/mazee2_alcs_c6_pairs_acs2tuher_random_goal_s44_a02/measurement/mazee2_alcs_c6_pairs_acs2tuher_random_goal_s44/rows.jsonl",
+    "wcss": "grid-recovery/attempts/mazee2_alcs_c6_pairs_acs2tuher_random_goal_s44_a02/measurement/mazee2_alcs_c6_pairs_acs2tuher_random_goal_s44/rows.jsonl"
+  },
+  "mazee2_alcs_acs2tuher_random_goal_s45": {
+    "sha256": "457cedde4884cd4750112e1683cf79ff17b307ee0716f57a1d4a2da26072ff24",
+    "archive": "grid-recovery/attempts/mazee2_alcs_c6_pairs_acs2tuher_random_goal_s45_a02/measurement/mazee2_alcs_c6_pairs_acs2tuher_random_goal_s45/rows.jsonl",
+    "wcss": "grid-recovery/attempts/mazee2_alcs_c6_pairs_acs2tuher_random_goal_s45_a02/measurement/mazee2_alcs_c6_pairs_acs2tuher_random_goal_s45/rows.jsonl"
+  },
+  "mazee2_alcs_acs2tuher_random_goal_s46": {
+    "sha256": "f84a6231f516657eff6e1f69b01ea727cccfef2ae7add4a78d318d613d803472",
+    "archive": "grid-recovery/attempts/mazee2_alcs_c6_pairs_acs2tuher_random_goal_s46_a02/measurement/mazee2_alcs_c6_pairs_acs2tuher_random_goal_s46/rows.jsonl",
+    "wcss": "grid-recovery/attempts/mazee2_alcs_c6_pairs_acs2tuher_random_goal_s46_a02/measurement/mazee2_alcs_c6_pairs_acs2tuher_random_goal_s46/rows.jsonl"
+  },
+  "mazee3_alcs_acs2tuher_random_goal_s42": {
+    "sha256": "7356d7fb86ae5eaefb49e126f293e212bf70e44c54653ec9790adc0ecaa754db",
+    "archive": "grid-stopped/attempts/mazee3_alcs_c8_pairs_acs2tuher_random_goal_s42_a01/measurement/mazee3_alcs_c8_pairs_acs2tuher_random_goal_s42/rows.jsonl",
+    "wcss": "grid/attempts/mazee3_alcs_c8_pairs_acs2tuher_random_goal_s42_a01/measurement/mazee3_alcs_c8_pairs_acs2tuher_random_goal_s42/rows.jsonl"
+  },
+  "mazee3_alcs_acs2tuher_random_goal_s43": {
+    "sha256": "10e16c87debd081c841bd6c0cc81a383f42cfe5a1a39e4e33c3baa108f74ea75",
+    "archive": "grid-recovery/attempts/mazee3_alcs_c8_pairs_acs2tuher_random_goal_s43_a02/measurement/mazee3_alcs_c8_pairs_acs2tuher_random_goal_s43/rows.jsonl",
+    "wcss": "grid-recovery/attempts/mazee3_alcs_c8_pairs_acs2tuher_random_goal_s43_a02/measurement/mazee3_alcs_c8_pairs_acs2tuher_random_goal_s43/rows.jsonl"
+  },
+  "mazee3_alcs_acs2tuher_random_goal_s44": {
+    "sha256": "bd69bb566315a10598f94267593bad7868a03abb9eabe79fa0d2acd3873ba9e7",
+    "archive": "grid-recovery/attempts/mazee3_alcs_c8_pairs_acs2tuher_random_goal_s44_a02/measurement/mazee3_alcs_c8_pairs_acs2tuher_random_goal_s44/rows.jsonl",
+    "wcss": "grid-recovery/attempts/mazee3_alcs_c8_pairs_acs2tuher_random_goal_s44_a02/measurement/mazee3_alcs_c8_pairs_acs2tuher_random_goal_s44/rows.jsonl"
+  },
+  "mazee3_alcs_acs2tuher_random_goal_s45": {
+    "sha256": "eec0d8264a68cf60ee5b9b81bc14df47cf8f16728b71877fa2a2b04a42914c55",
+    "archive": "grid-recovery/attempts/mazee3_alcs_c8_pairs_acs2tuher_random_goal_s45_a02/measurement/mazee3_alcs_c8_pairs_acs2tuher_random_goal_s45/rows.jsonl",
+    "wcss": "grid-recovery/attempts/mazee3_alcs_c8_pairs_acs2tuher_random_goal_s45_a02/measurement/mazee3_alcs_c8_pairs_acs2tuher_random_goal_s45/rows.jsonl"
+  },
+  "mazee3_alcs_acs2tuher_random_goal_s46": {
+    "sha256": "d13ac9a84e33b4a4ff27223eaa3e64b9d28b92dc666f6c660a5a93a257567f11",
+    "archive": "grid-recovery/attempts/mazee3_alcs_c8_pairs_acs2tuher_random_goal_s46_a02/measurement/mazee3_alcs_c8_pairs_acs2tuher_random_goal_s46/rows.jsonl",
+    "wcss": "grid-recovery/attempts/mazee3_alcs_c8_pairs_acs2tuher_random_goal_s46_a02/measurement/mazee3_alcs_c8_pairs_acs2tuher_random_goal_s46/rows.jsonl"
+  },
+  "mazef1_alcs_acs2tuher_random_goal_s42": {
+    "sha256": "4e96e4ce23e9d253edaa04b7226eac0c66518e51ba86b38b228b935b37ddad16",
+    "archive": "pilot/recovery/attempts/mazef1_alcs_c3_pairs_acs2tuher_random_goal_s42_a02/measurement/mazef1_alcs_c3_pairs_acs2tuher_random_goal_s42/rows.jsonl",
+    "wcss": "recovery/attempts/mazef1_alcs_c3_pairs_acs2tuher_random_goal_s42_a02/measurement/mazef1_alcs_c3_pairs_acs2tuher_random_goal_s42/rows.jsonl"
+  },
+  "mazef1_alcs_acs2tuher_random_goal_s43": {
+    "sha256": "9588390b645733cd9c3783cca958a668005cf05cb2c6a018fcddcd62263c63c6",
+    "archive": "grid-stopped/attempts/mazef1_alcs_c3_pairs_acs2tuher_random_goal_s43_a01/measurement/mazef1_alcs_c3_pairs_acs2tuher_random_goal_s43/rows.jsonl",
+    "wcss": "grid/attempts/mazef1_alcs_c3_pairs_acs2tuher_random_goal_s43_a01/measurement/mazef1_alcs_c3_pairs_acs2tuher_random_goal_s43/rows.jsonl"
+  },
+  "mazef1_alcs_acs2tuher_random_goal_s44": {
+    "sha256": "5e498fb51c9cb73c3eb3c99504fd7e177c757e3fcf535e338a2341a366564138",
+    "archive": "grid-stopped/attempts/mazef1_alcs_c3_pairs_acs2tuher_random_goal_s44_a01/measurement/mazef1_alcs_c3_pairs_acs2tuher_random_goal_s44/rows.jsonl",
+    "wcss": "grid/attempts/mazef1_alcs_c3_pairs_acs2tuher_random_goal_s44_a01/measurement/mazef1_alcs_c3_pairs_acs2tuher_random_goal_s44/rows.jsonl"
+  },
+  "mazef1_alcs_acs2tuher_random_goal_s45": {
+    "sha256": "b6e181023476288b88d91e2976c496892872a5d106ac00453d0a0f071f42fd95",
+    "archive": "grid-stopped/attempts/mazef1_alcs_c3_pairs_acs2tuher_random_goal_s45_a01/measurement/mazef1_alcs_c3_pairs_acs2tuher_random_goal_s45/rows.jsonl",
+    "wcss": "grid/attempts/mazef1_alcs_c3_pairs_acs2tuher_random_goal_s45_a01/measurement/mazef1_alcs_c3_pairs_acs2tuher_random_goal_s45/rows.jsonl"
+  },
+  "mazef1_alcs_acs2tuher_random_goal_s46": {
+    "sha256": "dc330bc35f1108ebe148dc382693044dccee8b46345aa4d8942d28cad589b777",
+    "archive": "grid-stopped/attempts/mazef1_alcs_c3_pairs_acs2tuher_random_goal_s46_a01/measurement/mazef1_alcs_c3_pairs_acs2tuher_random_goal_s46/rows.jsonl",
+    "wcss": "grid/attempts/mazef1_alcs_c3_pairs_acs2tuher_random_goal_s46_a01/measurement/mazef1_alcs_c3_pairs_acs2tuher_random_goal_s46/rows.jsonl"
+  },
+  "mazef2_alcs_acs2tuher_random_goal_s42": {
+    "sha256": "0bba850e10b1c4859e6cb80e88f48a10365d37aaa16bddd979a5dad728fc464c",
+    "archive": "pilot/recovery/attempts/mazef2_alcs_c4_pairs_acs2tuher_random_goal_s42_a02/measurement/mazef2_alcs_c4_pairs_acs2tuher_random_goal_s42/rows.jsonl",
+    "wcss": "recovery/attempts/mazef2_alcs_c4_pairs_acs2tuher_random_goal_s42_a02/measurement/mazef2_alcs_c4_pairs_acs2tuher_random_goal_s42/rows.jsonl"
+  },
+  "mazef2_alcs_acs2tuher_random_goal_s43": {
+    "sha256": "1ab86453d7334400993892a694091204e79b4003ca10cb7c82fe214efe9c783a",
+    "archive": "grid-stopped/attempts/mazef2_alcs_c4_pairs_acs2tuher_random_goal_s43_a01/measurement/mazef2_alcs_c4_pairs_acs2tuher_random_goal_s43/rows.jsonl",
+    "wcss": "grid/attempts/mazef2_alcs_c4_pairs_acs2tuher_random_goal_s43_a01/measurement/mazef2_alcs_c4_pairs_acs2tuher_random_goal_s43/rows.jsonl"
+  },
+  "mazef2_alcs_acs2tuher_random_goal_s44": {
+    "sha256": "3230b33a0e4a0bb0d3dc70afba5594d5a713d953f576dd4418080b2c02d474c1",
+    "archive": "grid-stopped/attempts/mazef2_alcs_c4_pairs_acs2tuher_random_goal_s44_a01/measurement/mazef2_alcs_c4_pairs_acs2tuher_random_goal_s44/rows.jsonl",
+    "wcss": "grid/attempts/mazef2_alcs_c4_pairs_acs2tuher_random_goal_s44_a01/measurement/mazef2_alcs_c4_pairs_acs2tuher_random_goal_s44/rows.jsonl"
+  },
+  "mazef2_alcs_acs2tuher_random_goal_s45": {
+    "sha256": "8d6ceb956ccf220650937ee596f69d357cc160b3ecb71eca8129e04158aace65",
+    "archive": "grid-stopped/attempts/mazef2_alcs_c4_pairs_acs2tuher_random_goal_s45_a01/measurement/mazef2_alcs_c4_pairs_acs2tuher_random_goal_s45/rows.jsonl",
+    "wcss": "grid/attempts/mazef2_alcs_c4_pairs_acs2tuher_random_goal_s45_a01/measurement/mazef2_alcs_c4_pairs_acs2tuher_random_goal_s45/rows.jsonl"
+  },
+  "mazef2_alcs_acs2tuher_random_goal_s46": {
+    "sha256": "9488afd862930baf6ae44a4e12c2c7208a45a733ed04bcc029dc275acd9c2b84",
+    "archive": "grid-stopped/attempts/mazef2_alcs_c4_pairs_acs2tuher_random_goal_s46_a01/measurement/mazef2_alcs_c4_pairs_acs2tuher_random_goal_s46/rows.jsonl",
+    "wcss": "grid/attempts/mazef2_alcs_c4_pairs_acs2tuher_random_goal_s46_a01/measurement/mazef2_alcs_c4_pairs_acs2tuher_random_goal_s46/rows.jsonl"
+  },
+  "mazef3_alcs_acs2tuher_random_goal_s42": {
+    "sha256": "e4ac8bad3daca5f44946d5a089db107aa480588d9beb4a406485172f559e0dd1",
+    "archive": "pilot/recovery/attempts/mazef3_alcs_c5_pairs_acs2tuher_random_goal_s42_a02/measurement/mazef3_alcs_c5_pairs_acs2tuher_random_goal_s42/rows.jsonl",
+    "wcss": "recovery/attempts/mazef3_alcs_c5_pairs_acs2tuher_random_goal_s42_a02/measurement/mazef3_alcs_c5_pairs_acs2tuher_random_goal_s42/rows.jsonl"
+  },
+  "mazef3_alcs_acs2tuher_random_goal_s43": {
+    "sha256": "1de2642e36d5a4c61a9ec1462400cb7fdec03ea90fe209f5d64f3c72d8827be9",
+    "archive": "grid-stopped/attempts/mazef3_alcs_c5_pairs_acs2tuher_random_goal_s43_a01/measurement/mazef3_alcs_c5_pairs_acs2tuher_random_goal_s43/rows.jsonl",
+    "wcss": "grid/attempts/mazef3_alcs_c5_pairs_acs2tuher_random_goal_s43_a01/measurement/mazef3_alcs_c5_pairs_acs2tuher_random_goal_s43/rows.jsonl"
+  },
+  "mazef3_alcs_acs2tuher_random_goal_s44": {
+    "sha256": "b16be4bb5944ec49fa933e9a0b01332d71fea9c2e63d5779312eb2bcdbc10a20",
+    "archive": "grid-stopped/attempts/mazef3_alcs_c5_pairs_acs2tuher_random_goal_s44_a01/measurement/mazef3_alcs_c5_pairs_acs2tuher_random_goal_s44/rows.jsonl",
+    "wcss": "grid/attempts/mazef3_alcs_c5_pairs_acs2tuher_random_goal_s44_a01/measurement/mazef3_alcs_c5_pairs_acs2tuher_random_goal_s44/rows.jsonl"
+  },
+  "mazef3_alcs_acs2tuher_random_goal_s45": {
+    "sha256": "5e64e7cd2e96d05bdae76afe0cc6bb80ae6b1ba3f4f39b8d35472c1027a5dfbc",
+    "archive": "grid-stopped/attempts/mazef3_alcs_c5_pairs_acs2tuher_random_goal_s45_a01/measurement/mazef3_alcs_c5_pairs_acs2tuher_random_goal_s45/rows.jsonl",
+    "wcss": "grid/attempts/mazef3_alcs_c5_pairs_acs2tuher_random_goal_s45_a01/measurement/mazef3_alcs_c5_pairs_acs2tuher_random_goal_s45/rows.jsonl"
+  },
+  "mazef3_alcs_acs2tuher_random_goal_s46": {
+    "sha256": "eaa4d1b1ae8224bad4afb1236b70d459ab2d28ac5290742da5ff92f2601fd8c3",
+    "archive": "grid-stopped/attempts/mazef3_alcs_c5_pairs_acs2tuher_random_goal_s46_a01/measurement/mazef3_alcs_c5_pairs_acs2tuher_random_goal_s46/rows.jsonl",
+    "wcss": "grid/attempts/mazef3_alcs_c5_pairs_acs2tuher_random_goal_s46_a01/measurement/mazef3_alcs_c5_pairs_acs2tuher_random_goal_s46/rows.jsonl"
+  },
+  "mazef4_alcs_acs2tuher_random_goal_s42": {
+    "sha256": "e302f784186a3792bae6a328d0d5c185a5772af8d059d51a6b3cca3c444db733",
+    "archive": "pilot/recovery/attempts/mazef4_alcs_c7_pairs_acs2tuher_random_goal_s42_a02/measurement/mazef4_alcs_c7_pairs_acs2tuher_random_goal_s42/rows.jsonl",
+    "wcss": "recovery/attempts/mazef4_alcs_c7_pairs_acs2tuher_random_goal_s42_a02/measurement/mazef4_alcs_c7_pairs_acs2tuher_random_goal_s42/rows.jsonl"
+  },
+  "mazef4_alcs_acs2tuher_random_goal_s43": {
+    "sha256": "7c2dfa5cc5c67a9d961a1460915aa5c892aa495f74fbd749dae712db949cba1a",
+    "archive": "grid-stopped/attempts/mazef4_alcs_c7_pairs_acs2tuher_random_goal_s43_a01/measurement/mazef4_alcs_c7_pairs_acs2tuher_random_goal_s43/rows.jsonl",
+    "wcss": "grid/attempts/mazef4_alcs_c7_pairs_acs2tuher_random_goal_s43_a01/measurement/mazef4_alcs_c7_pairs_acs2tuher_random_goal_s43/rows.jsonl"
+  },
+  "mazef4_alcs_acs2tuher_random_goal_s44": {
+    "sha256": "c6efdb03958bd4d9b83c4520b222686cd90f9763b2f3af5f4dcca64dbd2dde1e",
+    "archive": "grid-stopped/attempts/mazef4_alcs_c7_pairs_acs2tuher_random_goal_s44_a01/measurement/mazef4_alcs_c7_pairs_acs2tuher_random_goal_s44/rows.jsonl",
+    "wcss": "grid/attempts/mazef4_alcs_c7_pairs_acs2tuher_random_goal_s44_a01/measurement/mazef4_alcs_c7_pairs_acs2tuher_random_goal_s44/rows.jsonl"
+  },
+  "mazef4_alcs_acs2tuher_random_goal_s45": {
+    "sha256": "e9b5d37661f5dda473e6c0f9174e097dc4c9225bfccb3f3f2b4069176ed6cbbd",
+    "archive": "grid-stopped/attempts/mazef4_alcs_c7_pairs_acs2tuher_random_goal_s45_a01/measurement/mazef4_alcs_c7_pairs_acs2tuher_random_goal_s45/rows.jsonl",
+    "wcss": "grid/attempts/mazef4_alcs_c7_pairs_acs2tuher_random_goal_s45_a01/measurement/mazef4_alcs_c7_pairs_acs2tuher_random_goal_s45/rows.jsonl"
+  },
+  "mazef4_alcs_acs2tuher_random_goal_s46": {
+    "sha256": "6d817ba63dd9b5248a77bfb2d128afa920eb096a7f3f47a4e72e0e528f672e43",
+    "archive": "grid-stopped/attempts/mazef4_alcs_c7_pairs_acs2tuher_random_goal_s46_a01/measurement/mazef4_alcs_c7_pairs_acs2tuher_random_goal_s46/rows.jsonl",
+    "wcss": "grid/attempts/mazef4_alcs_c7_pairs_acs2tuher_random_goal_s46_a01/measurement/mazef4_alcs_c7_pairs_acs2tuher_random_goal_s46/rows.jsonl"
+  },
+  "mazema_acs2tuher_random_goal_s42": {
+    "sha256": "fdee520875f5c8d307a26819412b6c13719fde2a7aef921c323daf6721533317",
+    "archive": "pilot/recovery/attempts/mazema_c9_pairs_acs2tuher_random_goal_s42_a02/measurement/mazema_c9_pairs_acs2tuher_random_goal_s42/rows.jsonl",
+    "wcss": "recovery/attempts/mazema_c9_pairs_acs2tuher_random_goal_s42_a02/measurement/mazema_c9_pairs_acs2tuher_random_goal_s42/rows.jsonl"
+  },
+  "mazema_acs2tuher_random_goal_s43": {
+    "sha256": "db76e6c90e1e66533b26de02b52a396bb110a13c201fd11097edeb5a547f4427",
+    "archive": "grid-stopped/attempts/mazema_c9_pairs_acs2tuher_random_goal_s43_a01/measurement/mazema_c9_pairs_acs2tuher_random_goal_s43/rows.jsonl",
+    "wcss": "grid/attempts/mazema_c9_pairs_acs2tuher_random_goal_s43_a01/measurement/mazema_c9_pairs_acs2tuher_random_goal_s43/rows.jsonl"
+  },
+  "mazema_acs2tuher_random_goal_s44": {
+    "sha256": "e405c9478b2ad14cd2e2fb78b874f40b9ae41f557ec9ae4f914ad2bce4d63bb2",
+    "archive": "grid-stopped/attempts/mazema_c9_pairs_acs2tuher_random_goal_s44_a01/measurement/mazema_c9_pairs_acs2tuher_random_goal_s44/rows.jsonl",
+    "wcss": "grid/attempts/mazema_c9_pairs_acs2tuher_random_goal_s44_a01/measurement/mazema_c9_pairs_acs2tuher_random_goal_s44/rows.jsonl"
+  },
+  "mazema_acs2tuher_random_goal_s45": {
+    "sha256": "5092b5b83c632c872578462624d33b131ab3ab0e2b2deeac09dd832ae1ea082e",
+    "archive": "grid-stopped/attempts/mazema_c9_pairs_acs2tuher_random_goal_s45_a01/measurement/mazema_c9_pairs_acs2tuher_random_goal_s45/rows.jsonl",
+    "wcss": "grid/attempts/mazema_c9_pairs_acs2tuher_random_goal_s45_a01/measurement/mazema_c9_pairs_acs2tuher_random_goal_s45/rows.jsonl"
+  },
+  "mazema_acs2tuher_random_goal_s46": {
+    "sha256": "0b28de68dd134eb7a6f1fd0982c66e0b19dc5ff7eab68f246d6c888708a66594",
+    "archive": "grid-stopped/attempts/mazema_c9_pairs_acs2tuher_random_goal_s46_a01/measurement/mazema_c9_pairs_acs2tuher_random_goal_s46/rows.jsonl",
+    "wcss": "grid/attempts/mazema_c9_pairs_acs2tuher_random_goal_s46_a01/measurement/mazema_c9_pairs_acs2tuher_random_goal_s46/rows.jsonl"
+  },
+  "miyazakia_alcs_acs2tuher_random_goal_s42": {
+    "sha256": "65ec598e7fcbb4fb3049f2ac307beefca154d753187ad75ee3315efff40737c8",
+    "archive": "grid-stopped/attempts/miyazakia_alcs_c5_pairs_acs2tuher_random_goal_s42_a01/measurement/miyazakia_alcs_c5_pairs_acs2tuher_random_goal_s42/rows.jsonl",
+    "wcss": "grid/attempts/miyazakia_alcs_c5_pairs_acs2tuher_random_goal_s42_a01/measurement/miyazakia_alcs_c5_pairs_acs2tuher_random_goal_s42/rows.jsonl"
+  },
+  "miyazakia_alcs_acs2tuher_random_goal_s43": {
+    "sha256": "a4e1bfe98ca921bd55f98c3b6b4605f3ea37a34de46826c3164d204bc69b0779",
+    "archive": "grid-stopped/attempts/miyazakia_alcs_c5_pairs_acs2tuher_random_goal_s43_a01/measurement/miyazakia_alcs_c5_pairs_acs2tuher_random_goal_s43/rows.jsonl",
+    "wcss": "grid/attempts/miyazakia_alcs_c5_pairs_acs2tuher_random_goal_s43_a01/measurement/miyazakia_alcs_c5_pairs_acs2tuher_random_goal_s43/rows.jsonl"
+  },
+  "miyazakia_alcs_acs2tuher_random_goal_s44": {
+    "sha256": "79cd8e39c23ea643d10db0524345683357012c06bcfe682a1632c591ee1b136a",
+    "archive": "grid-stopped/attempts/miyazakia_alcs_c5_pairs_acs2tuher_random_goal_s44_a01/measurement/miyazakia_alcs_c5_pairs_acs2tuher_random_goal_s44/rows.jsonl",
+    "wcss": "grid/attempts/miyazakia_alcs_c5_pairs_acs2tuher_random_goal_s44_a01/measurement/miyazakia_alcs_c5_pairs_acs2tuher_random_goal_s44/rows.jsonl"
+  },
+  "miyazakia_alcs_acs2tuher_random_goal_s45": {
+    "sha256": "70db4bf736d587aedb7dbf33c0eed42255e07c94648a44c810618944a2f5e57a",
+    "archive": "grid-stopped/attempts/miyazakia_alcs_c5_pairs_acs2tuher_random_goal_s45_a01/measurement/miyazakia_alcs_c5_pairs_acs2tuher_random_goal_s45/rows.jsonl",
+    "wcss": "grid/attempts/miyazakia_alcs_c5_pairs_acs2tuher_random_goal_s45_a01/measurement/miyazakia_alcs_c5_pairs_acs2tuher_random_goal_s45/rows.jsonl"
+  },
+  "miyazakia_alcs_acs2tuher_random_goal_s46": {
+    "sha256": "818c88d9197d9305985e10ec7f3bceb969fa069b229bc904735b79b796ed7b48",
+    "archive": "grid-stopped/attempts/miyazakia_alcs_c5_pairs_acs2tuher_random_goal_s46_a01/measurement/miyazakia_alcs_c5_pairs_acs2tuher_random_goal_s46/rows.jsonl",
+    "wcss": "grid/attempts/miyazakia_alcs_c5_pairs_acs2tuher_random_goal_s46_a01/measurement/miyazakia_alcs_c5_pairs_acs2tuher_random_goal_s46/rows.jsonl"
+  },
+  "miyazakib_alcs_acs2tuher_random_goal_s42": {
+    "sha256": "557d641c95eb034335838e357dd2d32eec444213231560899a565d00873a576e",
+    "archive": "grid-stopped/attempts/miyazakib_alcs_c5_pairs_acs2tuher_random_goal_s42_a01/measurement/miyazakib_alcs_c5_pairs_acs2tuher_random_goal_s42/rows.jsonl",
+    "wcss": "grid/attempts/miyazakib_alcs_c5_pairs_acs2tuher_random_goal_s42_a01/measurement/miyazakib_alcs_c5_pairs_acs2tuher_random_goal_s42/rows.jsonl"
+  },
+  "miyazakib_alcs_acs2tuher_random_goal_s43": {
+    "sha256": "a6a277985085ec02c2e5bac8e8edb20bbf756251eccf484a7832a00b1a0e1aad",
+    "archive": "grid-stopped/attempts/miyazakib_alcs_c5_pairs_acs2tuher_random_goal_s43_a01/measurement/miyazakib_alcs_c5_pairs_acs2tuher_random_goal_s43/rows.jsonl",
+    "wcss": "grid/attempts/miyazakib_alcs_c5_pairs_acs2tuher_random_goal_s43_a01/measurement/miyazakib_alcs_c5_pairs_acs2tuher_random_goal_s43/rows.jsonl"
+  },
+  "miyazakib_alcs_acs2tuher_random_goal_s44": {
+    "sha256": "7bb42ac97f221a68b3247cd150bb0db990f42daf937ca7fa73551390ab280b23",
+    "archive": "grid-stopped/attempts/miyazakib_alcs_c5_pairs_acs2tuher_random_goal_s44_a01/measurement/miyazakib_alcs_c5_pairs_acs2tuher_random_goal_s44/rows.jsonl",
+    "wcss": "grid/attempts/miyazakib_alcs_c5_pairs_acs2tuher_random_goal_s44_a01/measurement/miyazakib_alcs_c5_pairs_acs2tuher_random_goal_s44/rows.jsonl"
+  },
+  "miyazakib_alcs_acs2tuher_random_goal_s45": {
+    "sha256": "5c5f265072d5651170ed98e13cefb0bc9ebec53e27bc635032215e4bfb064cb0",
+    "archive": "grid-stopped/attempts/miyazakib_alcs_c5_pairs_acs2tuher_random_goal_s45_a01/measurement/miyazakib_alcs_c5_pairs_acs2tuher_random_goal_s45/rows.jsonl",
+    "wcss": "grid/attempts/miyazakib_alcs_c5_pairs_acs2tuher_random_goal_s45_a01/measurement/miyazakib_alcs_c5_pairs_acs2tuher_random_goal_s45/rows.jsonl"
+  },
+  "miyazakib_alcs_acs2tuher_random_goal_s46": {
+    "sha256": "acfc20adfc4c844a7749dd5bbf4b709de7bc995a300df734b5462d74db53eb87",
+    "archive": "grid-stopped/attempts/miyazakib_alcs_c5_pairs_acs2tuher_random_goal_s46_a01/measurement/miyazakib_alcs_c5_pairs_acs2tuher_random_goal_s46/rows.jsonl",
+    "wcss": "grid/attempts/miyazakib_alcs_c5_pairs_acs2tuher_random_goal_s46_a01/measurement/miyazakib_alcs_c5_pairs_acs2tuher_random_goal_s46/rows.jsonl"
+  },
+  "woods100_alcs_acs2tuher_random_goal_s42": {
+    "sha256": "c632a11701b14f399ba3b8c25a60df1a6e3b6992bc98c74229b4cc9bc1556b31",
+    "archive": "pilot/recovery/attempts/woods100_alcs_c6_pairs_acs2tuher_random_goal_s42_a02/measurement/woods100_alcs_c6_pairs_acs2tuher_random_goal_s42/rows.jsonl",
+    "wcss": "recovery/attempts/woods100_alcs_c6_pairs_acs2tuher_random_goal_s42_a02/measurement/woods100_alcs_c6_pairs_acs2tuher_random_goal_s42/rows.jsonl"
+  },
+  "woods100_alcs_acs2tuher_random_goal_s43": {
+    "sha256": "435cd1d4be5ac19838cff70d2b5eefd4371e3676f008734455410f794b208b3d",
+    "archive": "grid-stopped/attempts/woods100_alcs_c6_pairs_acs2tuher_random_goal_s43_a01/measurement/woods100_alcs_c6_pairs_acs2tuher_random_goal_s43/rows.jsonl",
+    "wcss": "grid/attempts/woods100_alcs_c6_pairs_acs2tuher_random_goal_s43_a01/measurement/woods100_alcs_c6_pairs_acs2tuher_random_goal_s43/rows.jsonl"
+  },
+  "woods100_alcs_acs2tuher_random_goal_s44": {
+    "sha256": "98916c98652c634c06ec8e49b0919adecedeb38d12f0012dd066e7842ca7c138",
+    "archive": "grid-stopped/attempts/woods100_alcs_c6_pairs_acs2tuher_random_goal_s44_a01/measurement/woods100_alcs_c6_pairs_acs2tuher_random_goal_s44/rows.jsonl",
+    "wcss": "grid/attempts/woods100_alcs_c6_pairs_acs2tuher_random_goal_s44_a01/measurement/woods100_alcs_c6_pairs_acs2tuher_random_goal_s44/rows.jsonl"
+  },
+  "woods100_alcs_acs2tuher_random_goal_s45": {
+    "sha256": "17afec5fc9c78869ebf5fbd628acb06c493fdb6a2f6bf6babe2711aa66fc0a14",
+    "archive": "grid-stopped/attempts/woods100_alcs_c6_pairs_acs2tuher_random_goal_s45_a01/measurement/woods100_alcs_c6_pairs_acs2tuher_random_goal_s45/rows.jsonl",
+    "wcss": "grid/attempts/woods100_alcs_c6_pairs_acs2tuher_random_goal_s45_a01/measurement/woods100_alcs_c6_pairs_acs2tuher_random_goal_s45/rows.jsonl"
+  },
+  "woods100_alcs_acs2tuher_random_goal_s46": {
+    "sha256": "22f80a3b36b4fd84ba82b69d75e17167a0f96727baa36373e2cb55ce7f1a9fcc",
+    "archive": "grid-stopped/attempts/woods100_alcs_c6_pairs_acs2tuher_random_goal_s46_a01/measurement/woods100_alcs_c6_pairs_acs2tuher_random_goal_s46/rows.jsonl",
+    "wcss": "grid/attempts/woods100_alcs_c6_pairs_acs2tuher_random_goal_s46_a01/measurement/woods100_alcs_c6_pairs_acs2tuher_random_goal_s46/rows.jsonl"
+  },
+  "woods101_5_alcs_acs2tuher_random_goal_s42": {
+    "sha256": "5207aa65831c48c384346823f91c667fa9b8b6fdc5cde269cac10c5c9290b920",
+    "archive": "pilot/recovery/attempts/woods101_5_alcs_c6_pairs_acs2tuher_random_goal_s42_a02/measurement/woods101_5_alcs_c6_pairs_acs2tuher_random_goal_s42/rows.jsonl",
+    "wcss": "recovery/attempts/woods101_5_alcs_c6_pairs_acs2tuher_random_goal_s42_a02/measurement/woods101_5_alcs_c6_pairs_acs2tuher_random_goal_s42/rows.jsonl"
+  },
+  "woods101_5_alcs_acs2tuher_random_goal_s43": {
+    "sha256": "894cbeda873dead3f888542b46db5058d310585ac8475cf75375de04e17e6e3c",
+    "archive": "grid-stopped/attempts/woods101_5_alcs_c6_pairs_acs2tuher_random_goal_s43_a01/measurement/woods101_5_alcs_c6_pairs_acs2tuher_random_goal_s43/rows.jsonl",
+    "wcss": "grid/attempts/woods101_5_alcs_c6_pairs_acs2tuher_random_goal_s43_a01/measurement/woods101_5_alcs_c6_pairs_acs2tuher_random_goal_s43/rows.jsonl"
+  },
+  "woods101_5_alcs_acs2tuher_random_goal_s44": {
+    "sha256": "4919d197d50ed477e72634aafd66aa5874a54d431319476f1a81681199ebaad5",
+    "archive": "grid-stopped/attempts/woods101_5_alcs_c6_pairs_acs2tuher_random_goal_s44_a01/measurement/woods101_5_alcs_c6_pairs_acs2tuher_random_goal_s44/rows.jsonl",
+    "wcss": "grid/attempts/woods101_5_alcs_c6_pairs_acs2tuher_random_goal_s44_a01/measurement/woods101_5_alcs_c6_pairs_acs2tuher_random_goal_s44/rows.jsonl"
+  },
+  "woods101_5_alcs_acs2tuher_random_goal_s45": {
+    "sha256": "e6dd450a205c2e776140add22f4c647ded0d7e560586f214502db3b21d7575c0",
+    "archive": "grid-stopped/attempts/woods101_5_alcs_c6_pairs_acs2tuher_random_goal_s45_a01/measurement/woods101_5_alcs_c6_pairs_acs2tuher_random_goal_s45/rows.jsonl",
+    "wcss": "grid/attempts/woods101_5_alcs_c6_pairs_acs2tuher_random_goal_s45_a01/measurement/woods101_5_alcs_c6_pairs_acs2tuher_random_goal_s45/rows.jsonl"
+  },
+  "woods101_5_alcs_acs2tuher_random_goal_s46": {
+    "sha256": "5eca055951e2beac2562fa9e11ec326f5c5a0436803bdae0f66395b517517ff6",
+    "archive": "grid-stopped/attempts/woods101_5_alcs_c6_pairs_acs2tuher_random_goal_s46_a01/measurement/woods101_5_alcs_c6_pairs_acs2tuher_random_goal_s46/rows.jsonl",
+    "wcss": "grid/attempts/woods101_5_alcs_c6_pairs_acs2tuher_random_goal_s46_a01/measurement/woods101_5_alcs_c6_pairs_acs2tuher_random_goal_s46/rows.jsonl"
+  },
+  "woods101_alcs_acs2tuher_random_goal_s42": {
+    "sha256": "313190520ecce31294b3fd16238f4174728e19e208594c6eed4646e6114ee784",
+    "archive": "pilot/recovery/attempts/woods101_alcs_c6_pairs_acs2tuher_random_goal_s42_a02/measurement/woods101_alcs_c6_pairs_acs2tuher_random_goal_s42/rows.jsonl",
+    "wcss": "recovery/attempts/woods101_alcs_c6_pairs_acs2tuher_random_goal_s42_a02/measurement/woods101_alcs_c6_pairs_acs2tuher_random_goal_s42/rows.jsonl"
+  },
+  "woods101_alcs_acs2tuher_random_goal_s43": {
+    "sha256": "d8999c7251bb2dcb0a5006011371cec639601a0704fa79879ec4e17b48198f61",
+    "archive": "grid-stopped/attempts/woods101_alcs_c6_pairs_acs2tuher_random_goal_s43_a01/measurement/woods101_alcs_c6_pairs_acs2tuher_random_goal_s43/rows.jsonl",
+    "wcss": "grid/attempts/woods101_alcs_c6_pairs_acs2tuher_random_goal_s43_a01/measurement/woods101_alcs_c6_pairs_acs2tuher_random_goal_s43/rows.jsonl"
+  },
+  "woods101_alcs_acs2tuher_random_goal_s44": {
+    "sha256": "d82081ee670464a070abfaa0c09a9f887399036f26911816a22e5a44eb47a076",
+    "archive": "grid-stopped/attempts/woods101_alcs_c6_pairs_acs2tuher_random_goal_s44_a01/measurement/woods101_alcs_c6_pairs_acs2tuher_random_goal_s44/rows.jsonl",
+    "wcss": "grid/attempts/woods101_alcs_c6_pairs_acs2tuher_random_goal_s44_a01/measurement/woods101_alcs_c6_pairs_acs2tuher_random_goal_s44/rows.jsonl"
+  },
+  "woods101_alcs_acs2tuher_random_goal_s45": {
+    "sha256": "eb5f1f72d08b26c0148eacd0709bfc6bc600faf7d9bc6dd1add2ff48c6f82b6e",
+    "archive": "grid-stopped/attempts/woods101_alcs_c6_pairs_acs2tuher_random_goal_s45_a01/measurement/woods101_alcs_c6_pairs_acs2tuher_random_goal_s45/rows.jsonl",
+    "wcss": "grid/attempts/woods101_alcs_c6_pairs_acs2tuher_random_goal_s45_a01/measurement/woods101_alcs_c6_pairs_acs2tuher_random_goal_s45/rows.jsonl"
+  },
+  "woods101_alcs_acs2tuher_random_goal_s46": {
+    "sha256": "ed1b65b4b84b467705b1dbe50bfa29af97e1e65a009509ad49a86389bfdf5c77",
+    "archive": "grid-stopped/attempts/woods101_alcs_c6_pairs_acs2tuher_random_goal_s46_a01/measurement/woods101_alcs_c6_pairs_acs2tuher_random_goal_s46/rows.jsonl",
+    "wcss": "grid/attempts/woods101_alcs_c6_pairs_acs2tuher_random_goal_s46_a01/measurement/woods101_alcs_c6_pairs_acs2tuher_random_goal_s46/rows.jsonl"
+  },
+  "woods102_alcs_acs2tuher_random_goal_s42": {
+    "sha256": "9e5b4b1ea3def732c6a8d910b0ec81e1591d3d8653048f0b305eefe38956fe34",
+    "archive": "pilot/recovery/attempts/woods102_alcs_c6_pairs_acs2tuher_random_goal_s42_a02/measurement/woods102_alcs_c6_pairs_acs2tuher_random_goal_s42/rows.jsonl",
+    "wcss": "recovery/attempts/woods102_alcs_c6_pairs_acs2tuher_random_goal_s42_a02/measurement/woods102_alcs_c6_pairs_acs2tuher_random_goal_s42/rows.jsonl"
+  },
+  "woods102_alcs_acs2tuher_random_goal_s43": {
+    "sha256": "b22c2148d5808c39fd213e41841d4a255fe951d31df3b857fde991bd2a59f6c4",
+    "archive": "grid-stopped/attempts/woods102_alcs_c6_pairs_acs2tuher_random_goal_s43_a01/measurement/woods102_alcs_c6_pairs_acs2tuher_random_goal_s43/rows.jsonl",
+    "wcss": "grid/attempts/woods102_alcs_c6_pairs_acs2tuher_random_goal_s43_a01/measurement/woods102_alcs_c6_pairs_acs2tuher_random_goal_s43/rows.jsonl"
+  },
+  "woods102_alcs_acs2tuher_random_goal_s44": {
+    "sha256": "8c044fa1ab249926a8df45ed765970d633f7ddccdd290b54f533ab2639e47f9e",
+    "archive": "grid-stopped/attempts/woods102_alcs_c6_pairs_acs2tuher_random_goal_s44_a01/measurement/woods102_alcs_c6_pairs_acs2tuher_random_goal_s44/rows.jsonl",
+    "wcss": "grid/attempts/woods102_alcs_c6_pairs_acs2tuher_random_goal_s44_a01/measurement/woods102_alcs_c6_pairs_acs2tuher_random_goal_s44/rows.jsonl"
+  },
+  "woods102_alcs_acs2tuher_random_goal_s45": {
+    "sha256": "20fe22427759a938488a079eface8fb1324c9abf0336b3bad6c7ab95e76ca006",
+    "archive": "grid-stopped/attempts/woods102_alcs_c6_pairs_acs2tuher_random_goal_s45_a01/measurement/woods102_alcs_c6_pairs_acs2tuher_random_goal_s45/rows.jsonl",
+    "wcss": "grid/attempts/woods102_alcs_c6_pairs_acs2tuher_random_goal_s45_a01/measurement/woods102_alcs_c6_pairs_acs2tuher_random_goal_s45/rows.jsonl"
+  },
+  "woods102_alcs_acs2tuher_random_goal_s46": {
+    "sha256": "878d1ba9b2c6b5bc734f8badf61bcba3ca4670ea1561467b675e77df3603dd55",
+    "archive": "grid-stopped/attempts/woods102_alcs_c6_pairs_acs2tuher_random_goal_s46_a01/measurement/woods102_alcs_c6_pairs_acs2tuher_random_goal_s46/rows.jsonl",
+    "wcss": "grid/attempts/woods102_alcs_c6_pairs_acs2tuher_random_goal_s46_a01/measurement/woods102_alcs_c6_pairs_acs2tuher_random_goal_s46/rows.jsonl"
+  },
+  "woods14_acs2tuher_random_goal_s42": {
+    "sha256": "f103326f5a9c94f3f090d44e33b6e887b2dca33169f341e7559787fc40326850",
+    "archive": "pilot/recovery/attempts/woods14_c18_pairs_acs2tuher_random_goal_s42_a02/measurement/woods14_c18_pairs_acs2tuher_random_goal_s42/rows.jsonl",
+    "wcss": "recovery/attempts/woods14_c18_pairs_acs2tuher_random_goal_s42_a02/measurement/woods14_c18_pairs_acs2tuher_random_goal_s42/rows.jsonl"
+  },
+  "woods14_acs2tuher_random_goal_s43": {
+    "sha256": "a9438fa6d4f69e42acb8877919bab5e39b833f72ed0d44018429fb3c98319ce1",
+    "archive": "grid-stopped/attempts/woods14_c18_pairs_acs2tuher_random_goal_s43_a01/measurement/woods14_c18_pairs_acs2tuher_random_goal_s43/rows.jsonl",
+    "wcss": "grid/attempts/woods14_c18_pairs_acs2tuher_random_goal_s43_a01/measurement/woods14_c18_pairs_acs2tuher_random_goal_s43/rows.jsonl"
+  },
+  "woods14_acs2tuher_random_goal_s44": {
+    "sha256": "ce828f0870447e2cacef659b7886d71edcd7f0281094441b0bfaaf4bd5d31496",
+    "archive": "grid-stopped/attempts/woods14_c18_pairs_acs2tuher_random_goal_s44_a01/measurement/woods14_c18_pairs_acs2tuher_random_goal_s44/rows.jsonl",
+    "wcss": "grid/attempts/woods14_c18_pairs_acs2tuher_random_goal_s44_a01/measurement/woods14_c18_pairs_acs2tuher_random_goal_s44/rows.jsonl"
+  },
+  "woods14_acs2tuher_random_goal_s45": {
+    "sha256": "d0662b1033e98d39dc6ce1aa28a8c038d8e0a1640834cf452c3361250c0bfa0c",
+    "archive": "grid-stopped/attempts/woods14_c18_pairs_acs2tuher_random_goal_s45_a01/measurement/woods14_c18_pairs_acs2tuher_random_goal_s45/rows.jsonl",
+    "wcss": "grid/attempts/woods14_c18_pairs_acs2tuher_random_goal_s45_a01/measurement/woods14_c18_pairs_acs2tuher_random_goal_s45/rows.jsonl"
+  },
+  "woods14_acs2tuher_random_goal_s46": {
+    "sha256": "e662e48cb288b1bf1ded10032fc12c463052be8917f9abeea312acfb7740a021",
+    "archive": "grid-stopped/attempts/woods14_c18_pairs_acs2tuher_random_goal_s46_a01/measurement/woods14_c18_pairs_acs2tuher_random_goal_s46/rows.jsonl",
+    "wcss": "grid/attempts/woods14_c18_pairs_acs2tuher_random_goal_s46_a01/measurement/woods14_c18_pairs_acs2tuher_random_goal_s46/rows.jsonl"
+  },
+  "woods1_alcs_acs2tuher_random_goal_s42": {
+    "sha256": "e2ca1916426db9765f5ea403870cf987c4e4f33fbc28ffb4f8fb8272389ece32",
+    "archive": "grid-stopped/attempts/woods1_alcs_c4_pairs_acs2tuher_random_goal_s42_a01/measurement/woods1_alcs_c4_pairs_acs2tuher_random_goal_s42/rows.jsonl",
+    "wcss": "grid/attempts/woods1_alcs_c4_pairs_acs2tuher_random_goal_s42_a01/measurement/woods1_alcs_c4_pairs_acs2tuher_random_goal_s42/rows.jsonl"
+  },
+  "woods1_alcs_acs2tuher_random_goal_s43": {
+    "sha256": "069bf5e4bcc71da38c4c934147ad401c56dc85bf272c2e3e381f204fc1b7ea22",
+    "archive": "grid-stopped/attempts/woods1_alcs_c4_pairs_acs2tuher_random_goal_s43_a01/measurement/woods1_alcs_c4_pairs_acs2tuher_random_goal_s43/rows.jsonl",
+    "wcss": "grid/attempts/woods1_alcs_c4_pairs_acs2tuher_random_goal_s43_a01/measurement/woods1_alcs_c4_pairs_acs2tuher_random_goal_s43/rows.jsonl"
+  },
+  "woods1_alcs_acs2tuher_random_goal_s44": {
+    "sha256": "30e31acd683b9d144b806c4c4aa5387f8952ea01f627486ce54e494f6bd41499",
+    "archive": "grid-stopped/attempts/woods1_alcs_c4_pairs_acs2tuher_random_goal_s44_a01/measurement/woods1_alcs_c4_pairs_acs2tuher_random_goal_s44/rows.jsonl",
+    "wcss": "grid/attempts/woods1_alcs_c4_pairs_acs2tuher_random_goal_s44_a01/measurement/woods1_alcs_c4_pairs_acs2tuher_random_goal_s44/rows.jsonl"
+  },
+  "woods1_alcs_acs2tuher_random_goal_s45": {
+    "sha256": "e9393f110348532adb658c869f78ea0d339a321eb34d9c819965c51e476bb5dd",
+    "archive": "grid-stopped/attempts/woods1_alcs_c4_pairs_acs2tuher_random_goal_s45_a01/measurement/woods1_alcs_c4_pairs_acs2tuher_random_goal_s45/rows.jsonl",
+    "wcss": "grid/attempts/woods1_alcs_c4_pairs_acs2tuher_random_goal_s45_a01/measurement/woods1_alcs_c4_pairs_acs2tuher_random_goal_s45/rows.jsonl"
+  },
+  "woods1_alcs_acs2tuher_random_goal_s46": {
+    "sha256": "142768d34d073d03d84376cc54f6f4ccbd76afbca0be8e630afcc830a7c972cf",
+    "archive": "grid-stopped/attempts/woods1_alcs_c4_pairs_acs2tuher_random_goal_s46_a01/measurement/woods1_alcs_c4_pairs_acs2tuher_random_goal_s46/rows.jsonl",
+    "wcss": "grid/attempts/woods1_alcs_c4_pairs_acs2tuher_random_goal_s46_a01/measurement/woods1_alcs_c4_pairs_acs2tuher_random_goal_s46/rows.jsonl"
+  }
+}

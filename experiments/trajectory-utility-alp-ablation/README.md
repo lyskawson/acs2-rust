@@ -1,0 +1,57 @@
+# ALP in trajectory-utility copies
+
+[The pilot registration](plan.json) fixes the learning steps, references, causal
+contrasts, dose check and reporting rules. The two new arms use Random goal with
+λ = 1/2. Their names are `acs2tuher_random_goal_values_only` and
+`acs2tuher_random_goal_episode_goal_alp`. The control is
+`acs2tuher_random_goal`.
+
+The CLI accepts the arm names or `--tu-copy-update full`, `values_only` or
+`episode_goal_alp` with the Random goal agent. `--tu-alp-diagnostics` adds the
+route and ALP counters, population counts and the existing goal-reach and
+write-distance records. The registered command also supplies `--per-start`
+and `--second-test-cap 100`. The replay fields still count an episode-goal ALP
+draw as a full ALP-and-RL draw. The new `tu_alp.learning_steps` fields identify
+its distinct step and count empty values-only sets separately.
+
+## Pilot execution
+
+Run the driver on WCSS from the clean `~/acs2-tu` checkout at the pinned
+measurement commit. Create the empty study directory under the `~/tu_runs`
+symlink to Lustre first. The driver binds each allocation to the registration,
+records the grant and disk snapshots, and runs `sbatch --test-only` before
+submission. It checks all 140 source checksums directly in the prior 6a WCSS
+archive. The full-step controls depend on the build, and the 56 new-arm
+allocations depend on the entire full-step control wave. The full controls
+compare all checkpoints and pair records directly against 6a in binary64.
+An identity difference or a worker failure records STOP and prevents the
+dependent allocations from running.
+
+```bash
+cd ~/acs2-tu
+CODE=experiments/trajectory-utility-alp-ablation
+python3 -B "$CODE/pilot.py" submit "$(git rev-parse HEAD)"
+python3 -B "$CODE/pilot.py" status
+```
+
+The submit receipts bind job IDs, allocation limits, commands and checksums.
+A failed attempt keeps its STOP record, outputs and CPU charges. Reconcile all
+submissions and allocations before a retry. The driver leaves any unfinished
+submission intent in its receipt so it can be checked against the scheduler.
+
+Pull and verify the completed study copy against the WCSS checksums before
+finalizing. From the local checkout, with `ARCHIVES` set to the local original
+archive root, run the following. The finalizer also checks against the original
+6a archive files selected by the registered index and includes no new-arm
+success summary.
+
+```bash
+CODE=experiments/trajectory-utility-alp-ablation
+RUNS="$ARCHIVES/trajectory-utility-alp-ablation"
+python3 -B "$CODE/finalize.py" "$RUNS" "$ARCHIVES" "$RUNS/6a-inputs" "$RUNS/pilot-summary"
+python3 -B -m unittest discover -s "$CODE" -p 'test_*.py'
+```
+
+The finalizer exports pilot summaries and a final registration proposal. Commit
+that plan before any run beyond the pilot. The 1,064 remaining runs require
+explicit approval and a CPU-hour limit and will use the pilot binary.

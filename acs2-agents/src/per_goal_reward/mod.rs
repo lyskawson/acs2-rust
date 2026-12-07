@@ -1,6 +1,7 @@
 use std::mem::size_of;
 
-use acs2_core::ports::goal::Goal;
+use acs2_core::learning::replay::ReplaySample;
+use acs2_core::ports::goal::{Goal, GoalLayout};
 use acs2_core::representation::population::{ClassifierRef, Population};
 use acs2_core::support::config::Configuration;
 use acs2_core::support::rng::{shuffle, RandomSource};
@@ -183,32 +184,63 @@ impl<const G: usize> PerGoalRewards<G> {
         drawn: &acs2_trajectory::DrawnSample<G, M>,
         time: u64,
         rng: &mut dyn RandomSource,
-    ) {
+    ) -> learning::AlpOutcomes {
+        let sample = &drawn.scored.sample;
+        assert_eq!(GoalLayout::<S, G, M>::split(&sample.state).1, drawn.goal);
+        assert_eq!(GoalLayout::<S, G, M>::split(&sample.next_state).1, drawn.goal);
+        self.goal_index(&drawn.goal);
+        let (sets, outcomes) = self.learn_alp(population, config, sample, time, rng);
+        self.learn_rl(population, config, drawn, &sets.action_set);
+        outcomes
+    }
+
+    pub(crate) fn learn_alp<const M: usize>(
+        &mut self,
+        population: &mut Population<M>,
+        config: &Configuration,
+        sample: &ReplaySample<M>,
+        time: u64,
+        rng: &mut dyn RandomSource,
+    ) -> (learning::AlpSets, learning::AlpOutcomes) {
         assert!(!config.do_ga, "per-goal reward agents require GA disabled");
         assert_eq!(self.entries.len(), population.len());
-        let sample = &drawn.scored.sample;
-        assert_eq!(
-            acs2_core::ports::goal::GoalLayout::<S, G, M>::split(&sample.state).1,
-            drawn.goal
-        );
-        assert_eq!(
-            acs2_core::ports::goal::GoalLayout::<S, G, M>::split(&sample.next_state).1,
-            drawn.goal
-        );
-        self.goal_index(&drawn.goal);
         let matched = population.form_match_set(&sample.state);
         let mut sets = learning::AlpSets {
             action_set: population.form_action_set(&matched, sample.action),
             next_matched: population.form_match_set(&sample.next_state),
         };
-        learning::apply_alp(self, population, &mut sets, sample, time, config, rng);
+        let outcomes = learning::apply_alp(self, population, &mut sets, sample, time, config, rng);
+        (sets, outcomes)
+    }
+
+    pub(crate) fn learn_values_only<const M: usize>(
+        &mut self,
+        population: &Population<M>,
+        config: &Configuration,
+        drawn: &acs2_trajectory::DrawnSample<G, M>,
+    ) -> bool {
+        let sample = &drawn.scored.sample;
+        let matched = population.form_match_set(&sample.state);
+        let action_set = population.form_action_set(&matched, sample.action);
+        self.learn_rl(population, config, drawn, &action_set);
+        action_set.is_empty()
+    }
+
+    fn learn_rl<const M: usize>(
+        &mut self,
+        population: &Population<M>,
+        config: &Configuration,
+        drawn: &acs2_trajectory::DrawnSample<G, M>,
+        action_set: &[ClassifierRef],
+    ) {
+        let sample = &drawn.scored.sample;
         let next_matched = population.form_match_set(&sample.next_state);
         let bootstrap = if sample.done {
             0.0
         } else {
             self.bootstrap(population, &next_matched, &drawn.goal)
         };
-        self.update_values(config, &sets.action_set, &drawn.goal,
+        self.update_values(config, action_set, &drawn.goal,
             sample.reward, bootstrap, drawn.provenance.origin);
     }
 

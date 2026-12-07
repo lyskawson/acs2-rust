@@ -1,0 +1,90 @@
+import copy
+import unittest
+
+from finalize import forecast
+from pilot import accounting, missions
+from study import (ARMS, FULL, VALUES, S1, checked_arm, pilot_runs, registration, verify_identity)
+
+
+class PilotRegistration(unittest.TestCase):
+    def test_cells_limits_and_throttles_are_derived_from_the_registration(self):
+        plan, configs, _ = registration()
+        runs = pilot_runs(plan, configs)
+        grouped = missions(plan, configs)
+        self.assertEqual(len(runs), 196)
+        self.assertEqual(grouped['build']['runs'], [])
+        scheduled = [run for value in grouped.values() for run in value['runs']]
+        self.assertCountEqual(runs, scheduled)
+        for phase, expected in (('full', 140), ('new', 56)):
+            jobs = [job for name, job in grouped.items() if name.startswith(phase)]
+            self.assertEqual(sum(len(job['runs']) for job in jobs), expected)
+            self.assertLessEqual(sum(job['slots'] for job in jobs), 40)
+            self.assertGreater(len({len(job['runs']) for job in jobs}), 1)
+        self.assertLess(sum(job['limit'] * (len(job['runs']) or 1) for job in grouped.values()), 250 * 3600)
+        self.assertEqual(set(map(checked_arm, ARMS)), set(ARMS))
+        for name in ('acs2tuher_trial_update', 'acs2tuher_random_goal_p1of4', S1 + '_v2', VALUES + '_v2'):
+            with self.assertRaises(ValueError):
+                checked_arm(name)
+
+    def test_accounting_uses_array_allocations_and_cpu_reservations(self):
+        ledger = [
+            dict(job=19, manifest=dict(limit=600, runs=[])),
+            dict(job=20, manifest=dict(limit=180, runs=[{}, {}])),
+            dict(job=45, manifest=dict(limit=240, runs=[{}])),
+        ]
+        data = """JobID|JobIDRaw|State|ExitCode|CPUTimeRAW
+19|19|COMPLETED|0:0|51
+20_0|201|COMPLETED|0:0|77
+20_0|201|COMPLETED|0:0|77
+20_0.batch|201.batch|COMPLETED|0:0|72
+45_0|451|FAILED|1:0|61
+"""
+        state = accounting(ledger, data)
+        self.assertEqual(state['spent_seconds'], 189)
+        self.assertEqual(state['reserved_seconds'], 180)
+        self.assertEqual(state['pending'], ['20_1'])
+        self.assertEqual(state['failed'], ['45_0'])
+        with self.assertRaises(ValueError):
+            accounting(ledger, data + '20_0|201|COMPLETED|0:0|78\n')
+
+    def test_forecast_uses_matching_seed_and_maze_and_reserves_with_attempt_margin(self):
+        plan, _, _ = registration()
+        values, episode = plan['arms']
+        costs = [
+            dict(task='maze4', arm=FULL, seed=seed, allocation_cpu_seconds=value)
+            for seed, value in zip(range(42, 47), (100, 80, 110, 150, 100))
+        ] + [
+            dict(task='maze4', arm=values, seed=42, allocation_cpu_seconds=75),
+            dict(task='maze4', arm=episode, seed=42, allocation_cpu_seconds=120),
+        ]
+        past = {('maze4', seed): {'measurement_step_or_allocation_cpu_seconds': str(100 + (seed - 42) * 10)}
+                for seed in range(42, 62)}
+        lower, higher = forecast(costs, past)
+        self.assertEqual(lower['forecast_cpu_seconds'], 2850)
+        self.assertEqual(higher['forecast_cpu_seconds'], 4560)
+        self.assertEqual(lower['limit_seconds'], 540)
+        self.assertEqual(higher['limit_seconds'], 780)
+        self.assertEqual(higher['reservation_cpu_seconds'], 19 * 780)
+
+    def test_identity_checks_binary64_pair_values_at_each_checkpoint(self):
+        shared = dict(task='maze4', agent=FULL, seed=42, trajectory_utility=dict(cost={'cpu_seconds': 1.0}))
+        archive = [
+            dict(shared, nominal_step=point, knowledge=knowledge,
+                 evaluation_blocks={name: dict(evaluation_pairs=1, starts=[dict(value=value)])
+                                    for name in ('training', 'validation', 'test')})
+            for point, knowledge, value in [(1000, 0.1, 0.25), (3000, 0.4, -0.0)]
+        ]
+        run = dict(task='maze4', arm=FULL, seed=42, targets=[1000, 3000])
+        actual = copy.deepcopy(archive)
+        actual[-1]['test_caps'] = {'extended': 'new'}
+        actual[-1]['tu_alp'] = {'new': 'counter'}
+        self.assertEqual(verify_identity(actual, archive, run)['pair_records']['test'], 2)
+        actual[-1]['evaluation_blocks']['test']['starts'][0]['value'] = 0.0
+        with self.assertRaisesRegex(ValueError, '3000'):
+            verify_identity(actual, archive, run)
+        with self.assertRaises(ValueError):
+            verify_identity(actual[:1], archive, run)
+
+
+if __name__ == '__main__':
+    unittest.main()

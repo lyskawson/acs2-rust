@@ -1,5 +1,5 @@
 use acs2_agents::acs2tuher::{
-    ByRoute, CopyFirstReach, GoalReachCounters, Measurements, ReachFilter, UtilityConfiguration,
+    AlpMeasurements, AlpOutcomes, ByRoute, CopyFirstReach, GoalReachCounters, Measurements, ReachFilter, UtilityConfiguration,
     CANDIDATE_STREAM, DOSE_FALLBACK_STREAM, ROUTE_STREAM,
 };
 use serde_json::{json, Value};
@@ -13,6 +13,9 @@ pub(super) fn parameters(config: UtilityConfiguration) -> Value {
         "candidate_stream": CANDIDATE_STREAM,
         "route_probabilities": {"original": 1.0 / 3.0, "hindsight": (1.0 - config.tu_share) * (2.0 / 3.0), "trajectory_utility": config.tu_share * (2.0 / 3.0)}
     });
+    if config.copy_update != acs2_agents::acs2tuher::TuCopyUpdate::Full {
+        parameters["copy_update"] = json!(config.copy_update.name());
+    }
     if config.tu_share != 0.5 {
         parameters["tu_share"] = json!(config.tu_share);
     }
@@ -24,6 +27,65 @@ pub(super) fn parameters(config: UtilityConfiguration) -> Value {
         parameters["dose_fallback_stream"] = json!(DOSE_FALLBACK_STREAM);
     }
     parameters
+}
+
+pub(super) fn alp(stats: AlpMeasurements, utility: Measurements) -> Value {
+    let requested = utility.draw_requests;
+    let realized = ByRoute {
+        original: requested.original + utility.hindsight_fallbacks + utility.tu_fallbacks,
+        hindsight: requested.hindsight - utility.hindsight_fallbacks,
+        trajectory_utility: requested.trajectory_utility - utility.tu_fallbacks,
+    };
+    let total = requested.original + requested.hindsight + requested.trajectory_utility;
+    let fractions = |counts: ByRoute| {
+        let share = |count| (total != 0).then(|| count as f64 / total as f64);
+        json!({
+            "original": share(counts.original),
+            "hindsight": share(counts.hindsight),
+            "trajectory_utility": share(counts.trajectory_utility),
+        })
+    };
+    let outcome = |counts: AlpOutcomes| {
+        json!({
+            "steps": counts.steps,
+            "expected": counts.expected,
+            "unexpected": counts.unexpected,
+            "children_inserted": counts.children_inserted,
+            "covering_inserted": counts.covering_inserted,
+            "numerosity_added_to_existing": counts.numerosity_added_to_existing,
+            "removed": counts.removed,
+        })
+    };
+    json!({
+        "routes": {
+            "requested": by_route(requested),
+            "requested_share": fractions(requested),
+            "realized": by_route(realized),
+            "realized_share": fractions(realized),
+            "fallbacks": by_route(ByRoute {
+                original: 0,
+                hindsight: utility.hindsight_fallbacks,
+                trajectory_utility: utility.tu_fallbacks,
+            }),
+        },
+        "learning_steps": {
+            "full": stats.learning_steps.full,
+            "values_only": stats.learning_steps.values_only,
+            "values_only_empty_action_set": stats.learning_steps.values_only_empty_action_set,
+            "episode_goal_alp": stats.learning_steps.episode_goal_alp,
+        },
+        "alp_by_route": {
+            "original": outcome(stats.alp.original),
+            "hindsight": outcome(stats.alp.hindsight),
+            "trajectory_utility": outcome(stats.alp.trajectory_utility),
+        },
+        "population": {
+            "classifiers": stats.population.classifiers,
+            "numerosity": stats.population.numerosity,
+            "goal_classifiers": stats.population.goal_classifiers,
+            "goal_numerosity": stats.population.goal_numerosity,
+        }
+    })
 }
 
 pub(super) fn goal_reach<const G: usize>(stats: &GoalReachCounters<G>) -> Value {
