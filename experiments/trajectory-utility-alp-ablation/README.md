@@ -36,9 +36,10 @@ python3 -B "$CODE/pilot.py" status
 
 The submit receipts bind job IDs, allocation limits, commands and checksums.
 A failed attempt keeps its STOP record, outputs and CPU charges. After a
-submission failure, use `pilot.py retry-submission <commit>` from the pinned
+recorded infrastructure failure, use `pilot.py retry-infrastructure <commit>` from the pinned
 checkout after every accepted job reaches a terminal state. This command
-archives the failed attempt and carries its spent CPU forward. It requires a
+archives the failed attempt, carries its spent CPU forward, and reuses a
+completed build with its original provenance. It requires a
 separate recovery if any measurement completed. The driver leaves unfinished
 submission intent in its receipt for reconciliation against the scheduler.
 

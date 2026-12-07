@@ -1,8 +1,12 @@
 import copy
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
 import unittest
 
 from finalize import forecast
-from pilot import accounting, missions
+from pilot import accounting, measure, missions
 from study import (ARMS, FULL, VALUES, S1, checked_arm, pilot_runs, registration, verify_identity)
 
 
@@ -58,6 +62,19 @@ class PilotRegistration(unittest.TestCase):
         self.assertEqual(stopped['reserved_seconds'], 0)
         self.assertCountEqual(stopped['failed'], ['20_1', '45_0'])
 
+
+    def test_measurement_collects_child_cpu_and_rss_and_detects_exit_errors(self):
+        with tempfile.TemporaryDirectory() as work:
+            stop = Path(work) / 'STOP.json'
+            usage = measure([sys.executable, '-c', 'sum(range(10000))'], 5, stop)
+            self.assertGreater(usage['cpu_seconds'], 0)
+            self.assertGreater(usage['elapsed_seconds'], 0)
+            self.assertGreater(usage['peak_rss_kib'], 0)
+            with self.assertRaises(subprocess.CalledProcessError) as error:
+                measure([sys.executable, '-c', 'raise SystemExit(7)'], 5, stop)
+            self.assertEqual(error.exception.returncode, 7)
+            with self.assertRaises(TimeoutError):
+                measure([sys.executable, '-c', 'import time; time.sleep(10)'], 0, stop)
 
     def test_forecast_uses_matching_seed_and_maze_and_reserves_with_attempt_margin(self):
         plan, _, _ = registration()

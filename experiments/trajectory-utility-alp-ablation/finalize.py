@@ -76,7 +76,8 @@ def finalize(runs, archives, original, output):
         raise ValueError('pilot is incomplete or stopped')
     successes = {row['JobIDRaw']: row for row in accounting['records']
                  if row['State'] == 'COMPLETED' and row['ExitCode'] == '0:0'}
-    if len(successes) != 197:
+    expected = len(pilot_runs(plan, configs)) + int((runs / 'submissions/build.json').is_file())
+    if len(successes) != expected:
         raise ValueError('missing allocated pilot runs or build')
     costs, identity, diagnostics, route_rows, reach_rows = [], [], [], [], []
     s1 = s1_process_costs(archives, plan)

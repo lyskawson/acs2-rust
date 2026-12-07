@@ -5,7 +5,7 @@ from pathlib import Path
 import shutil
 import signal
 import subprocess
-from time import monotonic
+from time import monotonic, sleep
 
 from study import (ARCHIVE, EXPERIMENTS, FULL, HERE, REPO, command, compare_original, digest,
                    pilot_runs, read, reference_cells, registration, rows, run_key, validate_row)
@@ -119,14 +119,23 @@ def account():
 
 def preserve_failed_submission():
     stop = ROOT / 'STOP.json'
-    if read(stop).get('action') != 'submit':
-        raise ValueError('only a stopped submission can be retried by this command')
+    reason = read(stop)
+    if reason.get('action') != 'submit' and reason['error'] != "[Errno 2] No such file or directory: '/usr/bin/time'":
+        raise ValueError('this recovery is limited to the recorded infrastructure failures')
     state = account()
     if state['pending'] or state['reserved_seconds']:
         raise ValueError('stopped pilot allocations are still in SLURM')
     if list((ROOT / 'attempts').glob('*/completion.json')):
         raise ValueError('recovery requires preserving successful measurements and their binary')
     build = read(ROOT / 'submissions/build.json')
+    built = BINARY.is_file()
+    if built:
+        proof = read(BINARY.with_suffix('.json'))
+        build_job = str(build['job'])
+        if (proof['commit'] != build['manifest']['commit'] or proof['sha256'] != digest(BINARY)
+                or not any(row['JobID'] == build_job and row['State'] == 'COMPLETED'
+                           and row['ExitCode'] == '0:0' for row in state['records'])):
+            raise ValueError('stopped pilot binary lacks a successful pinned build')
     prior = ROOT / 'prior-attempts' / str(build['job'])
     prior.mkdir(parents=True, exist_ok=False)
     atomic_json(prior / 'accounting.json', state)
@@ -134,6 +143,7 @@ def preserve_failed_submission():
         (ROOT / name).rename(prior / name)
     for event in ROOT.glob('STOP-event-*.json'):
         event.rename(prior / event.name)
+    return prior / 'build' / BINARY.name if built else None
 
 
 def grant(reservation, tasks, maximum):
@@ -169,8 +179,11 @@ def submit(commit, retry=False):
     plan, configs, _ = registration()
     pilot = plan['pilot']
     work = missions(plan, configs)
-    if retry:
-        preserve_failed_submission()
+    reused = preserve_failed_submission() if retry else None
+    measurement_commit = commit
+    if reused is not None:
+        work.pop('build')
+        measurement_commit = read(reused.with_suffix('.json'))['commit']
     reserve = sum(m['limit'] * (len(m['runs']) or 1) for m in work.values())
     require_budget(earlier_seconds(), dict(spent_seconds=0, reserved_seconds=0), reserve,
                    pilot['cpu_hour_limit_including_reservations'])
@@ -182,6 +195,9 @@ def submit(commit, retry=False):
             raise ValueError(f'changed original 6a archive input {key}')
     for name in ('assignments', 'submissions', 'attempts', 'build', 'logs'):
         (ROOT / name).mkdir(exist_ok=False)
+    if reused is not None:
+        shutil.copy2(reused, BINARY)
+        shutil.copy2(reused.with_suffix('.json'), BINARY.with_suffix('.json'))
     accepted = defaultdict(list)
     previous = None
     for name, allocation in work.items():
@@ -191,8 +207,8 @@ def submit(commit, retry=False):
             previous = phase
         if (ROOT / 'STOP.json').exists():
             raise ValueError('pilot stopped')
-        manifest = dict(allocation, commit=commit, name=name, registration=digest(HERE / 'plan.json'),
-                        original_index=digest(HERE / 'reference-cells.json'))
+        manifest = dict(allocation, commit=measurement_commit, operations=commit, name=name,
+                        registration=digest(HERE / 'plan.json'), original_index=digest(HERE / 'reference-cells.json'))
         assignment = ROOT / 'assignments' / f'{name}.json'
         receipt = ROOT / 'submissions' / assignment.name
         atomic_json(assignment, manifest)
@@ -206,7 +222,8 @@ def submit(commit, retry=False):
             args.append(f"--array=0-{count - 1}%{allocation['slots']}")
         if phase != 'build':
             after = accepted['build'] if phase == 'full' else accepted['full']
-            args.extend(['--dependency=afterok:' + ':'.join(map(str, after)), '--kill-on-invalid-dep=yes'])
+            if after:
+                args.extend(['--dependency=afterok:' + ':'.join(map(str, after)), '--kill-on-invalid-dep=yes'])
         args += [str(JOB), str(HERE / 'pilot.py'), str(assignment), digest(assignment)]
         charge = manifest['limit'] * (count or 1)
         balance = account()
@@ -241,6 +258,33 @@ def allocation(manifest, partition, memory):
     return index, detail, manifest['limit'] - seconds(fields['RunTime']) - 15
 
 
+def measure(args, available, stop):
+    started = monotonic()
+    process = subprocess.Popen(args, start_new_session=True)
+    try:
+        while True:
+            pid, status, usage = os.wait4(process.pid, os.WNOHANG)
+            if pid:
+                process.returncode = os.waitstatus_to_exitcode(status)
+                if process.returncode:
+                    raise subprocess.CalledProcessError(process.returncode, args)
+                return dict(cpu_seconds=usage.ru_utime + usage.ru_stime,
+                            elapsed_seconds=monotonic() - started, peak_rss_kib=usage.ru_maxrss)
+            if stop.exists():
+                raise ValueError('another allocation stopped the pilot')
+            remaining = available - (monotonic() - started)
+            if remaining <= 0:
+                raise TimeoutError('measurement exceeded its allocation')
+            sleep(min(0.25, remaining))
+    finally:
+        if process.returncode is None:
+            try:
+                os.killpg(process.pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+            process.wait()
+
+
 def worker(path, checksum):
     stop = ROOT / 'STOP.json'
     if stop.exists():
@@ -249,7 +293,7 @@ def worker(path, checksum):
         if path.parent != ROOT / 'assignments':
             raise ValueError('assignment is outside pilot')
         manifest = load_plan(path, checksum)
-        pin(manifest['commit'])
+        pin(manifest['operations'])
         plan, configs, preset = registration()
         pilot = plan['pilot']
         name = manifest['name']
@@ -279,29 +323,7 @@ def worker(path, checksum):
         args = command(BINARY, run, cfg, out)
         atomic_json(run_path / 'run.json', dict(run=run, command=args, allocation=detail,
                                                job=os.environ['SLURM_JOB_ID'], manifest=manifest))
-        timing = run_path / 'resources.txt'
-        with subprocess.Popen(['/usr/bin/time', '-f', '%U %S %e %M', '-o', str(timing), *args],
-                              start_new_session=True) as process:
-            deadline = monotonic() + available
-            try:
-                while process.poll() is None:
-                    if stop.exists():
-                        raise ValueError('another allocation stopped the pilot')
-                    step = min(3, deadline - monotonic())
-                    if step <= 0:
-                        raise TimeoutError('measurement exceeded its allocation')
-                    try:
-                        process.wait(timeout=step)
-                    except subprocess.TimeoutExpired:
-                        continue
-                if process.returncode:
-                    raise subprocess.CalledProcessError(process.returncode, args)
-            finally:
-                if process.poll() is None:
-                    os.killpg(process.pid, signal.SIGKILL)
-        user, kernel, elapsed, rss = timing.read_text().split()
-        atomic_json(run_path / 'process-resources.json', dict(cpu_seconds=float(user) + float(kernel),
-                                                             elapsed_seconds=float(elapsed), peak_rss_kib=int(rss)))
+        atomic_json(run_path / 'process-resources.json', measure(args, available, stop))
         measured = rows(out)
         if len(measured) != len(run['targets']):
             raise ValueError('measurement is missing checkpoint rows')
@@ -330,12 +352,12 @@ def status():
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser()
-    parser.add_argument('action', choices=['submit', 'retry-submission', 'status', 'worker'])
+    parser.add_argument('action', choices=['submit', 'retry-infrastructure', 'status', 'worker'])
     parser.add_argument('args', nargs='*')
     parsed = parser.parse_args()
-    if parsed.action in ('submit', 'retry-submission'):
+    if parsed.action in ('submit', 'retry-infrastructure'):
         try:
-            submit(*parsed.args, retry=parsed.action == 'retry-submission')
+            submit(*parsed.args, retry=parsed.action == 'retry-infrastructure')
         except BaseException as error:
             if (ROOT / 'submissions').is_dir():
                 stop_phase(ROOT / 'STOP.json', dict(error=str(error), action=parsed.action))
