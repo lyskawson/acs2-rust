@@ -46,6 +46,18 @@ class PilotRegistration(unittest.TestCase):
         self.assertEqual(state['failed'], ['45_0'])
         with self.assertRaises(ValueError):
             accounting(ledger, data + '20_0|201|COMPLETED|0:0|78\n')
+        shared = data + '20_1|20|PENDING|0:0|0\n20_0|20|PENDING|0:0|0\n'
+        pending = accounting(ledger, shared)
+        self.assertEqual(pending['pending'], ['20_1'])
+        self.assertEqual(pending['spent_seconds'], 189)
+        self.assertEqual(pending['reserved_seconds'], 180)
+        self.assertEqual(pending['failed'], ['45_0'])
+        cancelled = data + '20_1|20|CANCELLED|0:0|0\n'
+        stopped = accounting(ledger, cancelled)
+        self.assertEqual(stopped['spent_seconds'], 189)
+        self.assertEqual(stopped['reserved_seconds'], 0)
+        self.assertCountEqual(stopped['failed'], ['20_1', '45_0'])
+
 
     def test_forecast_uses_matching_seed_and_maze_and_reserves_with_attempt_margin(self):
         plan, _, _ = registration()

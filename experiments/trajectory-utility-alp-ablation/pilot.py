@@ -64,15 +64,23 @@ def missions(plan, configs):
 
 
 def accounting(ledger, raw):
-    unique = {}
+    allocated = {}
+    placeholders = {}
     for row in allocation_rows(raw):
+        state = row['State'].split()[0].split('+')[0]
+        if state in ('PENDING', 'CANCELLED') and int(row['CPUTimeRAW'] or 0) == 0:
+            placeholders[row['JobID']] = row
+            continue
         ident = row['JobIDRaw']
-        if ident in unique and unique[ident] != row:
-            raise ValueError(f'conflicting accounting for {ident}')
-        unique[ident] = row
+        if ident in allocated and allocated[ident] != row:
+            raise ValueError(f'conflicting accounting for allocated job {ident}')
+        allocated[ident] = row
     indexed = defaultdict(list)
-    for row in unique.values():
+    for row in allocated.values():
         indexed[row['JobID']].append(row)
+    for task, row in placeholders.items():
+        if not indexed[task]:
+            indexed[task].append(row)
     result = dict(spent_seconds=0, reserved_seconds=0, pending=[], failed=[], records=[])
     for receipt in ledger:
         if receipt['job'] is None:
@@ -94,12 +102,38 @@ def accounting(ledger, raw):
     return result
 
 
+def earlier_seconds():
+    return sum(read(path)['spent_seconds'] for path in (ROOT / 'prior-attempts').glob('*/accounting.json'))
+
+
 def account():
     ledger = [read(path) for path in sorted((ROOT / 'submissions').glob('*.json'))]
-    raw = call(['sacct', '-X', '--array', '--duplicates', '-n', '-P', '-j', ','.join(str(row['job']) for row in ledger),
+    raw = call(['sacct', '-X', '--array', '--duplicates', '-n', '-P',
+                '-j', ','.join(str(row['job']) for row in ledger),
                 '-o', 'JobID,JobIDRaw,State,ExitCode,CPUTimeRAW,ElapsedRaw,Start,End,NodeList']) if ledger else ''
     header = 'JobID|JobIDRaw|State|ExitCode|CPUTimeRAW|ElapsedRaw|Start|End|NodeList\n'
-    return dict(accounting(ledger, header + raw), raw=header + raw)
+    state = accounting(ledger, header + raw)
+    return dict(state, raw=header + raw,
+                total_spent_seconds=state['spent_seconds'] + earlier_seconds())
+
+
+def preserve_failed_submission():
+    stop = ROOT / 'STOP.json'
+    if read(stop).get('action') != 'submit':
+        raise ValueError('only a stopped submission can be retried by this command')
+    state = account()
+    if state['pending'] or state['reserved_seconds']:
+        raise ValueError('stopped pilot allocations are still in SLURM')
+    if list((ROOT / 'attempts').glob('*/completion.json')):
+        raise ValueError('recovery requires preserving successful measurements and their binary')
+    build = read(ROOT / 'submissions/build.json')
+    prior = ROOT / 'prior-attempts' / str(build['job'])
+    prior.mkdir(parents=True, exist_ok=False)
+    atomic_json(prior / 'accounting.json', state)
+    for name in ('assignments', 'submissions', 'attempts', 'build', 'logs', 'STOP.json'):
+        (ROOT / name).rename(prior / name)
+    for event in ROOT.glob('STOP-event-*.json'):
+        event.rename(prior / event.name)
 
 
 def grant(reservation, tasks, maximum):
@@ -130,13 +164,15 @@ def disk(phase):
     ))
 
 
-def submit(commit):
+def submit(commit, retry=False):
     pin(commit)
     plan, configs, _ = registration()
     pilot = plan['pilot']
     work = missions(plan, configs)
+    if retry:
+        preserve_failed_submission()
     reserve = sum(m['limit'] * (len(m['runs']) or 1) for m in work.values())
-    require_budget(0, dict(spent_seconds=0, reserved_seconds=0), reserve,
+    require_budget(earlier_seconds(), dict(spent_seconds=0, reserved_seconds=0), reserve,
                    pilot['cpu_hour_limit_including_reservations'])
     grant(reserve, sum(len(m['runs']) or 1 for m in work.values()), pilot['max_submitted_jobs_including_mpx'])
     refs = reference_cells(plan, configs)
@@ -176,7 +212,7 @@ def submit(commit):
         balance = account()
         if balance['failed']:
             raise ValueError('prior pilot allocation failed')
-        committed = require_budget(0, balance, charge, pilot['cpu_hour_limit_including_reservations'])
+        committed = require_budget(earlier_seconds(), balance, charge, pilot['cpu_hour_limit_including_reservations'])
         evidence = grant(charge, count or 1, pilot['max_submitted_jobs_including_mpx'])
         tested = call(args[:1] + ['--test-only'] + args[1:])
         intent = dict(manifest=manifest, command=args, test_only=tested, committed=committed,
@@ -294,12 +330,12 @@ def status():
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser()
-    parser.add_argument('action', choices=['submit', 'status', 'worker'])
+    parser.add_argument('action', choices=['submit', 'retry-submission', 'status', 'worker'])
     parser.add_argument('args', nargs='*')
     parsed = parser.parse_args()
-    if parsed.action == 'submit':
+    if parsed.action in ('submit', 'retry-submission'):
         try:
-            submit(*parsed.args)
+            submit(*parsed.args, retry=parsed.action == 'retry-submission')
         except BaseException as error:
             if (ROOT / 'submissions').is_dir():
                 stop_phase(ROOT / 'STOP.json', dict(error=str(error), action=parsed.action))

@@ -35,9 +35,12 @@ python3 -B "$CODE/pilot.py" status
 ```
 
 The submit receipts bind job IDs, allocation limits, commands and checksums.
-A failed attempt keeps its STOP record, outputs and CPU charges. Reconcile all
-submissions and allocations before a retry. The driver leaves any unfinished
-submission intent in its receipt so it can be checked against the scheduler.
+A failed attempt keeps its STOP record, outputs and CPU charges. After a
+submission failure, use `pilot.py retry-submission <commit>` from the pinned
+checkout after every accepted job reaches a terminal state. This command
+archives the failed attempt and carries its spent CPU forward. It requires a
+separate recovery if any measurement completed. The driver leaves unfinished
+submission intent in its receipt for reconciliation against the scheduler.
 
 Pull and verify the completed study copy against the WCSS checksums before
 finalizing. From the local checkout, with `ARCHIVES` set to the local original

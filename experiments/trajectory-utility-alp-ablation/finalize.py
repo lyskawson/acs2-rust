@@ -126,7 +126,7 @@ def finalize(runs, archives, original, output):
         study=HERE.name, stage='registered_after_pilot_before_grid',
         draft_sha256=digest(HERE / 'plan.json'), measurement_commit=binary['commit'],
         binary_sha256=binary['sha256'], pilot_accounting_sha256=digest(runs / 'accounting.json'),
-        pilot_spent_cpu_seconds=accounting['spent_seconds'], remaining_runs=sum(r['runs'] for r in future),
+        pilot_spent_cpu_seconds=accounting['total_spent_seconds'], remaining_runs=sum(r['runs'] for r in future),
         forecast_cpu_seconds=sum(r['forecast_cpu_seconds'] for r in future),
         reservation_cpu_seconds=sum(r['reservation_cpu_seconds'] for r in future),
         limits=[{key: r[key] for key in ('task', 'arm', 'limit_seconds')} for r in future],
@@ -148,7 +148,7 @@ def finalize(runs, archives, original, output):
         median_process_cpu_ratio_to_s1={arm: median(r['process_cpu_ratio_to_s1'] for r in costs if r['arm'] == arm)
                                        for arm in (FULL, *NEW)},
         peak_rss_kib={arm: max(r['peak_rss_kib'] for r in costs if r['arm'] == arm) for arm in (FULL, *NEW)},
-        pilot_cpu_seconds=accounting['spent_seconds'],
+        pilot_cpu_seconds=accounting['total_spent_seconds'],
     ))
 
 
