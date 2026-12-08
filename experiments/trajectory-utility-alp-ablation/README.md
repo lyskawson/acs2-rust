@@ -92,3 +92,30 @@ cancel pending gates. For an unresolved submission intent, verify the job in
 Slurm and run `grid.py reconcile <assignment> <job-id>` to attach its ID to
 the saved receipt. Preserve STOP, completed results and receipts after an
 incident. A retry requires approval and a recovery plan charging every attempt.
+
+## Registered outputs
+
+Copy the grid directory back from Lustre and compare the file checksums before
+analysis. Use the same archive root as the pilot. The analysis verifies the
+grid ledger against Slurm accounting, the pinned pilot binary, the per-run
+receipts and all checkpoint files. It repeats the full-step identity check
+against the original 6a archives before using the pilot as the descriptive
+100-step comparison.
+
+```bash
+CODE=experiments/trajectory-utility-alp-ablation
+RUNS="$ARCHIVES/trajectory-utility-alp-ablation"
+python3 -B "$CODE/registered_results.py" "$RUNS" "$ARCHIVES" "$OUT"
+uv run --project tools python -B "$CODE/registered_figures.py" "$OUT" "$OUT/figures"
+python3 -B "$CODE/check_registered_outputs.py" "$OUT"
+```
+
+The analysis writes the maze-level paired comparisons, eligibility labels and
+group counts, time and distance views, dose check, learning diagnostics,
+descriptive curves and process costs. The 100-step comparison tests contrast 3.
+The full step at 100 uses the five pilot seeds. Knowledge and trial success
+are plotted on the registered checkpoints. The figures include S+1 and the
+archived full-step evidence.
+
+Repeat the analysis and figures in a fresh directory, then pass that directory
+to `check_registered_outputs.py --compare` for the byte-for-byte output check.
