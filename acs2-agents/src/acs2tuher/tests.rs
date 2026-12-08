@@ -965,43 +965,52 @@ fn a_goal_visited_only_at_the_episode_start_is_unreached() {
 #[test]
 fn values_only_changes_only_tu_goal_entries_with_terminal_and_empty_cases() {
     let goals = [goal(2), goal(9)];
-    let mut store = TrajectoryStore::new(20);
-    let id = store.insert(trajectory(9, &[0, 1, 2])).unwrap();
-    let mut sampler = acs2_trajectory::Sampler::new(
-        learner(&goals).sampler().configuration(),
-        ChaChaRandomSource::from_seed(22),
-    );
     for (transition, action, expected) in [
         (0, 0, vec![(0, 4.0, 0.0), (3, 52.0, 0.0)]),
         (1, 0, vec![(1, 20.0, 16.0)]),
         (0, 1, vec![]),
     ] {
-        let learner = learner(&goals);
-        let mut sample = sampler.draw_routed::<1, 1, 2>(
-            &store, (id, transition), &OBJECTIVE, DrawRoute::TrajectoryUtility(Some(goal(2))),
-        ).unwrap();
+        let mut learner = learner(&goals);
+        let mut rules = learner.population().classifiers().to_vec();
+        for (index, rule) in rules.iter_mut().enumerate() {
+            rule.set_mark(&Perception::new([Token(0), Token(2)]));
+            rule.exp = 7 + index as u32;
+            rule.num = 3 + index as u32;
+            rule.talp = Some(8 + index as u64);
+            rule.tga = 15 + index as u64;
+            rule.tav = 4.25 + index as f64;
+        }
+        let rewards = learner.per_goal_rewards().unwrap().clone();
+        learner = learner.with_population(Population::from_classifiers(rules));
+        *learner.per_goal_rewards_mut().unwrap() = rewards;
+        let mut env = TwoSteps::default();
+        let (id, _) = learner.collect_episode(&mut env);
+        let mut sample = learner.draw_routed(
+            (id, transition), &env, DrawRoute::TrajectoryUtility(Some(goal(2))),
+        );
         sample.scored.sample.action = action;
         assert_eq!(sample.scored.sample.done, transition == 1);
-        let population = learner.population();
-        let before = format!("{:?}", population.classifiers());
-        let mut values = learner.per_goal_rewards().unwrap().clone();
-        let mut expected_values = values.clone();
-        let empty = values.learn_values_only(population, learner.config(), &sample);
-        assert_eq!(empty, expected.is_empty());
+        let before = format!("{:?}", learner.population().classifiers());
+        let mut expected_values = learner.per_goal_rewards().unwrap().clone();
+        let result = learner.observe_and_learn_tu(&sample, 42, TuCopyUpdate::ValuesOnly);
+        assert!(matches!(result, CopyLearning::ValuesOnly { empty } if empty == expected.is_empty()));
+        assert_eq!(learner.counts().values_only, 1);
+        assert_eq!(learner.counts().full, 0);
+        let values = learner.per_goal_rewards().unwrap();
         for &(reference, r, ir) in &expected {
             let value = expected_values.entry_mut(reference, &goal(2));
             value.r = r;
             value.ir = ir;
             value.updated = true;
         }
-        for reference in 0..population.len() {
+        for reference in 0..learner.population().len() {
             for goal in &goals {
                 assert_eq!(values.entry(reference, goal), expected_values.entry(reference, goal));
             }
         }
         assert_eq!(values.updates().relabeled, expected.len() as u64);
         assert_eq!(values.updates().original, 0);
-        assert_eq!(format!("{:?}", population.classifiers()), before);
+        assert_eq!(format!("{:?}", learner.population().classifiers()), before);
     }
 }
 

@@ -1,13 +1,16 @@
 import copy
+import json
+import os
 from pathlib import Path
 import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
-from finalize import forecast, wave_cells
-from pilot import accounting, measure, missions
-from study import (ARMS, FULL, VALUES, S1, checked_arm, pilot_runs, registration, verify_identity)
+from finalize import finalize, forecast, wave_cells
+from pilot import accounting, grant, measure, missions
+from study import (ARMS, HERE, FULL, VALUES, S1, checked_arm, pilot_runs, registration, run_key, validate_row, verify_identity)
 
 
 class PilotRegistration(unittest.TestCase):
@@ -95,6 +98,64 @@ class PilotRegistration(unittest.TestCase):
         self.assertEqual(higher['limit_seconds'], 780)
         self.assertEqual(higher['reservation_cpu_seconds'], 19 * 780)
 
+    def test_full_step_allocation_can_raise_a_grid_limit(self):
+        plan, _, _ = registration()
+        costs = [dict(task='maze4', arm=FULL, seed=seed, allocation_cpu_seconds=value)
+                 for seed, value in zip(range(42, 47), (100, 110, 125, 400, 90))]
+        costs += [dict(task='maze4', arm=arm, seed=42, allocation_cpu_seconds=100)
+                  for arm in plan['arms']]
+        past = {('maze4', seed): {'measurement_step_or_allocation_cpu_seconds': '100'}
+                for seed in range(42, 62)}
+        for row in forecast(costs, past):
+            self.assertEqual(row['forecast_cpu_seconds'], 1900)
+            self.assertEqual(row['limit_seconds'], 840)
+            self.assertEqual(row['reservation_cpu_seconds'], 19 * 840)
+
+    def test_grant_counts_the_new_submission_against_all_account_jobs(self):
+        queue = ''.join(f'{job}|mpx|PD|0:10|1\n' for job in range(499))
+        with patch('pilot.call', side_effect=['0', 'hpc-alelys2099-1784823245|cpu=1200000', queue]):
+            self.assertEqual(grant(20, 1, 500)['count'], 499)
+        with patch('pilot.call', side_effect=['0', 'hpc-alelys2099-1784823245|cpu=1200000', queue]):
+            with self.assertRaisesRegex(ValueError, 'account job limit'):
+                grant(20, 2, 500)
+
+    def test_validator_rejects_mutations_of_a_real_values_only_pilot_row(self):
+        root = Path(os.environ.get('TU_ALP_PILOT', Path.home() / 'Desktop/tu-runs/trajectory-utility-alp-ablation'))
+        plan, configs, preset = registration()
+        run = next(run for run in pilot_runs(plan, configs) if run['task'] == 'maze4' and run['arm'] == VALUES)
+        with (root / 'attempts' / run_key(run) / 'rows.jsonl').open() as stream:
+            original = json.loads(next(stream))
+        parameters = (run, configs[run['task']], preset, original['commit'], run['targets'][0])
+        validate_row(original, *parameters)
+
+        learning = ('tu_alp', 'learning_steps')
+        legacy = ('learning_update_counts',)
+        tu_alp = ('tu_alp', 'alp_by_route', 'trajectory_utility')
+        full = original['tu_alp']['learning_steps']['full']
+        values = original['tu_alp']['learning_steps']['values_only']
+        self.assertGreater(min(full, values), 0)
+        cases = [
+            ('values-only count', [(learning + ('values_only',), values + 1),
+                                  (legacy + ('values_only',), values + 1),
+                                  (learning + ('full',), full - 1), (legacy + ('full',), full - 1)]),
+            ('numerosity', [(tu_alp + ('numerosity_added_to_existing',), 1)]),
+            ('mode', [(('agent_parameters', 'trajectory_utility', 'copy_update'), 'episode_goal_alp')]),
+            ('TU ALP', [(tu_alp + ('steps',), 1)]),
+            ('requested dose', [(('goal_reach', 'requested_tu_share'), 0.30)]),
+            ('long test', [(('test_caps', 'extended', 'cap'), 101)]),
+            ('extra RL step', [(learning + ('full',), full + 1), (legacy + ('full',), full + 1)]),
+        ]
+        for label, changes in cases:
+            with self.subTest(label=label):
+                mutated = copy.deepcopy(original)
+                for path, value in changes:
+                    parent = mutated
+                    for part in path[:-1]:
+                        parent = parent[part]
+                    parent[path[-1]] = value
+                with self.assertRaises(ValueError):
+                    validate_row(mutated, *parameters)
+
     def test_wave_assignment_covers_every_remaining_cell_with_room_for_adjacent_waves(self):
         plan, configs, _ = registration()
         seeds = list(range(43, 62))
@@ -111,8 +172,15 @@ class PilotRegistration(unittest.TestCase):
         self.assertLessEqual(max(a + b + 2 + 6 for a, b in zip(sizes, sizes[1:])), 500)
         self.assertEqual(cells, wave_cells(list(reversed(forecast_rows)), seeds, 5))
 
+    def test_final_registration_regenerates_byte_for_byte_from_the_pilot(self):
+        root = Path(os.environ.get('TU_ALP_PILOT', Path.home() / 'Desktop/tu-runs/trajectory-utility-alp-ablation'))
+        with tempfile.TemporaryDirectory() as work:
+            output = Path(work) / 'registration'
+            finalize(root, root.parent, root / '6a-inputs', output)
+            self.assertEqual((output / 'final-plan.json').read_bytes(), (HERE / 'final-plan.json').read_bytes())
+
     def test_identity_checks_binary64_pair_values_at_each_checkpoint(self):
-        shared = dict(task='maze4', agent=FULL, seed=42, trajectory_utility=dict(cost={'cpu_seconds': 1.0}))
+        shared = dict(task='maze4', agent=FULL, seed=42, trajectory_utility=dict(cost={'cpu_seconds': 1.0}, diagnostics={'tu_fallbacks': 5}))
         archive = [
             dict(shared, nominal_step=point, knowledge=knowledge,
                  evaluation_blocks={name: dict(evaluation_pairs=1, starts=[dict(value=value)])
@@ -129,6 +197,15 @@ class PilotRegistration(unittest.TestCase):
             verify_identity(actual, archive, run)
         with self.assertRaises(ValueError):
             verify_identity(actual[:1], archive, run)
+        actual = copy.deepcopy(archive)
+        actual[-1]['trajectory_utility']['diagnostics']['tu_fallbacks'] += 1
+        with self.assertRaisesRegex(ValueError, 'trajectory_utility'):
+            verify_identity(actual, archive, run)
+        no_pairs = copy.deepcopy(archive)
+        no_pairs[-1]['evaluation_blocks']['test']['starts'] = []
+        with self.assertRaisesRegex(ValueError, 'missing pair records'):
+            verify_identity(no_pairs, no_pairs, run)
+
 
 
 if __name__ == '__main__':

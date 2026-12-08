@@ -153,8 +153,9 @@ def finalize(runs, archives, original, output):
         reservation_cpu_seconds=sum(wave['reservation_cpu_seconds'] for wave in allocations),
         limits=[{key: r[key] for key in ('task', 'arm', 'limit_seconds')} for r in future],
         forecast_rule='Scale each archived full-step allocation by its maze and arm pilot seed-42 allocation ratio. '
-                      'Reserve the ceiling to a minute of 1.80 times the maximum of the projected remaining '
-                      'seeds and the matching pilot allocation seconds plus 120 seconds.',
+                      'Take the maximum of the projected remaining seeds, the new arm pilot allocation on '
+                      'seed 42, and all five full-step pilot allocations on seeds 42–46 for that maze. '
+                      'Multiply by 1.80, add 120 seconds, and round up to a whole minute.',
         wave_plan=dict(
             waves=allocations, cells_sha256=digest(output / 'wave-cells.csv'),
             assignment='Sort maze-arm cells by decreasing limit seconds, then task and arm. Expand seeds '

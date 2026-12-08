@@ -704,6 +704,53 @@ fn zero_dose_fallback_preserves_unreached_rows_counters_and_streams() {
 }
 
 #[test]
+fn tu_alp_cli_named_arms_equal_the_explicit_copy_updates() {
+    use std::{fs, process::Command};
+
+    let directory = std::env::temp_dir().join(format!("acs2-alp-cli-{}", std::process::id()));
+    fs::create_dir_all(&directory).unwrap();
+    let run = |agent: &str, update: Option<&str>| {
+        let path = directory.join("rows.jsonl");
+        let mut command = Command::new(env!("CARGO_BIN_EXE_acs2-measure"));
+        command
+            .args([
+                "--task", "maze4", "--cap", "5", "--targets", "50,500", "--seeds", "42",
+                "--protocol", "maze-pairs-v1", "--agents", agent, "--per-start",
+                "--second-test-cap", "100", "--tu-alp-diagnostics", "--out",
+            ])
+            .arg(&path);
+        if let Some(update) = update {
+            command.args(["--tu-copy-update", update]);
+        }
+        let result = command.output().unwrap();
+        assert!(result.status.success(), "{}", String::from_utf8_lossy(&result.stderr));
+        let input = fs::read_to_string(&path).unwrap();
+        fs::remove_file(path).unwrap();
+        input.lines().map(|line| serde_json::from_str::<Value>(line).unwrap()).collect::<Vec<_>>()
+    };
+
+    let full = Measure::RandomGoal.name();
+    for (agent, update) in [
+        ("acs2tuher_random_goal_values_only", "values_only"),
+        ("acs2tuher_random_goal_episode_goal_alp", "episode_goal_alp"),
+    ] {
+        let named = run(agent, None);
+        let explicit = run(full, Some(update));
+        assert_eq!(named.len(), 2);
+        assert_eq!(named.len(), explicit.len());
+        for (left, right) in named.into_iter().zip(explicit) {
+            assert_eq!(left["agent"], agent);
+            assert_eq!(right["agent"], agent);
+            assert_eq!(left["agent_parameters"]["trajectory_utility"]["copy_update"], update);
+            assert!(left["tu_alp"]["learning_steps"][update].as_u64().unwrap() > 0);
+            assert_eq!(left["goal_reach"], right["goal_reach"]);
+            assert_eq!(without_nondeterministic_fields(left), without_nondeterministic_fields(right));
+        }
+    }
+    fs::remove_dir(directory).unwrap();
+}
+
+#[test]
 fn goal_reach_cli_distinguishes_the_five_arms_and_requires_a_valid_dose() {
     use std::{fs, process::Command};
 

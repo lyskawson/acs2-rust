@@ -291,7 +291,7 @@
       "limit_seconds": 900
     }
   ],
-  "forecast_rule": "Scale each archived full-step allocation by its maze and arm pilot seed-42 allocation ratio. Reserve the ceiling to a minute of 1.80 times the maximum of the projected remaining seeds and the matching pilot allocation seconds plus 120 seconds.",
+  "forecast_rule": "Scale each archived full-step allocation by its maze and arm pilot seed-42 allocation ratio. Take the maximum of the projected remaining seeds, the new arm pilot allocation on seed 42, and all five full-step pilot allocations on seeds 42\u201346 for that maze. Multiply by 1.80, add 120 seconds, and round up to a whole minute.",
   "wave_plan": {
     "waves": [
       {

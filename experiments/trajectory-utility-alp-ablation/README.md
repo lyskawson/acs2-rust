@@ -62,3 +62,33 @@ pair. The generated `wave-cells.csv` lists the allocation limit for each run,
 and the final registration records its checksum and includes gate reservations.
 The 1,064 remaining runs require explicit approval and a CPU-hour limit and
 will use the pilot binary.
+
+## Grid execution
+
+The registered cap is 1200 CPU-hours including the pilot, all grid allocations
+and outstanding reservations. From the clean WCSS TU checkout at the gated
+operations commit, run:
+
+```bash
+cd ~/acs2-tu
+CODE=experiments/trajectory-utility-alp-ablation
+python3 -B "$CODE/grid.py" advance "$(git rev-parse HEAD)"
+python3 -B "$CODE/grid.py" status
+```
+
+`advance` submits as many successive waves as the account has room for.
+Run it again when capacity opens. It checks Lustre and the grant before each
+wave, and the grant and the scheduler's test submission before each actual
+submission. It checks the SHA-256 of the existing pilot binary. Each held gate
+depends on all arrays in its wave and is released after the next wave's arrays
+are linked to it. The entire chain uses the same operations commit.
+
+The driver stores assignment and submission receipts, quota readings, per-run
+process resources, checkpoint hashes and accounting under the study's
+`grid/` directory on Lustre. Worker failures set STOP and cancel pending gate
+jobs belonging to the study. A worker checks STOP before launching the binary.
+For a scheduler failure, run `status` to capture the failed allocations and
+cancel pending gates. For an unresolved submission intent, verify the job in
+Slurm and run `grid.py reconcile <assignment> <job-id>` to attach its ID to
+the saved receipt. Preserve STOP, completed results and receipts after an
+incident. A retry requires approval and a recovery plan charging every attempt.
