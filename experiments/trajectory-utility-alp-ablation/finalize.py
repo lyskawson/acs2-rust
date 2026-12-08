@@ -1,7 +1,6 @@
 import argparse
 from collections import Counter
 import csv
-from math import ceil
 from pathlib import Path
 from statistics import mean, median
 
@@ -33,6 +32,18 @@ def forecast(costs, past):
                                forecast_cpu_seconds=mean(predicted) * 19,
                                limit_seconds=limit, reservation_cpu_seconds=limit * 19))
     return future
+
+
+def wave_cells(future, seeds, count):
+    ordered = sorted(future, key=lambda row: (-row['limit_seconds'], row['task'], row['arm']))
+    cells = []
+    for row in ordered:
+        if row['runs'] != len(seeds):
+            raise ValueError('forecast and registered seed counts differ')
+        for seed in seeds:
+            cells.append(dict(wave=len(cells) % count + 1, task=row['task'], arm=row['arm'],
+                              seed=seed, limit_seconds=row['limit_seconds']))
+    return sorted(cells, key=lambda cell: cell['wave'])
 
 
 def diagnostic_records(run, row):
@@ -116,6 +127,15 @@ def finalize(runs, archives, original, output):
                 raise ValueError(f'local and cluster identity results differ for {key}')
             identity.append(dict(ident, archive_sha256=index[key]['sha256'], **proof))
     future = forecast(costs, archived_costs(archives, plan))
+    seeds = [seed for seed in plan['protocol']['seeds'] if seed not in plan['pilot']['new_arm_seeds']]
+    wave_count, gate_limit = 5, 180
+    cells = wave_cells(future, seeds, wave_count)
+    allocations = []
+    for index in range(1, wave_count + 1):
+        wave = [cell for cell in cells if cell['wave'] == index]
+        gate = gate_limit if index < wave_count else 0
+        allocations.append(dict(wave=index, runs=len(wave), gate_limit_seconds=gate,
+                                reservation_cpu_seconds=sum(cell['limit_seconds'] for cell in wave) + gate))
     output.mkdir(parents=True, exist_ok=False)
     csv_file(output / 'costs.csv', costs)
     csv_file(output / 'learning-steps-and-population.csv', diagnostics)
@@ -123,20 +143,31 @@ def finalize(runs, archives, original, output):
     atomic_json(output / 'goal-reach-and-write-distances.json', reach_rows)
     atomic_json(output / 'identity.json', identity)
     csv_file(output / 'forecast.csv', future)
+    csv_file(output / 'wave-cells.csv', cells)
     registered = dict(
         study=HERE.name, stage='registered_after_pilot_before_grid',
         draft_sha256=digest(HERE / 'plan.json'), measurement_commit=binary['commit'],
         binary_sha256=binary['sha256'], pilot_accounting_sha256=digest(runs / 'accounting.json'),
-        pilot_spent_cpu_seconds=accounting['total_spent_seconds'], remaining_runs=sum(r['runs'] for r in future),
+        pilot_spent_cpu_seconds=accounting['total_spent_seconds'], remaining_runs=len(cells),
         forecast_cpu_seconds=sum(r['forecast_cpu_seconds'] for r in future),
-        reservation_cpu_seconds=sum(r['reservation_cpu_seconds'] for r in future),
+        reservation_cpu_seconds=sum(wave['reservation_cpu_seconds'] for wave in allocations),
         limits=[{key: r[key] for key in ('task', 'arm', 'limit_seconds')} for r in future],
         forecast_rule='Scale each archived full-step allocation by its maze and arm pilot seed-42 allocation ratio. '
                       'Reserve the ceiling to a minute of 1.80 times the maximum of the projected remaining '
                       'seeds and the matching pilot allocation seconds plus 120 seconds.',
-        wave_plan=dict(sizes=[266] * 4, limit_account_including_mpx=500, limit_running=40,
-                       dependency='Hold a gate after each wave. Attach the next wave before releasing that gate. '
-                                  'Read disk and check grant and account capacity before each wave.'),
+        wave_plan=dict(
+            waves=allocations, cells_sha256=digest(output / 'wave-cells.csv'),
+            assignment='Sort maze-arm cells by decreasing limit seconds, then task and arm. Expand seeds '
+                       'in ascending order and assign successive runs round-robin to waves 1 through 5.',
+            limit_account_including_mpx=500, limit_running=40,
+            admission='Before each wave, read the output filesystem and project quota on Lustre. Count all '
+                      'submitted account tasks including MPX and gates, and admit only if the total with '
+                      'the new wave and its gate is at most 500. Check grant, approved CPU budget and '
+                      'sbatch --test-only before each submission.',
+            dependency='Submit a held gate with afterok on every array of its wave. Attach every array of '
+                       'the following wave to the held gate before releasing it. Set '
+                       '--kill-on-invalid-dep=yes on gates and dependent arrays.',
+        ),
         approval='Pending explicit Stage 2 approval and CPU-hour limit.',
     )
     atomic_json(output / 'final-plan.json', registered)

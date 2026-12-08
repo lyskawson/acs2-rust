@@ -5,7 +5,7 @@ import sys
 import tempfile
 import unittest
 
-from finalize import forecast
+from finalize import forecast, wave_cells
 from pilot import accounting, measure, missions
 from study import (ARMS, FULL, VALUES, S1, checked_arm, pilot_runs, registration, verify_identity)
 
@@ -94,6 +94,22 @@ class PilotRegistration(unittest.TestCase):
         self.assertEqual(lower['limit_seconds'], 540)
         self.assertEqual(higher['limit_seconds'], 780)
         self.assertEqual(higher['reservation_cpu_seconds'], 19 * 780)
+
+    def test_wave_assignment_covers_every_remaining_cell_with_room_for_adjacent_waves(self):
+        plan, configs, _ = registration()
+        seeds = list(range(43, 62))
+        forecast_rows = [dict(task=task, arm=arm, runs=len(seeds), limit_seconds=limit)
+                         for task, limit in plan['pilot']['full_budget_limit_seconds'].items()
+                         for arm in plan['arms']]
+        cells = wave_cells(forecast_rows, seeds, 5)
+        self.assertCountEqual(
+            [(cell['task'], cell['arm'], cell['seed']) for cell in cells],
+            [(task, arm, seed) for task in configs for arm in plan['arms'] for seed in seeds],
+        )
+        sizes = [sum(cell['wave'] == wave for cell in cells) for wave in range(1, 6)]
+        self.assertEqual(sizes, [213, 213, 213, 213, 212])
+        self.assertLessEqual(max(a + b + 2 + 6 for a, b in zip(sizes, sizes[1:])), 500)
+        self.assertEqual(cells, wave_cells(list(reversed(forecast_rows)), seeds, 5))
 
     def test_identity_checks_binary64_pair_values_at_each_checkpoint(self):
         shared = dict(task='maze4', agent=FULL, seed=42, trajectory_utility=dict(cost={'cpu_seconds': 1.0}))

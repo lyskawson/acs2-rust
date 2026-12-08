@@ -56,6 +56,9 @@ python3 -B "$CODE/finalize.py" "$RUNS" "$ARCHIVES" "$RUNS/6a-inputs" "$RUNS/pilo
 python3 -B -m unittest discover -s "$CODE" -p 'test_*.py'
 ```
 
-The finalizer exports pilot summaries and a final registration proposal. Commit
-that plan before any run beyond the pilot. The 1,064 remaining runs require
-explicit approval and a CPU-hour limit and will use the pilot binary.
+The finalizer exports pilot summaries and [the final registration](final-plan.json).
+The grid has five waves, with a held dependency gate linking each adjacent
+pair. The generated `wave-cells.csv` lists the allocation limit for each run,
+and the final registration records its checksum and includes gate reservations.
+The 1,064 remaining runs require explicit approval and a CPU-hour limit and
+will use the pilot binary.

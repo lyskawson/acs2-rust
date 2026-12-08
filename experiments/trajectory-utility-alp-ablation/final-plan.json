@@ -1,0 +1,336 @@
+{
+  "study": "trajectory-utility-alp-ablation",
+  "stage": "registered_after_pilot_before_grid",
+  "draft_sha256": "400526c85c565f7d2f820c38448e46c854409387ad3e561f6b1312cd7745b73a",
+  "measurement_commit": "a1a185a7bfba4c702739bccc1d3215616b3bcfb9",
+  "binary_sha256": "88455c619eda2bdcbf21298f7cb4a9f86943f2b998444aa8b1cfa790c123efc4",
+  "pilot_accounting_sha256": "004c0707dcf1e12e7d5bb680f4b8f2d9dfbb022c65e6abe0c5d7943dc37652d3",
+  "pilot_spent_cpu_seconds": 246803,
+  "remaining_runs": 1064,
+  "forecast_cpu_seconds": 1428843.8830744277,
+  "reservation_cpu_seconds": 3207540,
+  "limits": [
+    {
+      "task": "cassandra4x4_alcs",
+      "arm": "acs2tuher_random_goal_values_only",
+      "limit_seconds": 3840
+    },
+    {
+      "task": "cassandra4x4_alcs",
+      "arm": "acs2tuher_random_goal_episode_goal_alp",
+      "limit_seconds": 4140
+    },
+    {
+      "task": "littman57_alcs",
+      "arm": "acs2tuher_random_goal_values_only",
+      "limit_seconds": 240
+    },
+    {
+      "task": "littman57_alcs",
+      "arm": "acs2tuher_random_goal_episode_goal_alp",
+      "limit_seconds": 240
+    },
+    {
+      "task": "littman89_alcs",
+      "arm": "acs2tuher_random_goal_values_only",
+      "limit_seconds": 480
+    },
+    {
+      "task": "littman89_alcs",
+      "arm": "acs2tuher_random_goal_episode_goal_alp",
+      "limit_seconds": 600
+    },
+    {
+      "task": "maze10_alcs",
+      "arm": "acs2tuher_random_goal_values_only",
+      "limit_seconds": 360
+    },
+    {
+      "task": "maze10_alcs",
+      "arm": "acs2tuher_random_goal_episode_goal_alp",
+      "limit_seconds": 420
+    },
+    {
+      "task": "maze4",
+      "arm": "acs2tuher_random_goal_values_only",
+      "limit_seconds": 480
+    },
+    {
+      "task": "maze4",
+      "arm": "acs2tuher_random_goal_episode_goal_alp",
+      "limit_seconds": 480
+    },
+    {
+      "task": "maze5",
+      "arm": "acs2tuher_random_goal_values_only",
+      "limit_seconds": 600
+    },
+    {
+      "task": "maze5",
+      "arm": "acs2tuher_random_goal_episode_goal_alp",
+      "limit_seconds": 600
+    },
+    {
+      "task": "maze6",
+      "arm": "acs2tuher_random_goal_values_only",
+      "limit_seconds": 660
+    },
+    {
+      "task": "maze6",
+      "arm": "acs2tuher_random_goal_episode_goal_alp",
+      "limit_seconds": 660
+    },
+    {
+      "task": "maze7",
+      "arm": "acs2tuher_random_goal_values_only",
+      "limit_seconds": 720
+    },
+    {
+      "task": "maze7",
+      "arm": "acs2tuher_random_goal_episode_goal_alp",
+      "limit_seconds": 780
+    },
+    {
+      "task": "maze7_alcs",
+      "arm": "acs2tuher_random_goal_values_only",
+      "limit_seconds": 300
+    },
+    {
+      "task": "maze7_alcs",
+      "arm": "acs2tuher_random_goal_episode_goal_alp",
+      "limit_seconds": 300
+    },
+    {
+      "task": "mazea_alcs",
+      "arm": "acs2tuher_random_goal_values_only",
+      "limit_seconds": 300
+    },
+    {
+      "task": "mazea_alcs",
+      "arm": "acs2tuher_random_goal_episode_goal_alp",
+      "limit_seconds": 300
+    },
+    {
+      "task": "mazeb_alcs",
+      "arm": "acs2tuher_random_goal_values_only",
+      "limit_seconds": 1080
+    },
+    {
+      "task": "mazeb_alcs",
+      "arm": "acs2tuher_random_goal_episode_goal_alp",
+      "limit_seconds": 1200
+    },
+    {
+      "task": "mazed_alcs",
+      "arm": "acs2tuher_random_goal_values_only",
+      "limit_seconds": 600
+    },
+    {
+      "task": "mazed_alcs",
+      "arm": "acs2tuher_random_goal_episode_goal_alp",
+      "limit_seconds": 600
+    },
+    {
+      "task": "mazee1_alcs",
+      "arm": "acs2tuher_random_goal_values_only",
+      "limit_seconds": 8940
+    },
+    {
+      "task": "mazee1_alcs",
+      "arm": "acs2tuher_random_goal_episode_goal_alp",
+      "limit_seconds": 9660
+    },
+    {
+      "task": "mazee2_alcs",
+      "arm": "acs2tuher_random_goal_values_only",
+      "limit_seconds": 28500
+    },
+    {
+      "task": "mazee2_alcs",
+      "arm": "acs2tuher_random_goal_episode_goal_alp",
+      "limit_seconds": 27720
+    },
+    {
+      "task": "mazee3_alcs",
+      "arm": "acs2tuher_random_goal_values_only",
+      "limit_seconds": 25440
+    },
+    {
+      "task": "mazee3_alcs",
+      "arm": "acs2tuher_random_goal_episode_goal_alp",
+      "limit_seconds": 27960
+    },
+    {
+      "task": "mazef1_alcs",
+      "arm": "acs2tuher_random_goal_values_only",
+      "limit_seconds": 240
+    },
+    {
+      "task": "mazef1_alcs",
+      "arm": "acs2tuher_random_goal_episode_goal_alp",
+      "limit_seconds": 240
+    },
+    {
+      "task": "mazef2_alcs",
+      "arm": "acs2tuher_random_goal_values_only",
+      "limit_seconds": 240
+    },
+    {
+      "task": "mazef2_alcs",
+      "arm": "acs2tuher_random_goal_episode_goal_alp",
+      "limit_seconds": 240
+    },
+    {
+      "task": "mazef3_alcs",
+      "arm": "acs2tuher_random_goal_values_only",
+      "limit_seconds": 240
+    },
+    {
+      "task": "mazef3_alcs",
+      "arm": "acs2tuher_random_goal_episode_goal_alp",
+      "limit_seconds": 240
+    },
+    {
+      "task": "mazef4_alcs",
+      "arm": "acs2tuher_random_goal_values_only",
+      "limit_seconds": 300
+    },
+    {
+      "task": "mazef4_alcs",
+      "arm": "acs2tuher_random_goal_episode_goal_alp",
+      "limit_seconds": 360
+    },
+    {
+      "task": "mazema",
+      "arm": "acs2tuher_random_goal_values_only",
+      "limit_seconds": 240
+    },
+    {
+      "task": "mazema",
+      "arm": "acs2tuher_random_goal_episode_goal_alp",
+      "limit_seconds": 240
+    },
+    {
+      "task": "miyazakia_alcs",
+      "arm": "acs2tuher_random_goal_values_only",
+      "limit_seconds": 3660
+    },
+    {
+      "task": "miyazakia_alcs",
+      "arm": "acs2tuher_random_goal_episode_goal_alp",
+      "limit_seconds": 3720
+    },
+    {
+      "task": "miyazakib_alcs",
+      "arm": "acs2tuher_random_goal_values_only",
+      "limit_seconds": 2160
+    },
+    {
+      "task": "miyazakib_alcs",
+      "arm": "acs2tuher_random_goal_episode_goal_alp",
+      "limit_seconds": 2520
+    },
+    {
+      "task": "woods100_alcs",
+      "arm": "acs2tuher_random_goal_values_only",
+      "limit_seconds": 180
+    },
+    {
+      "task": "woods100_alcs",
+      "arm": "acs2tuher_random_goal_episode_goal_alp",
+      "limit_seconds": 180
+    },
+    {
+      "task": "woods101_5_alcs",
+      "arm": "acs2tuher_random_goal_values_only",
+      "limit_seconds": 600
+    },
+    {
+      "task": "woods101_5_alcs",
+      "arm": "acs2tuher_random_goal_episode_goal_alp",
+      "limit_seconds": 600
+    },
+    {
+      "task": "woods101_alcs",
+      "arm": "acs2tuher_random_goal_values_only",
+      "limit_seconds": 300
+    },
+    {
+      "task": "woods101_alcs",
+      "arm": "acs2tuher_random_goal_episode_goal_alp",
+      "limit_seconds": 300
+    },
+    {
+      "task": "woods102_alcs",
+      "arm": "acs2tuher_random_goal_values_only",
+      "limit_seconds": 720
+    },
+    {
+      "task": "woods102_alcs",
+      "arm": "acs2tuher_random_goal_episode_goal_alp",
+      "limit_seconds": 720
+    },
+    {
+      "task": "woods14",
+      "arm": "acs2tuher_random_goal_values_only",
+      "limit_seconds": 300
+    },
+    {
+      "task": "woods14",
+      "arm": "acs2tuher_random_goal_episode_goal_alp",
+      "limit_seconds": 300
+    },
+    {
+      "task": "woods1_alcs",
+      "arm": "acs2tuher_random_goal_values_only",
+      "limit_seconds": 840
+    },
+    {
+      "task": "woods1_alcs",
+      "arm": "acs2tuher_random_goal_episode_goal_alp",
+      "limit_seconds": 900
+    }
+  ],
+  "forecast_rule": "Scale each archived full-step allocation by its maze and arm pilot seed-42 allocation ratio. Reserve the ceiling to a minute of 1.80 times the maximum of the projected remaining seeds and the matching pilot allocation seconds plus 120 seconds.",
+  "wave_plan": {
+    "waves": [
+      {
+        "wave": 1,
+        "runs": 213,
+        "gate_limit_seconds": 180,
+        "reservation_cpu_seconds": 657960
+      },
+      {
+        "wave": 2,
+        "runs": 213,
+        "gate_limit_seconds": 180,
+        "reservation_cpu_seconds": 641700
+      },
+      {
+        "wave": 3,
+        "runs": 213,
+        "gate_limit_seconds": 180,
+        "reservation_cpu_seconds": 639120
+      },
+      {
+        "wave": 4,
+        "runs": 213,
+        "gate_limit_seconds": 180,
+        "reservation_cpu_seconds": 637440
+      },
+      {
+        "wave": 5,
+        "runs": 212,
+        "gate_limit_seconds": 0,
+        "reservation_cpu_seconds": 631320
+      }
+    ],
+    "cells_sha256": "6adda641cd89e0307506127c365fef238a1a86cbe42791be97adadc55ebc19b8",
+    "assignment": "Sort maze-arm cells by decreasing limit seconds, then task and arm. Expand seeds in ascending order and assign successive runs round-robin to waves 1 through 5.",
+    "limit_account_including_mpx": 500,
+    "limit_running": 40,
+    "admission": "Before each wave, read the output filesystem and project quota on Lustre. Count all submitted account tasks including MPX and gates, and admit only if the total with the new wave and its gate is at most 500. Check grant, approved CPU budget and sbatch --test-only before each submission.",
+    "dependency": "Submit a held gate with afterok on every array of its wave. Attach every array of the following wave to the held gate before releasing it. Set --kill-on-invalid-dep=yes on gates and dependent arrays."
+  },
+  "approval": "Pending explicit Stage 2 approval and CPU-hour limit."
+}
