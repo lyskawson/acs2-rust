@@ -6,7 +6,7 @@ from pathlib import Path
 import subprocess
 import tarfile
 
-from grid import LIMIT_HOURS, settings
+from grid import LIMIT_HOURS, prior_grid_spent, settings
 from pilot import accounting
 from study import ARCHIVE, FULL, FULL_COST, FULL_INDEX, NEW, S1, digest, read, rows, run_key, validate_row
 
@@ -100,7 +100,9 @@ def verified_new_cells(runs):
     state = read(grid / 'accounting.json')
     if (state['pending'] or state['failed'] or state['reserved_seconds'] or state['unresolved']
             or state['complete_runs'] != final['remaining_runs'] or state['submitted_waves'] != len(waves)
-            or state['total_spent_seconds'] != state['spent_seconds'] + final['pilot_spent_cpu_seconds']
+            or state['prior_grid_spent_seconds'] != prior_grid_spent(runs)
+            or state['total_spent_seconds'] != (state['spent_seconds'] + final['pilot_spent_cpu_seconds']
+                                                + state['prior_grid_spent_seconds'])
             or state['total_spent_seconds'] > LIMIT_HOURS * 3600):
         raise ValueError('grid accounting differs from the completed registration')
     receipts = {path.stem: read(path) for path in (grid / 'submissions').glob('*.json')}

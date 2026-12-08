@@ -2,15 +2,18 @@ import argparse
 import csv
 from hashlib import sha256
 import io
+import json
 import os
 from pathlib import Path
 import shutil
 import time
+from uuid import uuid4
 
 from finalize import wave_cells
 from pilot import BINARY, CPU, JOB, LUSTRE, PROJECT, ROOT, USER, allocation, accounting, batches, call, grant, measure, pin
 from study import HERE, NEW, REPO, atomic_json, command, digest, read, registration, rows, run_key, validate_row
 from grid_protocol import load_plan, require_budget, stop_phase
+from slurm_commands import Slurm, SlurmFailure
 
 GRID = ROOT / 'grid'
 DRIVER = HERE / 'grid.py'
@@ -104,39 +107,98 @@ def read_ledger(grid):
     return {path.stem: read(path) for path in sorted((grid / 'submissions').glob('*.json'))}
 
 
-def slurm_account(entries, report_unresolved=False):
+def slurm_account(entries, slurm, report_unresolved=False):
     known = [receipt for receipt in entries.values() if receipt['job'] is not None]
     unknown = [name for name, receipt in entries.items() if receipt['job'] is None]
     if unknown and not report_unresolved:
         raise ValueError(f'Slurm submission intents need reconciliation: {unknown}')
     ids = ','.join(str(receipt['job']) for receipt in known)
-    raw = call(['sacct', '-X', '--array', '--duplicates', '-n', '-P', '-j', ids,
-                '-o', ACCOUNT_FIELDS]) if ids else ''
+    raw = slurm.query(['sacct', '-X', '--array', '--duplicates', '-n', '-P', '-j', ids,
+                       '-o', ACCOUNT_FIELDS]) if ids else ''
     raw = ACCOUNT_FIELDS.replace(',', '|') + '\n' + raw
     state = accounting(known, raw)
     return dict(state, raw=raw, unresolved=unknown)
 
 
-def scheduler_fields(job):
-    detail = call(['scontrol', 'show', 'job', '-o', str(job)])
+def prior_grid_spent(root):
+    allocated = set()
+    prior_seconds = 0
+    for attempt in sorted((root / 'prior-grid-attempts').glob('*/accounting.json')):
+        evidence = read(attempt)
+        archive = attempt.parent
+        entries = read_ledger(archive)
+        if (not entries or not (archive / 'STOP.json').is_file()
+                or not (archive / 'cancellation.json').is_file()
+                or list((archive / 'attempts').glob('*/completion.json'))):
+            raise ValueError(f'invalid stopped grid archive: {archive.name}')
+        state = accounting(list(entries.values()), evidence['raw'])
+        if (state['pending'] or state['reserved_seconds'] or evidence['unresolved']
+                or any(state[name] != evidence[name] for name in state)):
+            raise ValueError(f'archived accounting does not reconcile: {archive.name}')
+        charged = {row['JobIDRaw'] for row in state['records'] if int(row['CPUTimeRAW'] or 0)}
+        if allocated & charged:
+            raise ValueError('repeated charged JobIDRaw across archived grid attempts')
+        allocated.update(charged)
+        prior_seconds += state['spent_seconds']
+    return prior_seconds
+
+
+def scheduler_fields(slurm, job):
+    detail = slurm.query(['scontrol', 'show', 'job', '-o', str(job)])
     return dict(part.split('=', 1) for part in detail.split() if '=' in part)
 
 
-def stop_grid(grid, entries, detail):
+def pending_ids(slurm, jobs):
+    if not jobs:
+        return set()
+    result = slurm.query(['squeue', '--array', '--jobs=' + ','.join(sorted(jobs)),
+                          '--states=PENDING', '-h', '-o', '%i'])
+    return set(result.splitlines()) & jobs
+
+
+def error_detail(error):
+    detail = dict(error=str(error))
+    if isinstance(error, SlurmFailure):
+        detail['slurm_commands'] = error.records
+    return detail
+
+
+def stop_grid(grid, entries, detail, slurm):
     stop = grid / 'STOP.json'
     if not stop.exists():
         stop_phase(stop, detail)
     candidates = {str(receipt['job']) for receipt in entries.values()
                   if receipt['job'] is not None and receipt['hold']}
-    queued = set(call(['squeue', '-a', '-r', '-u', USER, '-h', '-t', 'PENDING',
-                       '-o', '%i']).splitlines())
-    for job in sorted(candidates & queued):
-        call(['scancel', job])
+    try:
+        for job in sorted(pending_ids(slurm, candidates)):
+            path = grid / 'waves' / f'cancel-{job}.json'
+            args = ['scancel', '--state=PENDING', job]
+            try:
+                with path.open('x') as stream:
+                    json.dump(dict(job=job, command=args, status='intent'), stream)
+            except FileExistsError:
+                continue
+            record = slurm.action(args)
+            evidence = dict(job=job, slurm_commands=[record])
+            atomic_json(path, evidence)
+            if record['exit_code'] != 0:
+                start = len(slurm.records)
+                try:
+                    pending = pending_ids(slurm, {job})
+                finally:
+                    evidence['slurm_commands'].extend(slurm.records[start:])
+                    atomic_json(path, evidence)
+                if job in pending:
+                    stop_phase(stop, dict(error='gate remains pending after scancel failed', **evidence))
+    except SlurmFailure as error:
+        stop_phase(stop, dict(action='stop cleanup', **error_detail(error)))
 
 
 class SlurmQueue:
-    def __init__(self, settings, operations):
+    def __init__(self, settings, operations, slurm, prior_seconds):
         self.draft, self.final, _, _, self.waves = settings
+        self.slurm = slurm
+        self.earlier_seconds = self.final['pilot_spent_cpu_seconds'] + prior_seconds
         self.identity = dict(operations=operations, final_plan_sha256=digest(FINAL), driver_sha256=digest(DRIVER),
                              launcher_sha256=digest(JOB))
         self.specs = {spec['name']: spec for wave in self.waves for spec in wave}
@@ -146,21 +208,42 @@ class SlurmQueue:
                 raise ValueError('existing submission ledger differs from registered assignments')
 
     def account_jobs(self):
-        return len(call(['squeue', '-a', '-r', '-u', USER, '-h', '-o', '%i']).splitlines())
+        return len(self.slurm.query(['squeue', '-a', '-r', '-u', USER, '-h', '-o', '%i']).splitlines())
 
     def held(self, job):
-        fields = scheduler_fields(job)
+        fields = scheduler_fields(self.slurm, job)
         return fields.get('Priority') == '0' and fields.get('JobState') == 'PENDING'
 
     def release(self, job):
         ensure_running(GRID / 'STOP.json')
-        receipt = GRID / 'waves' / f'released-{job}.json'
-        if receipt.is_file():
+        path = GRID / 'waves' / f'released-{job}.json'
+        receipt = read(path) if path.is_file() else None
+        if receipt and receipt['released']:
             return
-        if not self.held(job):
-            raise ValueError('the predecessor gate is no longer held')
-        call(['scontrol', 'release', str(job)])
-        atomic_json(receipt, dict(job=job))
+        start = len(self.slurm.records)
+        if receipt is None:
+            if not self.held(job):
+                raise ValueError('the predecessor gate is no longer held')
+            args = ['scontrol', 'release', str(job)]
+            receipt = dict(job=job, released=False, command=args, slurm_commands=self.slurm.records[start:])
+            atomic_json(path, receipt)
+            result = self.slurm.action(args)
+            receipt['slurm_commands'] = self.slurm.records[start:]
+            atomic_json(path, receipt)
+            if result['exit_code'] == 0:
+                atomic_json(path, dict(receipt, released=True))
+                return
+            start = len(self.slurm.records)
+        try:
+            fields = scheduler_fields(self.slurm, job)
+        finally:
+            receipt['slurm_commands'].extend(self.slurm.records[start:])
+            atomic_json(path, receipt)
+        state = fields.get('JobState')
+        if not (state in ('RUNNING', 'COMPLETING', 'COMPLETED')
+                or (state == 'PENDING' and fields.get('Priority', '0') != '0')):
+            raise ValueError('Slurm did not confirm release of the predecessor gate')
+        atomic_json(path, dict(receipt, released=True, reconciled=True))
 
     def accept_wave(self, wave, receipt):
         atomic_json(GRID / 'waves' / f'{wave}.json', receipt)
@@ -177,42 +260,89 @@ class SlurmQueue:
                        if line.split() and line.split()[0] == str(LUSTRE))
         if free < 2**30 or int(columns[3]) - int(columns[1].removesuffix('*')) < 2**20:
             raise OSError('less than 1 GiB free on the output filesystem or its project quota')
-        grant(sum(map(reservation, specs)), sum(map(slots, specs)), ACCOUNT_LIMIT)
+        start = len(self.slurm.records)
+        try:
+            evidence = grant(sum(map(reservation, specs)), sum(map(slots, specs)), ACCOUNT_LIMIT, self.slurm.query)
+            atomic_json(path, dict(read(path), grant=evidence))
+        finally:
+            atomic_json(path, dict(read(path), slurm_commands=self.slurm.records[start:]))
 
     def launch(self, spec, after, hold):
         ensure_running(GRID / 'STOP.json')
         name = spec['name']
         if spec != self.specs.get(name) or name in self.entries:
             raise ValueError('unregistered or duplicate submission')
-        state = slurm_account(self.entries)
+        start = len(self.slurm.records)
+        state = slurm_account(self.entries, self.slurm)
         if state['failed']:
             raise ValueError(f"prior grid allocations have failed: {state['failed']}")
         unsubmitted = sum(reservation(s) for key, s in self.specs.items() if key not in self.entries)
-        committed = require_budget(self.final['pilot_spent_cpu_seconds'], state, unsubmitted, LIMIT_HOURS)
-        evidence = grant(unsubmitted, slots(spec), ACCOUNT_LIMIT)
+        committed = require_budget(self.earlier_seconds, state, unsubmitted, LIMIT_HOURS)
+        evidence = grant(unsubmitted, slots(spec), ACCOUNT_LIMIT, self.slurm.query)
         manifest = dict(spec, **self.identity)
         assignment = GRID / 'assignments' / f'{name}.json'
         receipt_path = GRID / 'submissions' / assignment.name
         atomic_json(assignment, manifest)
-        args = submission_command(self.draft, spec, assignment, after, hold)
-        tested = call(args[:1] + ['--test-only'] + args[1:])
+        token = 'tu-alp-grid-' + uuid4().hex
+        args = submission_command(self.draft, spec, assignment, after, hold, token)
+        tested = self.slurm.action(args[:1] + ['--test-only'] + args[1:])
+        if tested['exit_code'] != 0:
+            raise SlurmFailure([tested])
         ensure_running(GRID / 'STOP.json')
-        receipt = dict(manifest=manifest, command=args, test_only=tested, afterok=after, hold=hold,
-                       committed=committed, grant=evidence, job=None, intent_unix=time.time())
+        receipt = dict(manifest=manifest, command=args, test_only=tested['output'], afterok=after, hold=hold,
+                       committed=committed, grant=evidence, job=None, intent_unix=time.time(), token=token,
+                       slurm_commands=self.slurm.records[start:])
         atomic_json(receipt_path, receipt)
-        response = call(args).strip()
-        job = int(response.split(';')[0])
-        atomic_json(receipt_path, dict(receipt, job=job, response=response))
-        self.entries[name] = dict(receipt, job=job, response=response)
-        print(name, job, slots(spec), spec['slots'], flush=True)
-        return job
+        result = self.slurm.action(args)
+        receipt['slurm_commands'] = self.slurm.records[start:]
+        atomic_json(receipt_path, receipt)
+        response = result['output'].strip()
+        candidate = response.split(';')[0]
+        if result['exit_code'] == 0 and candidate.isdecimal():
+            receipt.update(job=int(candidate), response=response)
+        else:
+            try:
+                matches = submission_candidates(self.slurm, token, name)
+                receipt['reconciliation_candidates'] = matches
+                if len(matches) == 1:
+                    verify_submission_job(self.slurm, matches[0], receipt)
+                    receipt.update(job=matches[0], response=response, reconciled=True)
+            finally:
+                receipt['slurm_commands'] = self.slurm.records[start:]
+                atomic_json(receipt_path, receipt)
+            if result['exit_code'] != 0:
+                raise SlurmFailure([result])
+            raise ValueError('unexpected sbatch job ID; submission was reconciled where possible')
+        atomic_json(receipt_path, receipt)
+        self.entries[name] = receipt
+        print(name, receipt['job'], slots(spec), spec['slots'], flush=True)
+        return receipt['job']
 
 
-def submission_command(draft, spec, assignment, after, hold):
+def submission_candidates(slurm, token, name):
+    lines = slurm.query(['squeue', '-a', '-u', USER, '-h', '-o', '%i|%j|%k']).splitlines()
+    matches = set()
+    expected = f'tu-alp-grid-{name}'
+    for line in lines:
+        ident, job_name, comment = line.split('|', 2)
+        if job_name == expected and comment == token:
+            matches.add(int(ident.split('_', 1)[0]))
+    return sorted(matches)
+
+
+def verify_submission_job(slurm, job, receipt):
+    detail = scheduler_fields(slurm, job)
+    name = receipt['manifest']['name']
+    if (detail.get('JobName') != f'tu-alp-grid-{name}' or detail.get('WorkDir') != str(REPO)
+            or detail.get('Command') != str(JOB) or detail.get('Comment') != receipt['token']):
+        raise ValueError('job does not match the recorded intent')
+
+
+def submission_command(draft, spec, assignment, after, hold, token):
     pilot = draft['pilot']
     memory = pilot['memory_mib'] if spec['runs'] else 256
     args = ['sbatch', '--parsable', '--partition=' + pilot['partition'], '--cpus-per-task=1',
-            f'--mem={memory}M', f"--time={spec['limit'] // 60}", '--no-requeue',
+            f'--mem={memory}M', f"--time={spec['limit'] // 60}", '--no-requeue', f'--comment={token}',
             '--job-name=tu-alp-grid-' + spec['name'], '--chdir=' + str(REPO),
             '--output=' + str(GRID / 'logs/%A_%a.out'), '--error=' + str(GRID / 'logs/%A_%a.err')]
     if spec['runs']:
@@ -235,14 +365,16 @@ def verify_binary(final):
         raise ValueError('grid requires the pinned pilot binary')
 
 
-def advance(operations):
+def advance(operations, slurm):
     pin(operations)
     settings_ = settings(ROOT / 'accounting.json')
     verify_binary(settings_[1])
     for name in ('assignments', 'submissions', 'attempts', 'logs', 'waves'):
         (GRID / name).mkdir(parents=True, exist_ok=True)
     ensure_running(GRID / 'STOP.json')
-    queue = SlurmQueue(settings_, operations)
+    if not list((ROOT / 'prior-grid-attempts').glob('*/accounting.json')):
+        raise ValueError('the authorized retry requires archived accounting for the stopped attempt')
+    queue = SlurmQueue(settings_, operations, slurm, prior_grid_spent(ROOT))
     prefix = []
     for index, wave in enumerate(queue.waves, 1):
         path = GRID / 'waves' / f'{index}.json'
@@ -253,9 +385,11 @@ def advance(operations):
             prefix.append(read(path))
         elif entries:
             raise ValueError('incomplete wave requires submission reconciliation')
-    state = slurm_account(queue.entries)
+    state = slurm_account(queue.entries, slurm)
     if state['failed']:
         raise ValueError(f"prior grid allocations have failed: {state['failed']}")
+    unsubmitted = sum(reservation(spec) for name, spec in queue.specs.items() if name not in queue.entries)
+    require_budget(queue.earlier_seconds, state, unsubmitted, LIMIT_HOURS)
     if prefix and prefix[-1]['predecessor'] is not None:
         queue.release(prefix[-1]['predecessor'])
     for wave in queue.waves[len(prefix):]:
@@ -267,7 +401,7 @@ def advance(operations):
         prefix.append(receipt)
 
 
-def worker(path, checksum):
+def worker(path, checksum, slurm):
     stop = GRID / 'STOP.json'
     ensure_running(stop)
     if path.parent != GRID / 'assignments':
@@ -281,7 +415,7 @@ def worker(path, checksum):
     if manifest != dict(spec, **identity):
         raise ValueError('worker manifest differs from the registered wave')
     memory = draft['pilot']['memory_mib'] if spec['runs'] else 256
-    index, detail, available = allocation(spec, draft['pilot']['partition'], memory)
+    index, detail, available = allocation(spec, draft['pilot']['partition'], memory, slurm.query)
     if not spec['runs']:
         ensure_running(stop)
         return
@@ -293,7 +427,7 @@ def worker(path, checksum):
     cfg = configs[run['task']]
     args = command(BINARY, run, cfg, out)
     atomic_json(outdir / 'run.json', dict(run=run, command=args, allocation=detail,
-                                         job=os.environ['SLURM_JOB_ID'], manifest=manifest))
+                                         job=os.environ['SLURM_JOB_ID'], manifest=manifest, slurm_commands=slurm.records))
     for name in ('TMPDIR', 'TMP', 'TEMP'):
         os.environ[name] = str(outdir)
     ensure_running(stop)
@@ -308,32 +442,34 @@ def worker(path, checksum):
     atomic_json(outdir / 'completion.json', dict(rows_sha256=digest(out), checkpoints=run['targets']))
 
 
-def status():
-    state = slurm_account(read_ledger(GRID), report_unresolved=True)
+def status(slurm):
+    entries = read_ledger(GRID)
+    state = slurm_account(entries, slurm, report_unresolved=True)
     final = read(FINAL)
-    state['total_spent_seconds'] = state['spent_seconds'] + final['pilot_spent_cpu_seconds']
+    state['prior_grid_spent_seconds'] = prior_grid_spent(ROOT)
+    state['total_spent_seconds'] = (state['spent_seconds'] + final['pilot_spent_cpu_seconds']
+                                    + state['prior_grid_spent_seconds'])
     state['submitted_waves'] = len(list((GRID / 'waves').glob('[1-5].json')))
     state['complete_runs'] = len(list((GRID / 'attempts').glob('*/completion.json')))
     if state['failed'] or (GRID / 'STOP.json').exists():
-        stop_grid(GRID, read_ledger(GRID), dict(error='grid allocation failed', jobs=state['failed']))
+        stop_grid(GRID, entries, dict(error='grid allocation failed', jobs=state['failed'],
+                                     slurm_commands=list(slurm.records)), slurm)
     state['stopped'] = (GRID / 'STOP.json').exists()
     if not state['pending']:
-        atomic_json(GRID / 'accounting.json', state)
+        atomic_json(GRID / 'accounting.json', dict(state, slurm_commands=slurm.records))
     print({k: (len(v) if isinstance(v, list) else v) for k, v in state.items() if k != 'raw'}, flush=True)
 
 
-def reconcile(name, job):
+def reconcile(name, job, slurm):
     receipt_path = GRID / 'submissions' / f'{name}.json'
     if not name.startswith('w') or '/' in name or not (GRID / 'STOP.json').is_file():
         raise ValueError('reconciliation requires a stopped grid and an existing intent')
     receipt = read(receipt_path)
     if receipt['job'] is not None:
         raise ValueError('submission already has a job ID')
-    detail = scheduler_fields(job)
-    if (detail.get('JobName') != f'tu-alp-grid-{name}' or detail.get('WorkDir') != str(REPO)
-            or detail.get('Command') != str(JOB)):
-        raise ValueError('job does not match the recorded intent')
-    atomic_json(receipt_path, dict(receipt, job=int(job), reconciled=True))
+    verify_submission_job(slurm, job, receipt)
+    atomic_json(receipt_path, dict(receipt, job=int(job), reconciled=True,
+                                   slurm_commands=receipt['slurm_commands'] + slurm.records))
 
 
 def main():
@@ -342,24 +478,25 @@ def main():
     parser.add_argument('args', nargs='*')
     parsed = parser.parse_args()
     action = parsed.action
+    slurm = Slurm(GRID / 'slurm')
     try:
         if action == 'advance':
-            advance(*parsed.args)
+            advance(*parsed.args, slurm)
         elif action == 'worker':
-            worker(Path(parsed.args[0]), parsed.args[1])
+            worker(Path(parsed.args[0]), parsed.args[1], slurm)
         elif action == 'status':
-            status()
+            status(slurm)
         else:
-            reconcile(*parsed.args)
+            reconcile(*parsed.args, slurm)
     except Exception as error:
-        if action in ('worker', 'advance') and GRID.is_dir():
-            detail = dict(error=str(error), action=action, job=os.environ.get('SLURM_JOB_ID'),
-                          assignment=parsed.args[0])
-            if action == 'worker':
-                if not (GRID / 'STOP.json').exists():
-                    stop_grid(GRID, read_ledger(GRID), detail)
-            else:
-                stop_grid(GRID, read_ledger(GRID), detail)
+        if GRID.is_dir() and (action in ('worker', 'advance') or isinstance(error, SlurmFailure)):
+            detail = dict(error_detail(error), action=action, job=os.environ.get('SLURM_JOB_ID'),
+                          assignment=parsed.args[0] if parsed.args else None)
+            failures = [record for record in slurm.records if record['exit_code'] != 0]
+            if failures:
+                detail['slurm_commands'] = failures
+            if not (GRID / 'STOP.json').exists():
+                stop_grid(GRID, read_ledger(GRID), detail, slurm)
         raise
 
 

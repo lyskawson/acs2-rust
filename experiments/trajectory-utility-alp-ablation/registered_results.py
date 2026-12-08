@@ -337,7 +337,7 @@ def analyze(runs, archives, output):
     atomic_json(output / 'verification.json', dict(
         decomposition=decomposition, grid_runs=account['complete_runs'], pilot_identity_cells=len(identity),
         grid_spent_seconds=account['spent_seconds'], total_spent_seconds=account['total_spent_seconds'],
-        pilot_spent_seconds=final['pilot_spent_cpu_seconds'],
+        pilot_spent_seconds=final['pilot_spent_cpu_seconds'], prior_grid_spent_seconds=account['prior_grid_spent_seconds'],
         max_absolute_dose_difference=max(abs(row['difference_from_full']) for row in dose if row['assessed']),
         dose_confounded_maze_arms=[dict(task=task, arm=arm, checkpoints=points)
                                   for (task, arm), points in sorted(confounded.items())],

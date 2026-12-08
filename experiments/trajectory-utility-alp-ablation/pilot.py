@@ -146,14 +146,15 @@ def preserve_failed_submission():
     return prior / 'build' / BINARY.name if built else None
 
 
-def grant(reservation, tasks, maximum):
-    used = int(call(['sshare', '-U', '-u', USER, '-o', 'RawUsage', '-n']).strip())
-    name, resources = call(['sacctmgr', '-nP', 'show', 'qos', QOS,
+def grant(reservation, tasks, maximum, query=None):
+    query = call if query is None else query
+    used = int(query(['sshare', '-U', '-u', USER, '-o', 'RawUsage', '-n']).strip())
+    name, resources = query(['sacctmgr', '-nP', 'show', 'qos', QOS,
                             'format=Name,GrpTRESMins']).strip().split('|')
     if name != QOS:
         raise ValueError('unexpected WCSS grant')
     limit = int(dict(item.split('=') for item in resources.split(','))['cpu']) * 60
-    queue = call(['squeue', '-a', '-r', '-u', USER, '-h', '-o', '%i|%j|%t|%L|%C'])
+    queue = query(['squeue', '-a', '-r', '-u', USER, '-h', '-o', '%i|%j|%t|%L|%C'])
     outstanding = shared_reservation(queue)
     count = len(queue.splitlines())
     if count + tasks > maximum or used + outstanding + reservation > limit:
@@ -242,12 +243,13 @@ def submit(commit, retry=False):
         print(name, ident, count, charge, flush=True)
 
 
-def allocation(manifest, partition, memory):
+def allocation(manifest, partition, memory, query=None):
+    query = call if query is None else query
     job = os.environ['SLURM_JOB_ID']
     index = int(os.environ.get('SLURM_ARRAY_TASK_ID', 0))
     array = os.environ.get('SLURM_ARRAY_JOB_ID')
     selector = f'{array}_{index}' if manifest['runs'] else job
-    detail = call(['scontrol', 'show', 'job', '-o', selector])
+    detail = query(['scontrol', 'show', 'job', '-o', selector])
     fields = dict(part.split('=', 1) for part in detail.split() if '=' in part)
     if (fields['JobId'] != job or fields['Partition'] != partition or fields['NumCPUs'] != '1'
             or seconds(fields['TimeLimit']) != manifest['limit']
