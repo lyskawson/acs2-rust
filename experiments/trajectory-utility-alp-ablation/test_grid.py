@@ -1,12 +1,14 @@
+import json
 from pathlib import Path
 import subprocess
 import tempfile
 import unittest
 from unittest.mock import patch
 
-from grid import SlurmQueue, admit_wave, main, prior_grid_spent, reservation, settings, slots, stop_grid, worker
+from grid import CPU, FINAL, SlurmQueue, admit_wave, main, prior_grid_spent, recover, recovered_outputs, remaining_waves
+from grid import reservation, settings, slots, stop_grid, worker
 from slurm_commands import Slurm, SlurmFailure
-from study import atomic_json, read
+from study import atomic_json, digest, read, run_key
 
 
 class FakeQueue:
@@ -123,7 +125,8 @@ class QueryQueue(FakeQueue):
 class SlurmRecovery(unittest.TestCase):
     def run_advance(self, grid, slurm, operation):
         with patch('grid.GRID', grid), patch('grid.Slurm', return_value=slurm), patch(
-                'grid.advance', side_effect=operation), patch('sys.argv', ['grid.py', 'advance', 'commit']):
+                'grid.advance', side_effect=operation), patch('grid.signal.signal'), patch(
+                'sys.argv', ['grid.py', 'advance', 'commit']):
             main()
 
     def test_two_transient_failures_are_logged_and_wave_is_admitted(self):
@@ -206,6 +209,78 @@ class SlurmRecovery(unittest.TestCase):
             self.assertTrue(receipt['reconciled'])
             self.assertEqual([r['exit_code'] for r in receipt['slurm_commands']], [0, 1, 0])
             self.assertEqual(sum(args[:2] == ['scontrol', 'release'] for args in results.calls), 1)
+
+    def test_closed_client_output_does_not_stop_a_successful_submission(self):
+        results = FakeCommands([(0, 'allocation forecast'), (0, '251\n')])
+        with tempfile.TemporaryDirectory() as work:
+            grid = Path(work)
+            slurm = Slurm(grid / 'slurm', run=results)
+            spec = wave()[0]
+            plan = dict(pilot=dict(memory_mib=2048, partition='lem-cpu-normal'))
+            prepared = (plan, dict(pilot_spent_cpu_seconds=246803), {}, {}, [[spec]])
+            for name in ('assignments', 'submissions', 'waves'):
+                (grid / name).mkdir()
+            with patch('grid.GRID', grid), patch('grid.grant', return_value={}), patch('sys.stdout') as stdout:
+                stdout.write.side_effect = BrokenPipeError
+                queue = SlurmQueue(prepared, 'commit', slurm, 1205)
+                self.run_advance(grid, slurm, lambda *_: queue.launch(spec, [91], False))
+            self.assertFalse((grid / 'STOP.json').exists())
+            self.assertEqual(read(grid / 'submissions' / 'w2-01.json')['job'], 251)
+            self.assertIn('w2-01 251', (grid / 'advance.log').read_text())
+
+    def test_terminal_recovery_keeps_only_verified_successes_at_registered_limits(self):
+        with tempfile.TemporaryDirectory() as work:
+            from pilot import accounting
+
+            root = Path(work)
+            grid = root / 'grid'
+            (root / 'prior-grid-attempts').mkdir()
+            (grid / 'submissions').mkdir(parents=True)
+            atomic_json(grid / 'STOP.json', {})
+            done, failed = [
+                dict(task='maze', arm='values', seed=seed, limit=180, targets=[100]) for seed in (43, 44)
+            ]
+            spec = dict(name='w1-01', wave=1, runs=[done, failed], limit=180, slots=2)
+            gate = dict(name='w1-gate', wave=1, runs=[], limit=180, slots=1)
+            next_spec = dict(name='w2-01', wave=2, runs=[dict(failed, seed=45)], limit=180, slots=1)
+            registered = [[spec, gate], [next_spec]]
+            receipt = dict(job=91, manifest=dict(spec, final_plan_sha256=digest(FINAL)))
+            atomic_json(grid / 'submissions' / 'w1-01.json', receipt)
+            raw = ('JobID|JobIDRaw|State|ExitCode|CPUTimeRAW\n'
+                   '91_0|94|COMPLETED|0:0|17\n'
+                   '91_1|91|FAILED|1:0|5\n')
+            state = accounting([receipt], raw)
+            atomic_json(grid / 'accounting.json', dict(state, unresolved=[], raw=raw, complete_runs=1))
+            path = grid / 'attempts' / run_key(done)
+            path.mkdir(parents=True)
+            atomic_json(path / 'run.json', dict(run=done, manifest=receipt['manifest'], job='94'))
+            output = path / 'rows.jsonl'
+            output.write_text(json.dumps(dict(cpu_model=CPU)) + '\n')
+            completion = dict(checkpoints=[100], rows_sha256=digest(output))
+            atomic_json(path / 'completion.json', completion)
+            prepared = ({}, dict(measurement_commit='commit'), {'maze': {}}, {}, registered)
+            with patch('grid.ROOT', root), patch('grid.GRID', grid), patch('grid.pin'), patch(
+                    'grid.verify_binary'), patch('grid.settings', return_value=prepared), patch(
+                    'grid.validate_row') as validate:
+                with self.assertRaisesRegex(ValueError, 'missing or changed'):
+                    atomic_json(path / 'completion.json', dict(completion, rows_sha256='wrong'))
+                    recover('ops', '91')
+                self.assertTrue(grid.exists())
+                atomic_json(path / 'completion.json', completion)
+                recover('ops', '91')
+                self.assertEqual(validate.call_count, 1)
+            self.assertFalse(grid.exists())
+            paths, spent = recovered_outputs(root, registered)
+            self.assertEqual(set(paths), {run_key(done)})
+            self.assertEqual(spent, 22)
+            self.assertEqual(remaining_waves(registered, paths),
+                             [[dict(spec, runs=[failed], slots=1), gate], [next_spec]])
+            self.assertEqual(remaining_waves(registered, {run_key(done), run_key(failed)}), [[next_spec]])
+            archived = root / 'prior-grid-attempts' / '91'
+            self.assertTrue((archived / 'STOP.json').exists())
+            atomic_json(archived / 'recovered.json', {})
+            with self.assertRaisesRegex(ValueError, 'index differs'):
+                recovered_outputs(root, registered)
 
     def test_prior_attempt_keeps_raw_job_charge_and_no_measurements(self):
         with tempfile.TemporaryDirectory() as work:

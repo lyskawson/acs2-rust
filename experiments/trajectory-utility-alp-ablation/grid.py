@@ -1,11 +1,14 @@
 import argparse
+from contextlib import contextmanager
 import csv
+import fcntl
 from hashlib import sha256
 import io
 import json
 import os
 from pathlib import Path
 import shutil
+import signal
 import time
 from uuid import uuid4
 
@@ -120,16 +123,13 @@ def slurm_account(entries, slurm, report_unresolved=False):
     return dict(state, raw=raw, unresolved=unknown)
 
 
-def prior_grid_spent(root):
+def stopped_attempts(root):
     allocated = set()
-    prior_seconds = 0
-    for attempt in sorted((root / 'prior-grid-attempts').glob('*/accounting.json')):
-        evidence = read(attempt)
-        archive = attempt.parent
+    for archive in sorted((root / 'prior-grid-attempts').glob('*/')):
+        evidence = read(archive / 'accounting.json')
         entries = read_ledger(archive)
         if (not entries or not (archive / 'STOP.json').is_file()
-                or not (archive / 'cancellation.json').is_file()
-                or list((archive / 'attempts').glob('*/completion.json'))):
+                or not ((archive / 'cancellation.json').is_file() or (archive / 'recovered.json').is_file())):
             raise ValueError(f'invalid stopped grid archive: {archive.name}')
         state = accounting(list(entries.values()), evidence['raw'])
         if (state['pending'] or state['reserved_seconds'] or evidence['unresolved']
@@ -139,8 +139,86 @@ def prior_grid_spent(root):
         if allocated & charged:
             raise ValueError('repeated charged JobIDRaw across archived grid attempts')
         allocated.update(charged)
-        prior_seconds += state['spent_seconds']
-    return prior_seconds
+        yield archive, entries, state
+
+
+def prior_grid_spent(root):
+    return sum(state['spent_seconds'] for _, _, state in stopped_attempts(root))
+
+
+def grid_outputs(directory, receipts, records, waves):
+    registered = {spec['name']: spec for wave in waves for spec in wave}
+    final_sha256 = digest(FINAL)
+    checksums = {}
+    paths = {}
+    passed = {r['JobID']: r for r in records if r['State'] == 'COMPLETED' and r['ExitCode'] == '0:0'}
+    if len(passed) != sum(r['State'] == 'COMPLETED' and r['ExitCode'] == '0:0' for r in records):
+        raise ValueError('repeated successful grid allocation')
+    for name, receipt in receipts.items():
+        manifest = receipt['manifest']
+        spec = registered[name]
+        runs = manifest['runs']
+        if (runs != [run for run in spec['runs'] if run in runs] or bool(runs) != bool(spec['runs'])
+                or any(manifest[field] != spec[field] for field in ('name', 'wave', 'limit'))
+                or manifest['final_plan_sha256'] != final_sha256):
+            raise ValueError(f'unregistered archived assignment: {name}')
+        for index, run in enumerate(runs):
+            allocation = passed.get(f"{receipt['job']}_{index}")
+            if allocation is None:
+                continue
+            key = run_key(run)
+            path = directory / 'attempts' / key
+            recorded = read(path / 'run.json')
+            completion = read(path / 'completion.json')
+            charge = int(allocation['CPUTimeRAW'])
+            if (key in paths or recorded['run'] != run or recorded['manifest'] != manifest
+                    or recorded['job'] != allocation['JobIDRaw'] or not 0 <= charge <= run['limit']
+                    or completion['checkpoints'] != run['targets']):
+                raise ValueError(f'completed grid output does not match allocation: {key}')
+            paths[key] = (path, charge, 'grid')
+            checksums[key] = completion['rows_sha256']
+    if set(paths) != {p.parent.name for p in (directory / 'attempts').glob('*/completion.json')}:
+        raise ValueError('completion receipts differ from the successful grid allocations')
+    return paths, checksums
+
+
+def recovered_outputs(root, waves):
+    outputs = {}
+    spent = 0
+    for archive, entries, state in stopped_attempts(root):
+        spent += state['spent_seconds']
+        if (archive / 'recovered.json').exists():
+            paths, checksums = grid_outputs(archive, entries, state['records'], waves)
+            if read(archive / 'recovered.json') != dict(accounting=digest(archive / 'accounting.json'),
+                                                       rows=checksums) or outputs.keys() & paths.keys():
+                raise ValueError(f'archived result index differs or overlaps: {archive.name}')
+            outputs.update(paths)
+        elif list((archive / 'attempts').glob('*/completion.json')):
+            raise ValueError(f'unindexed results in stopped attempt: {archive.name}')
+    return outputs, spent
+
+
+def remaining_waves(waves, completed):
+    if not set(completed) <= {run_key(run) for wave in waves for spec in wave for run in spec['runs']}:
+        raise ValueError('recovered runs differ from the registration')
+    remaining = []
+    for wave in waves:
+        arrays = []
+        gates = [spec for spec in wave if not spec['runs']]
+        for spec in wave:
+            runs = [run for run in spec['runs'] if run_key(run) not in completed]
+            if runs:
+                arrays.append(dict(spec, runs=runs, slots=min(spec['slots'], len(runs))))
+        if arrays:
+            remaining.append(arrays + gates)
+    if remaining and not remaining[-1][-1]['runs']:
+        remaining[-1].pop()
+    return remaining
+
+
+def record_progress(message):
+    with (GRID / 'advance.log').open('a') as stream:
+        print(message, file=stream)
 
 
 def scheduler_fields(slurm, job):
@@ -195,12 +273,14 @@ def stop_grid(grid, entries, detail, slurm):
 
 
 class SlurmQueue:
-    def __init__(self, settings, operations, slurm, prior_seconds):
+    def __init__(self, settings, operations, slurm, prior_seconds, recovery_sha256=None):
         self.draft, self.final, _, _, self.waves = settings
         self.slurm = slurm
         self.earlier_seconds = self.final['pilot_spent_cpu_seconds'] + prior_seconds
         self.identity = dict(operations=operations, final_plan_sha256=digest(FINAL), driver_sha256=digest(DRIVER),
                              launcher_sha256=digest(JOB))
+        if recovery_sha256 is not None:
+            self.identity['recovery_sha256'] = recovery_sha256
         self.specs = {spec['name']: spec for wave in self.waves for spec in wave}
         self.entries = read_ledger(GRID)
         for name, receipt in self.entries.items():
@@ -315,7 +395,7 @@ class SlurmQueue:
             raise ValueError('unexpected sbatch job ID; submission was reconciled where possible')
         atomic_json(receipt_path, receipt)
         self.entries[name] = receipt
-        print(name, receipt['job'], slots(spec), spec['slots'], flush=True)
+        record_progress(f"{name} {receipt['job']} {slots(spec)} {spec['slots']}")
         return receipt['job']
 
 
@@ -365,19 +445,72 @@ def verify_binary(final):
         raise ValueError('grid requires the pinned pilot binary')
 
 
+@contextmanager
+def grid_lock():
+    with (ROOT / 'grid-admission.lock').open('a') as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        yield
+
+
+def recover(operations, attempt):
+    pin(operations)
+    with grid_lock():
+        _, final, configs, preset, waves = settings(ROOT / 'accounting.json')
+        verify_binary(final)
+        destination = ROOT / 'prior-grid-attempts' / attempt
+        evidence = read(GRID / 'accounting.json')
+        receipts = read_ledger(GRID)
+        if (not receipts or any(r['job'] is None for r in receipts.values())
+                or str(min(r['job'] for r in receipts.values())) != attempt
+                or destination.exists() or not (GRID / 'STOP.json').is_file()):
+            raise ValueError('recovery requires the identified stopped grid and an unused archive path')
+        state = accounting(list(receipts.values()), evidence['raw'])
+        if (state['pending'] or state['reserved_seconds'] or evidence['unresolved']
+                or any(state[name] != evidence[name] for name in state)):
+            raise ValueError('recovery requires reconciled terminal allocations')
+        paths, checksums = grid_outputs(GRID, receipts, state['records'], waves)
+        if len(paths) != evidence['complete_runs'] - evidence.get('recovered_runs', 0):
+            raise ValueError('recovery disagrees with the number of completed outputs')
+        for key, (path, _, _) in paths.items():
+            run = read(path / 'run.json')['run']
+            output = path / 'rows.jsonl'
+            measured = rows(output)
+            if digest(output) != checksums[key] or len(measured) != len(run['targets']):
+                raise ValueError(f'completed rows are missing or changed: {key}')
+            for point, row in zip(run['targets'], measured):
+                validate_row(row, run, configs[run['task']], preset, final['measurement_commit'], point)
+                if row['cpu_model'] != CPU:
+                    raise ValueError(f'grid node CPU differs from the pilot: {key}')
+        atomic_json(GRID / 'recovered.json', dict(accounting=digest(GRID / 'accounting.json'), rows=checksums))
+        GRID.rename(destination)
+
+
 def advance(operations, slurm):
     pin(operations)
-    settings_ = settings(ROOT / 'accounting.json')
-    verify_binary(settings_[1])
+    with grid_lock():
+        advance_waves(operations, slurm)
+
+
+def advance_waves(operations, slurm):
+    draft, final, configs, preset, registered = settings(ROOT / 'accounting.json')
+    verify_binary(final)
     for name in ('assignments', 'submissions', 'attempts', 'logs', 'waves'):
         (GRID / name).mkdir(parents=True, exist_ok=True)
     ensure_running(GRID / 'STOP.json')
     if not list((ROOT / 'prior-grid-attempts').glob('*/accounting.json')):
         raise ValueError('the authorized retry requires archived accounting for the stopped attempt')
-    queue = SlurmQueue(settings_, operations, slurm, prior_grid_spent(ROOT))
+    recovered, spent = recovered_outputs(ROOT, registered)
+    progress = dict(retained=sorted(recovered))
+    recovery = GRID / 'recovery.json'
+    if not recovery.exists():
+        atomic_json(recovery, progress)
+    elif read(recovery) != progress:
+        raise ValueError('recovered cells differ from the admission record')
+    waves = remaining_waves(registered, recovered)
+    queue = SlurmQueue((draft, final, configs, preset, waves), operations, slurm, spent, digest(recovery))
     prefix = []
     for index, wave in enumerate(queue.waves, 1):
-        path = GRID / 'waves' / f'{index}.json'
+        path = GRID / 'waves' / f"{wave[0]['wave']}.json"
         entries = [spec['name'] for spec in wave if spec['name'] in queue.entries]
         if path.exists():
             if len(entries) != len(wave) or index != len(prefix) + 1:
@@ -396,7 +529,7 @@ def advance(operations, slurm):
         previous = prefix[-1]['gate'] if prefix else None
         receipt = admit_wave(queue, wave, previous)
         if receipt is None:
-            print(f"wave {wave[0]['wave']} awaits account capacity", flush=True)
+            record_progress(f"wave {wave[0]['wave']} awaits account capacity")
             return
         prefix.append(receipt)
 
@@ -408,10 +541,12 @@ def worker(path, checksum, slurm):
         raise ValueError('assignment is outside the grid')
     manifest = load_plan(path, checksum)
     pin(manifest['operations'])
-    draft, final, configs, preset, waves = settings(ROOT / 'accounting.json')
+    draft, final, configs, preset, registered = settings(ROOT / 'accounting.json')
+    recovery = GRID / 'recovery.json'
+    waves = remaining_waves(registered, read(recovery)['retained'])
     spec, = [spec for wave in waves for spec in wave if spec['name'] == manifest['name']]
     identity = dict(operations=manifest['operations'], final_plan_sha256=digest(FINAL),
-                    driver_sha256=digest(DRIVER), launcher_sha256=digest(JOB))
+                    driver_sha256=digest(DRIVER), launcher_sha256=digest(JOB), recovery_sha256=digest(recovery))
     if manifest != dict(spec, **identity):
         raise ValueError('worker manifest differs from the registered wave')
     memory = draft['pilot']['memory_mib'] if spec['runs'] else 256
@@ -450,7 +585,9 @@ def status(slurm):
     state['total_spent_seconds'] = (state['spent_seconds'] + final['pilot_spent_cpu_seconds']
                                     + state['prior_grid_spent_seconds'])
     state['submitted_waves'] = len(list((GRID / 'waves').glob('[1-5].json')))
-    state['complete_runs'] = len(list((GRID / 'attempts').glob('*/completion.json')))
+    recovery = GRID / 'recovery.json'
+    state['recovered_runs'] = len(read(recovery)['retained']) if recovery.is_file() else 0
+    state['complete_runs'] = state['recovered_runs'] + len(list((GRID / 'attempts').glob('*/completion.json')))
     if state['failed'] or (GRID / 'STOP.json').exists():
         stop_grid(GRID, entries, dict(error='grid allocation failed', jobs=state['failed'],
                                      slurm_commands=list(slurm.records)), slurm)
@@ -474,10 +611,14 @@ def reconcile(name, job, slurm):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument('action', choices=['advance', 'status', 'worker', 'reconcile'])
+    parser.add_argument('action', choices=['advance', 'status', 'worker', 'reconcile', 'recover'])
     parser.add_argument('args', nargs='*')
     parsed = parser.parse_args()
     action = parsed.action
+    if Path.cwd() != REPO:
+        raise ValueError('run the grid driver from the repository root')
+    if action == 'advance':
+        signal.signal(signal.SIGHUP, signal.SIG_IGN)
     slurm = Slurm(GRID / 'slurm')
     try:
         if action == 'advance':
@@ -486,6 +627,8 @@ def main():
             worker(Path(parsed.args[0]), parsed.args[1], slurm)
         elif action == 'status':
             status(slurm)
+        elif action == 'recover':
+            recover(*parsed.args)
         else:
             reconcile(*parsed.args, slurm)
     except Exception as error:

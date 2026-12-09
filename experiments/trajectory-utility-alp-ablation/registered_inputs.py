@@ -6,7 +6,7 @@ from pathlib import Path
 import subprocess
 import tarfile
 
-from grid import LIMIT_HOURS, prior_grid_spent, settings
+from grid import LIMIT_HOURS, grid_outputs, recovered_outputs, remaining_waves, settings
 from pilot import accounting
 from study import ARCHIVE, FULL, FULL_COST, FULL_INDEX, NEW, S1, digest, read, rows, run_key, validate_row
 
@@ -89,7 +89,7 @@ def archived_measurements(archives, references):
 
 
 def verified_new_cells(runs):
-    draft, final, configs, preset, waves = settings(runs / 'accounting.json')
+    draft, final, configs, preset, registered = settings(runs / 'accounting.json')
     grid = runs / 'grid'
     if (grid / 'STOP.json').exists():
         raise ValueError('grid stopped')
@@ -97,10 +97,17 @@ def verified_new_cells(runs):
     require_digest(binary, final['binary_sha256'])
     if read(binary.with_suffix('.json')) != dict(commit=final['measurement_commit'], sha256=final['binary_sha256']):
         raise ValueError('local pilot binary metadata differs from the final plan')
+    recovered, prior_seconds = recovered_outputs(runs, registered)
+    waves = remaining_waves(registered, recovered)
+    recovery = grid / 'recovery.json'
+    if read(recovery) != dict(retained=sorted(recovered)):
+        raise ValueError('analysis and admission disagree on recovered cells')
+    recovery_sha256 = digest(recovery)
     state = read(grid / 'accounting.json')
     if (state['pending'] or state['failed'] or state['reserved_seconds'] or state['unresolved']
             or state['complete_runs'] != final['remaining_runs'] or state['submitted_waves'] != len(waves)
-            or state['prior_grid_spent_seconds'] != prior_grid_spent(runs)
+            or state['recovered_runs'] != len(recovered)
+            or state['prior_grid_spent_seconds'] != prior_seconds
             or state['total_spent_seconds'] != (state['spent_seconds'] + final['pilot_spent_cpu_seconds']
                                                 + state['prior_grid_spent_seconds'])
             or state['total_spent_seconds'] > LIMIT_HOURS * 3600):
@@ -117,10 +124,10 @@ def verified_new_cells(runs):
     if len(grid_allocations) != sum(len(spec['runs']) or 1 for spec in expected_jobs.values()):
         raise ValueError('grid allocation coverage differs')
     final_checksum = digest(Path(__file__).with_name('final-plan.json'))
+    previous = None
     for wave in waves:
         number = wave[0]['wave']
         wave_record = read(grid / 'waves' / f'{number}.json')
-        previous = read(grid / 'waves' / f'{number - 1}.json')['gate'] if number > 1 else None
         arrays = [receipts[spec['name']]['job'] for spec in wave if spec['runs']]
         gates = [receipts[spec['name']]['job'] for spec in wave if not spec['runs']]
         if wave_record != dict(arrays=arrays, gate=gates[0] if gates else None, predecessor=previous):
@@ -130,6 +137,7 @@ def verified_new_cells(runs):
             manifest = receipt['manifest']
             if (any(manifest[field] != value for field, value in spec.items())
                     or manifest['final_plan_sha256'] != final_checksum
+                    or manifest['recovery_sha256'] != recovery_sha256
                     or receipt['hold'] != (not spec['runs'])
                     or receipt['afterok'] != (([previous] if previous is not None else [])
                                               if spec['runs'] else arrays)):
@@ -138,35 +146,37 @@ def verified_new_cells(runs):
                 gate = grid_allocations[str(receipt['job'])]
                 if gate['JobID'] != str(receipt['job']) or not 0 <= int(gate['CPUTimeRAW']) <= spec['limit']:
                     raise ValueError('gate accounting differs')
+        previous = wave_record['gate']
     pilot = read(runs / 'accounting.json')
     pilot_allocations = {row['JobIDRaw']: row for row in pilot['records']
                          if row['State'] == 'COMPLETED' and row['ExitCode'] == '0:0'}
     pilot_seeds = draft['pilot']['new_arm_seeds']
     full_seeds = draft['pilot']['full_arm_seeds']
-    specs_by_cell = {key(run): (spec, run) for spec in expected_jobs.values() for run in spec['runs']}
+    current, _ = grid_outputs(grid, receipts, state['records'], registered)
+    all_grid = {
+        run_key(run) for wave in registered for spec in wave for run in spec['runs']
+    }
+    if current.keys() & recovered.keys() or (current.keys() | recovered.keys()) != all_grid:
+        raise ValueError('completed grid cells are missing or duplicated')
+    current.update(recovered)
     paths = {}
     for task in sorted(configs):
         for arm in (FULL, *NEW):
             for seed in full_seeds if arm == FULL else draft['protocol']['seeds']:
                 cell = task, arm, seed
-                source = 'pilot' if arm == FULL or seed in pilot_seeds else 'grid'
-                root, allocations = (runs, pilot_allocations) if source == 'pilot' else (grid, grid_allocations)
-                path = root / 'attempts' / run_key(dict(task=task, arm=arm, seed=seed))
+                name = run_key(dict(task=task, arm=arm, seed=seed))
+                if arm in NEW and seed not in pilot_seeds:
+                    paths[cell] = current[name]
+                    continue
+                path = runs / 'attempts' / name
                 receipt = read(path / 'run.json')
                 run = receipt['run']
-                allocation = allocations[receipt['job']]
+                allocation = pilot_allocations[receipt['job']]
                 if key(run) != cell or run['targets'] != configs[task]['targets']:
                     raise ValueError(f'run receipt differs: {cell}')
-                if source == 'grid':
-                    spec, expected = specs_by_cell[cell]
-                    job = receipts[spec['name']]['job']
-                    index = spec['runs'].index(expected)
-                    if (run != expected or receipt['manifest'] != receipts[spec['name']]['manifest']
-                            or allocation['JobID'] != f'{job}_{index}'):
-                        raise ValueError(f'grid run identity differs: {cell}')
                 if not 0 <= int(allocation['CPUTimeRAW']) <= run['limit']:
                     raise ValueError(f'over-limit allocation: {cell}')
-                paths[cell] = (path, int(allocation['CPUTimeRAW']), source)
+                paths[cell] = (path, int(allocation['CPUTimeRAW']), 'pilot')
     return draft, final, configs, preset, paths, state
 
 
