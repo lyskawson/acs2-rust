@@ -16,7 +16,7 @@ from finalize import wave_cells
 from pilot import BINARY, CPU, JOB, LUSTRE, PROJECT, ROOT, USER, allocation, accounting, batches, call, grant, measure, pin
 from study import HERE, NEW, REPO, atomic_json, command, digest, read, registration, rows, run_key, validate_row
 from grid_protocol import load_plan, require_budget, stop_phase
-from slurm_commands import Slurm, SlurmFailure
+from slurm_commands import Slurm, SlurmFailure, command_failed
 
 GRID = ROOT / 'grid'
 DRIVER = HERE / 'grid.py'
@@ -259,7 +259,7 @@ def stop_grid(grid, entries, detail, slurm):
             record = slurm.action(args)
             evidence = dict(job=job, slurm_commands=[record])
             atomic_json(path, evidence)
-            if record['exit_code'] != 0:
+            if command_failed(record):
                 start = len(slurm.records)
                 try:
                     pending = pending_ids(slurm, {job})
@@ -310,7 +310,7 @@ class SlurmQueue:
             result = self.slurm.action(args)
             receipt['slurm_commands'] = self.slurm.records[start:]
             atomic_json(path, receipt)
-            if result['exit_code'] == 0:
+            if not command_failed(result):
                 atomic_json(path, dict(receipt, released=True))
                 return
             start = len(self.slurm.records)
@@ -366,10 +366,11 @@ class SlurmQueue:
         token = 'tu-alp-grid-' + uuid4().hex
         args = submission_command(self.draft, spec, assignment, after, hold, token)
         tested = self.slurm.action(args[:1] + ['--test-only'] + args[1:])
-        if tested['exit_code'] != 0:
+        if command_failed(tested):
             raise SlurmFailure([tested])
         ensure_running(GRID / 'STOP.json')
-        receipt = dict(manifest=manifest, command=args, test_only=tested['output'], afterok=after, hold=hold,
+        test_output = '\n'.join(part.strip() for part in (tested['output'], tested['stderr']) if part.strip())
+        receipt = dict(manifest=manifest, command=args, test_only=test_output, afterok=after, hold=hold,
                        committed=committed, grant=evidence, job=None, intent_unix=time.time(), token=token,
                        slurm_commands=self.slurm.records[start:])
         atomic_json(receipt_path, receipt)
@@ -378,7 +379,7 @@ class SlurmQueue:
         atomic_json(receipt_path, receipt)
         response = result['output'].strip()
         candidate = response.split(';')[0]
-        if result['exit_code'] == 0 and candidate.isdecimal():
+        if not command_failed(result) and candidate.isdecimal():
             receipt.update(job=int(candidate), response=response)
         else:
             try:
@@ -390,7 +391,7 @@ class SlurmQueue:
             finally:
                 receipt['slurm_commands'] = self.slurm.records[start:]
                 atomic_json(receipt_path, receipt)
-            if result['exit_code'] != 0:
+            if command_failed(result):
                 raise SlurmFailure([result])
             raise ValueError('unexpected sbatch job ID; submission was reconciled where possible')
         atomic_json(receipt_path, receipt)
@@ -635,8 +636,8 @@ def main():
         if GRID.is_dir() and (action in ('worker', 'advance') or isinstance(error, SlurmFailure)):
             detail = dict(error_detail(error), action=action, job=os.environ.get('SLURM_JOB_ID'),
                           assignment=parsed.args[0] if parsed.args else None)
-            failures = [record for record in slurm.records if record['exit_code'] != 0]
-            if failures:
+            failures = [record for record in slurm.records if command_failed(record)]
+            if failures and 'slurm_commands' not in detail:
                 detail['slurm_commands'] = failures
             if not (GRID / 'STOP.json').exists():
                 stop_grid(GRID, read_ledger(GRID), detail, slurm)

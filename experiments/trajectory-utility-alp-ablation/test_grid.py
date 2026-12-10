@@ -7,6 +7,7 @@ from unittest.mock import patch
 
 from grid import CPU, FINAL, SlurmQueue, admit_wave, main, prior_grid_spent, recover, recovered_outputs, remaining_waves
 from grid import reservation, settings, slots, stop_grid, worker
+from pilot import QOS, grant
 from slurm_commands import Slurm, SlurmFailure
 from study import atomic_json, digest, read, run_key
 
@@ -109,8 +110,8 @@ class FakeCommands:
 
     def __call__(self, args, **kwargs):
         self.calls.append(args)
-        code, output = next(self.results)
-        return subprocess.CompletedProcess(args, code, output)
+        code, output, *diagnostics = next(self.results)
+        return subprocess.CompletedProcess(args, code, output, *diagnostics)
 
 
 class QueryQueue(FakeQueue):
@@ -162,6 +163,43 @@ class SlurmRecovery(unittest.TestCase):
             self.assertEqual([r['output'] for r in stop['slurm_commands']],
                              ['controller busy', 'RPC timeout', 'controller unavailable'])
 
+    def test_grant_retries_partial_queue_even_with_exit_zero(self):
+        timeout = 'slurm_load_partitions: Socket timed out on send/recv operation\n'
+        good = '5872880|k264_s42|PD|21-00:00:00|1\n'
+        results = FakeCommands([(0, '39456728\n'), (0, f'{QOS}|cpu=1200000,gres/gpu=0\n'),
+                                (0, good, timeout), (0, good + 'incomplete record\n'), (0, good)])
+        waits = []
+        with tempfile.TemporaryDirectory() as work:
+            grid = Path(work)
+            slurm = Slurm(grid / 'slurm', run=results, wait=waits.append)
+            queue = FakeQueue(6, 91)
+            queue.preflight = lambda specs: grant(sum(map(reservation, specs)), 214, 500, slurm.query)
+            self.run_advance(grid, slurm, lambda *_: admit_wave(queue, wave(), 91))
+            self.assertEqual(queue.events[-1], ('release', 91))
+            self.assertFalse((grid / 'STOP.json').exists())
+            self.assertEqual(waits, [60, 60])
+            first, second, accepted = slurm.records[-3:]
+            self.assertEqual(first['exit_code'], 0)
+            self.assertIn('Socket timed out', first['stderr'])
+            self.assertIn('unexpected squeue row', second['response_error'])
+            self.assertNotIn('response_error', accepted)
+
+    def test_three_exit_zero_diagnostics_stop_the_grid(self):
+        timeout = 'slurm_load_partitions: Socket timed out on send/recv operation\n'
+        results = FakeCommands([(0, '5872880\n', timeout), (0, 'malformed row\n'), (0, timeout)])
+        waits = []
+        with tempfile.TemporaryDirectory() as work:
+            grid = Path(work)
+            slurm = Slurm(grid / 'slurm', run=results, wait=waits.append)
+            queue = QueryQueue(slurm)
+            with self.assertRaisesRegex(SlurmFailure, 'Socket timed out'):
+                self.run_advance(grid, slurm, lambda *_: admit_wave(queue, wave(), 91))
+            stop = read(grid / 'STOP.json')
+            self.assertEqual(queue.events, [])
+            self.assertEqual(waits, [60, 60])
+            self.assertEqual([r['exit_code'] for r in stop['slurm_commands']], [0, 0, 0])
+            self.assertTrue(all('response_error' in r for r in stop['slurm_commands']))
+
     def test_failed_sbatch_reconciles_then_stops_without_a_second_submission(self):
         results = FakeCommands([(0, 'allocation forecast'), (1, 'lost submission response'), (0, '')])
         waits = []
@@ -191,9 +229,9 @@ class SlurmRecovery(unittest.TestCase):
             self.assertEqual(read(grid / 'STOP.json')['slurm_commands'][-1]['output'], 'lost submission response')
 
     def test_release_error_checks_live_gate_and_does_not_repeat_the_action(self):
-        results = FakeCommands([(0, 'JobState=PENDING Priority=0'),
+        results = FakeCommands([(0, 'JobId=91 JobState=PENDING Priority=0'),
                                 (1, 'release response was lost'),
-                                (0, 'JobState=RUNNING Priority=10')])
+                                (0, 'JobId=91 JobState=RUNNING Priority=10')])
         with tempfile.TemporaryDirectory() as work:
             grid = Path(work)
             (grid / 'waves').mkdir()
@@ -211,7 +249,8 @@ class SlurmRecovery(unittest.TestCase):
             self.assertEqual(sum(args[:2] == ['scontrol', 'release'] for args in results.calls), 1)
 
     def test_closed_client_output_does_not_stop_a_successful_submission(self):
-        results = FakeCommands([(0, 'allocation forecast'), (0, '251\n')])
+        forecast = 'sbatch: Job 250 to start at 2026-12-10T23:00:00'
+        results = FakeCommands([(0, '', forecast), (0, '251\n')])
         with tempfile.TemporaryDirectory() as work:
             grid = Path(work)
             slurm = Slurm(grid / 'slurm', run=results)
@@ -225,7 +264,10 @@ class SlurmRecovery(unittest.TestCase):
                 queue = SlurmQueue(prepared, 'commit', slurm, 1205)
                 self.run_advance(grid, slurm, lambda *_: queue.launch(spec, [91], False))
             self.assertFalse((grid / 'STOP.json').exists())
-            self.assertEqual(read(grid / 'submissions' / 'w2-01.json')['job'], 251)
+            receipt = read(grid / 'submissions' / 'w2-01.json')
+            self.assertEqual(receipt['job'], 251)
+            self.assertEqual(receipt['test_only'], forecast)
+            self.assertEqual(receipt['slurm_commands'][0]['stderr'], forecast)
             self.assertIn('w2-01 251', (grid / 'advance.log').read_text())
 
     def test_terminal_recovery_keeps_only_verified_successes_at_registered_limits(self):
