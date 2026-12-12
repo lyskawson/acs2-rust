@@ -6255,6 +6255,52 @@ the analysis tables, checks and figures are under
 `~/tu_runs/trajectory-utility-adaptive-share/` on WCSS and
 `~/Desktop/tu-runs/trajectory-utility-adaptive-share/` locally.
 
+## ALP in trajectory-utility copies
+
+The study keeps K = 8, F = 2000, Random goal and λ = 1/2 in both aliasing
+groups. The original, hindsight and TU routes each have requested probability
+1/3. Every draw takes one RL step for its goal. The two measured settings
+change the ALP step of realized TU copies. Values only omits ALP. Episode-goal
+ALP applies ALP to the stored episode's own goal before taking the TU goal's
+RL step on the resulting population. The paired comparisons use the archived
+6a full step and S+1 across 28 mazes and seeds 42–61. [Registration](../experiments/trajectory-utility-alp-ablation/final-plan.json)
+
+The four contrasts are full step minus values only, full step minus
+episode-goal ALP, episode-goal ALP minus values only, and values only minus
+S+1. The first is decomposed into the second and third at each maze, seed
+and success measure. The 100-step comparison is the third contrast. The
+100-step full-step results describe five pilot seeds (42–46). The dose
+check compares mean realized TU shares from 10,000 steps. The share is
+TU requests minus TU fallbacks, divided by all draws. The registered limit
+on the absolute difference from the full step is 0.03.
+
+Without aliasing, the primary success measure improves for both the full
+step and episode-goal ALP against values only (5 positive, 0 negative, 9
+eligible mazes each). The result identifies a contribution from adding ALP.
+The goal contrast is inconclusive (0/0/9). At the final checkpoint, a single
+maze is eligible for each contrast and all four counts are 0/0/1. At 100
+steps, episode-goal ALP again improves primary success (5/0/9).
+
+With aliasing, the primary counts for the four contrasts are 8/0/19,
+8/0/19, 3/1/19, and 2/11/19. Their final counts are 8/2/19, 6/1/18,
+2/1/19, and 2/3/19. The 100-step comparison has counts of 2/0/9 for
+primary and 3/0/9 for final success. The registered rule yields no group
+direction for these comparisons. Values only does not establish a TU
+gain over S+1 in either group. Every decomposition residual was zero in
+1,120 checks. No maze-arm pair exceeded the dose limit. The largest
+absolute share difference was 0.0014004 on Woods101 at 10,000 steps.
+
+The grid finished all 1,064 registered post-pilot runs. It retained 151
+verified completions from stopped attempts and finished the other 913 from
+operations commit `cb991ebaa5825e1e2d39aa61f80e927f9d9da92c`. The pilot and
+grid used measurement commit `a1a185a` and measurement binary SHA-256
+`88455c619eda2bdcbf21298f7cb4a9f86943f2b998444aa8b1cfa790c123efc4`.
+Slurm charged 1,732,227 CPU-seconds (481.174167 CPU-hours) including the pilot
+and every attempt. The final accounting has zero active reservations. Raw
+results and accounting have verified copies under `~/tu_runs/trajectory-utility-alp-ablation/`
+on WCSS and `~/Desktop/tu-runs/trajectory-utility-alp-ablation/` locally.
+[Execution and reconstruction](../experiments/trajectory-utility-alp-ablation/README.md)
+
 ## Clippy — the determinism invariants, checked by machine
 
 `clippy.toml` at the workspace root turns two claims this document makes into lints:

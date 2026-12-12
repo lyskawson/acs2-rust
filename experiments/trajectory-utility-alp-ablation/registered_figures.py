@@ -29,8 +29,9 @@ def plot_curves(path, filename, metric, ylabel, group):
         raise ValueError(f'no registered curves for {group}')
     columns = 3
     rows = ceil(len(curves) / columns)
-    fig, grid = plt.subplots(rows, columns, squeeze=False, figsize=(11, 2.26*rows+0.9),
-                             sharey=True, layout='constrained')
+    fig = plt.figure(figsize=(11, 2.26*rows+1.15), layout='constrained')
+    header, panels = fig.subfigures(2, 1, height_ratios=(.75, 2.26*rows+.40))
+    grid = panels.subplots(rows, columns, squeeze=False, sharey=True)
     axes = list(grid.flat)
     handles = []
     for axis, (maze, by_arm) in zip(axes, sorted(curves.items())):
@@ -48,11 +49,10 @@ def plot_curves(path, filename, metric, ylabel, group):
         axis.tick_params(labelsize=8, length=3)
     for axis in axes[len(curves):]:
         axis.set_visible(False)
-    fig.suptitle(f'{metric} · {GROUPS[group]}', fontsize=13)
-    fig.supylabel(ylabel, fontsize=11)
-    fig.supxlabel('Training steps', fontsize=11)
-    fig.legend(handles=handles, loc='outside upper center', ncols=len(STYLE), frameon=False,
-               fontsize=8, bbox_to_anchor=(.5, .99), bbox_transform=fig.transFigure)
+    header.suptitle(f'{metric} · {GROUPS[group]}', fontsize=13, y=.92)
+    header.legend(handles=handles, loc='lower center', ncols=len(STYLE), frameon=False, fontsize=8)
+    panels.supylabel(ylabel, fontsize=11)
+    panels.supxlabel('Training steps', fontsize=11)
     fig.savefig(filename, dpi=160, metadata={'Software': 'ACS2 registered analysis'})
     plt.close(fig)
 
