@@ -301,18 +301,14 @@ ends, so it carries the old risk for that last day. `tools/sync_runs.sh` skips t
 refuses a dangling one. The archive therefore stops at 80,680,000 trials for that segment
 until the step below.
 
-**Pending, once 5872874 has ended** (about 2026-12-03 21:00 on its 1,800,000 s cap; SLURM's
-limit is 2026-12-04 01:41): replace the link with the
-finished file and retire the home copy, then sync. Everything else in `~/mpx_runs.home` was
-verified identical at the move and has been stale since; its checkpoints are older
-generations and must never be resumed from.
-
-```
-L=/lustre/pd03/hpc-alelys2099-1784823245/mpx_runs; F=slurm_mpx264_s42_k264_seg5872874.out
-squeue -j 5872874 -h                                   # must print nothing
-rm "$L/$F" && cp -p ~/mpx_runs.home/$F "$L/$F" && cmp ~/mpx_runs.home/$F "$L/$F" \
-  && rm -r ~/mpx_runs.home
-```
+**Done 2026-12-12.** 5872874 ended at 2026-12-03 21:41 on its time cap, TIME-LIMITED at
+81,695,500 trials. 5872875 started 2026-12-04 11:10 on r22c01b01 and resumed from that
+count, with its log on Lustre. The link was replaced by a `cmp`-verified copy of the
+finished log, and the archive now holds both segments. **Still pending, needs the user's
+yes:** `rm -r ~/mpx_runs.home`. Everything in it was verified identical at the move and has
+been stale since, and its checkpoints are older generations that must never be resumed
+from. On 2026-12-12 `quota -s -g` showed the `esci-users` group at its limit
+(`16384G*`), so home was refusing writes again while the chain wrote to Lustre.
 
 The MPX footprint is small: `mpx_runs` is 488 MB, most of it the two checkpoint
 generations. A checkpoint is ~1.8 kB per classifier on disk at 80.6 M trials, so at the
@@ -506,7 +502,7 @@ the blocker on 2026-09-11 but it does not stretch to three k=264 seeds.
 
 | Job | State, 2026-09-11 | Why it matters |
 |---|---|---|
-| `k264` (5872532 + 5872872-80) | **segment 4 of 10**, 79,470,000 trials at 2026-12-01, knowledge 0.0000, reliable 0, pop 130,836, 10.7 trials/s, checkpoint 236 MB, 2 d 09 h of segment left | **The 264-bit run.** `outcome`, `u_max=12`, `EVAL_INTERVAL=5000`, `ACCURACY_EVERY=20`, `RSS_CAP_GB=13`, `CHECKPOINT_EVERY=100000`. Four segments have run clean, each resuming from its checkpoint. Read it by the population and by `reliable`, not by knowledge — see below. |
+| `k264` (5872532 + 5872872-80) | **segment 5 of 10** (5872875, since 2026-12-04), 89,105,000 trials at 2026-12-12, knowledge 0.0000, reliable 0 since 75.97 M, pop 132,255, 10.5 trials/s, checkpoint 237 MB, 12 d 16 h of segment left. Mean pop over 80-90 M is 131,856 against 130,290 over 70-80 M; the highest so far is 135,389 at 87.86 M. Grant 11,416 h of 20,000 spent. | **The 264-bit run.** `outcome`, `u_max=12`, `EVAL_INTERVAL=5000`, `ACCURACY_EVERY=20`, `RSS_CAP_GB=13`, `CHECKPOINT_EVERY=100000`. Four segments have run clean, each resuming from its checkpoint. Read it by the population and by `reliable`, not by knowledge — see below. |
 
 It is not checkpointed — it predates the feature, and restarting it to gain resumability
 would throw away a month of trials. The first chained run is k=264.
