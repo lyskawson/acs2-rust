@@ -136,8 +136,11 @@ class PilotRegistration(unittest.TestCase):
         self.assertGreater(min(full, values), 0)
         cases = [
             ('values-only count', [(learning + ('values_only',), values + 1),
-                                  (legacy + ('values_only',), values + 1),
-                                  (learning + ('full',), full - 1), (legacy + ('full',), full - 1)]),
+                                  (legacy + ('values_only',), values + 1)]),
+            ('values-only count with offsetting full count', [
+                (learning + ('values_only',), values + 1), (legacy + ('values_only',), values + 1),
+                (learning + ('full',), full - 1), (legacy + ('full',), full - 1),
+            ]),
             ('numerosity', [(tu_alp + ('numerosity_added_to_existing',), 1)]),
             ('mode', [(('agent_parameters', 'trajectory_utility', 'copy_update'), 'episode_goal_alp')]),
             ('TU ALP', [(tu_alp + ('steps',), 1)]),
