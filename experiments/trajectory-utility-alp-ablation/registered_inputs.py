@@ -193,7 +193,9 @@ def current_measurements(paths, final, configs, preset):
         for point, row in zip(points, measured):
             validate_row(row, dict(task=task, arm=arm, seed=seed), configs[task], preset,
                          final['measurement_commit'], point)
-        yield cell, measured, dict(read(path / 'process-resources.json'),
+        process = read(path / 'process-resources.json')
+        yield cell, measured, dict(process_cpu_seconds=process['cpu_seconds'],
+                                   elapsed_seconds=process['elapsed_seconds'], peak_rss_kib=process['peak_rss_kib'],
                                    allocation_cpu_seconds=charge, source=source)
 
 

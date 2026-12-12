@@ -1,12 +1,51 @@
 from math import sqrt
+from pathlib import Path
+from tempfile import TemporaryDirectory
 import unittest
+from unittest.mock import patch
 
+from finalize import csv_file
+from registered_inputs import current_measurements
 from registered_results import (EPISODE, FULL, PILOT_SEEDS, S1, SEEDS, VALUES,
-                                distance_view, group_summary, interval, success_tables,
+                                cost_tables, distance_view, group_summary, interval, success_tables,
                                 time_view, verify_decomposition)
+from study import atomic_json, digest
 
 
 class RegisteredAnalysis(unittest.TestCase):
+    def test_costs_use_process_cpu_and_pool_both_sources_for_a_new_arm(self):
+        configs = {'maze4': dict(group='no_aliasing', targets=[1000])}
+        with TemporaryDirectory() as work:
+            data = Path(work)
+            paths = {}
+            references = {}
+            for seed, source, cpu in ((42, 'pilot', 12), (43, 'grid', 36)):
+                path = data / str(seed)
+                path.mkdir()
+                output = path / 'rows.jsonl'
+                output.write_text('{}\n')
+                atomic_json(path / 'completion.json', dict(checkpoints=[1000], rows_sha256=digest(output)))
+                atomic_json(path / 'process-resources.json', dict(cpu_seconds=cpu, elapsed_seconds=40,
+                                                                 peak_rss_kib=100+seed))
+                paths['maze4', VALUES, seed] = (path, 60, source)
+                references['maze4', S1, seed] = dict(process_cpu_seconds=12, elapsed_seconds=None,
+                                                      peak_rss_kib=10, allocation_cpu_seconds=28,
+                                                      source='archive', utility_cpu_seconds=0,
+                                                      extended_evaluation_cpu_seconds=None)
+            with patch('registered_inputs.validate_row'):
+                costs = {cell + (value['source'],): dict(value, utility_cpu_seconds=4,
+                                                        extended_evaluation_cpu_seconds=1)
+                         for cell, _, value in current_measurements(paths, {'measurement_commit': 'commit'},
+                                                                    configs, {})}
+            costs.update({cell + ('archive',): value for cell, value in references.items()})
+            per_run, summary = cost_tables(costs, references, configs, {'maze4': 'Maze4'})
+            csv_file(data / 'costs.csv', per_run)
+            new_runs = [row for row in per_run if row['arm'] == VALUES]
+            self.assertEqual([(r['source'], r['process_to_s1']) for r in new_runs], [('pilot', 1), ('grid', 3)])
+            new_summary, = [row for row in summary if row['arm'] == VALUES]
+            self.assertEqual((new_summary['n'], new_summary['median_process_to_s1'], new_summary['peak_rss_kib']),
+                             (2, 2, 143))
+
     def test_primary_uses_equal_checkpoint_weights_and_final_uses_last_point(self):
         points = [1000, 10000, 30000]
         cfg = {'maze4': dict(group='no_aliasing', targets=points, cap=5)}

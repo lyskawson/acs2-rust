@@ -84,14 +84,25 @@ depends on all arrays in its wave and is released after the next wave's arrays
 are linked to it. The entire chain uses the same operations commit.
 
 The driver stores assignment and submission receipts, quota readings, per-run
-process resources, checkpoint hashes and accounting under the study's
-`grid/` directory on Lustre. Worker failures set STOP and cancel pending gate
-jobs belonging to the study. A worker checks STOP before launching the binary.
+process resources, checkpoint hashes and accounting under `grid/` on Lustre.
+Admission progress goes to `grid/advance.log`. Slurm receipts capture exit
+codes, stdout and stderr separately. A read with scheduler diagnostics or an
+invalid response is retried up to three total attempts, a minute apart.
+An ambiguous change is reconciled against Slurm before any further action.
+Worker failures set STOP and cancel pending gate jobs belonging to the study.
+A worker checks STOP before launching the binary.
 For a scheduler failure, run `status` to capture the failed allocations and
 cancel pending gates. For an unresolved submission intent, verify the job in
 Slurm and run `grid.py reconcile <assignment> <job-id>` to attach its ID to
-the saved receipt. Preserve STOP, completed results and receipts after an
-incident. A retry requires approval and a recovery plan charging every attempt.
+the saved receipt.
+
+After a STOP, obtain terminal accounting with `status`. For an approved retry,
+run `grid.py recover <operations-commit> <first-submission-job-id>` from the
+clean WCSS checkout. It verifies successful allocations and their checkpoint
+files, then moves the whole stopped attempt to `prior-grid-attempts/`. The
+next `advance` counts CPU charges from every attempt, keeps the archived
+successful runs and submits the remaining cells at their registered limits
+and wave positions. Copy and verify the stopped archive before analysis.
 
 ## Registered outputs
 
@@ -115,7 +126,9 @@ group counts, time and distance views, dose check, learning diagnostics,
 descriptive curves and process costs. The 100-step comparison tests contrast 3.
 The full step at 100 uses the five pilot seeds. Knowledge and trial success
 are plotted on the registered checkpoints. The figures include S+1 and the
-archived full-step evidence.
+archived full-step evidence. Each new arm's per-maze cost summary uses all
+20 seeds. The per-run table preserves pilot and grid provenance. Full-step
+costs are summarized separately for the archive and the five pilot seeds.
 
 Repeat the analysis and figures in a fresh directory, then pass that directory
 to `check_registered_outputs.py --compare` for the byte-for-byte output check.

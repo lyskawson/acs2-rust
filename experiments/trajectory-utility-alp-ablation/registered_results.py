@@ -271,7 +271,7 @@ def cost_tables(costs, archives, configs, names):
         row = dict(metadata(task, configs, names), arm=arm, seed=seed, **value,
                    process_to_s1=value['process_cpu_seconds']/baseline)
         per_run.append(row)
-        grouped[task, arm, source].append(row)
+        grouped[task, arm, 'measured' if arm in NEW else source].append(row)
     summary = [dict(metadata(task, configs, names), arm=arm, source=source, n=len(rows),
                     median_process_to_s1=median(row['process_to_s1'] for row in rows),
                     peak_rss_kib=max(row['peak_rss_kib'] for row in rows))
