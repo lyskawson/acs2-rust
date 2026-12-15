@@ -78,9 +78,9 @@ class SlurmTest(unittest.TestCase):
             with self.assertRaises(SlurmFailure):
                 queue.query(['sshare'])
             self.assertEqual(calls, ['sshare'] * 3)
-            queue, calls, _ = self.fake([(1, '', 'Broken pipe'), (0, '12|mpx\n54|greedy', '')], folder)
+            queue, calls, _ = self.fake([(1, '', 'Broken pipe'), (0, '12|mpx\n54|greedy', ''), (0, '', '')], folder)
             self.assertEqual(queue.submit(['sbatch'], 'user', 'greedy')[0], 54)
-            self.assertEqual(calls, ['sbatch', 'squeue'])
+            self.assertEqual(calls, ['sbatch', 'squeue', 'sacct'])
 
     def test_stop_prevents_measurement_launch(self):
         import pilot

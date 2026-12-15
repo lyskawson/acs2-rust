@@ -17,7 +17,7 @@ from study import (ADAPTIVE, archive_identity_rows, compare_identity, HERE, REPO
 from grid_protocol import (TERMINAL, allocation_rows, atomic_json, load_plan, require_budget,
                            seconds, stop_phase)
 from submit import shared_reservation
-from slurm_commands import Slurm, SlurmFailure, command_failed
+from slurm_commands import Slurm, SlurmFailure, SubmissionAbsent, command_failed
 
 PARTITION = 'lem-cpu-normal'
 ROOT = Path.home() / 'tu_runs' / STUDY
@@ -99,7 +99,8 @@ def terminal_array_rows(raw):
 
 
 def account():
-    ledger = [read(path) for path in sorted((ROOT / 'submissions').glob('*.json'))]
+    ledger = [entry for path in sorted((ROOT / 'submissions').glob('*.json'))
+              if (entry := read(path)).get('submission_state') != 'not_accepted']
     if not ledger:
         return dict(spent_seconds=0, reserved_seconds=0, records=[], pending=[], failed=[], raw='')
     if any(entry['job'] is None for entry in ledger):
@@ -167,6 +168,8 @@ def submit_one(name, manifest, dependencies, pilot):
                f'--mem={memory}M', f'--time={limit // 60}', '--no-requeue',
                '--job-name=' + job_name, '--chdir=' + str(REPO),
                '--output=' + str(ROOT / 'logs/%A_%a.out'), '--error=' + str(ROOT / 'logs/%A_%a.err')]
+    if manifest['phase'] == 'build':
+        command.append('--hold')
     if count:
         command.append(f"--array=0-{count - 1}%{manifest['slots']}")
     if dependencies:
@@ -178,14 +181,32 @@ def submit_one(name, manifest, dependencies, pilot):
         raise ValueError('a prior pilot allocation failed')
     committed = require_budget(earlier_charge(), state, charge, pilot['cpu_hour_limit_including_reservations'])
     evidence = dict(command=command, tested=None, committed_cpu_seconds=committed,
-                    manifest=manifest, job=None, grant=grant(charge, count or 1))
+                    manifest=manifest, job=None, job_name=job_name, grant=grant(charge, count or 1))
     scheduler = slurm()
     evidence['tested'] = scheduler.action(command[:1] + ['--test-only'] + command[1:])
     if command_failed(evidence['tested']):
         raise SlurmFailure([evidence['tested']])
     atomic_json(submission, evidence)
     guard()
-    job, response = scheduler.submit(command, USER, job_name)
+    try:
+        job, response = scheduler.submit(command, USER, job_name)
+    except SubmissionAbsent as error:
+        evidence['absent_response'] = error.records[-1]
+        atomic_json(submission, dict(evidence, submission_state='not_accepted'))
+        if not any(detail in str(error).lower() for detail in ('timed out', 'broken pipe')):
+            raise
+        guard()
+        evidence['grant_recheck'] = grant(charge, count or 1)
+        evidence['retested'] = scheduler.action(command[:1] + ['--test-only'] + command[1:])
+        if command_failed(evidence['retested']):
+            raise SlurmFailure([evidence['retested']])
+        atomic_json(submission, evidence)
+        guard()
+        try:
+            job, response = scheduler.submit(command, USER, job_name)
+        except SubmissionAbsent:
+            atomic_json(submission, dict(evidence, submission_state='not_accepted'))
+            raise
     atomic_json(submission, dict(evidence, job=job, response=response))
     print(name, job, count, limit, manifest['slots'], flush=True)
     return job
@@ -205,15 +226,32 @@ def earlier_charge():
     return sum(read(path)['spent_seconds'] for path in (ROOT / 'prior-attempts').glob('*/accounting.json'))
 
 
+def reconcile_submissions():
+    scheduler = slurm()
+    for path in sorted((ROOT / 'submissions').glob('*.json')):
+        entry = read(path)
+        if entry['job'] is not None or entry.get('submission_state') == 'not_accepted':
+            continue
+        name = next(arg.split('=', 1)[1] for arg in entry['command'] if arg.startswith('--job-name='))
+        job = scheduler.find_submission(USER, name)
+        if job is None:
+            scheduler.wait(60)
+            job = scheduler.find_submission(USER, name)
+        atomic_json(path, dict(entry, job=job, submission_state='accepted' if job else 'not_accepted'))
+
+
 def preserve_stopped_attempt():
     stopped = ROOT / 'STOP.json'
+    if not stopped.is_file():
+        raise ValueError('restart requires an existing STOP')
+    reconcile_submissions()
     state = account()
     if not stopped.is_file() or state['pending'] or state['reserved_seconds'] or not state['failed']:
         raise ValueError('restart requires an accounted, stopped prior attempt')
     build = read(ROOT / 'submissions/build.json')
     previous = ROOT / 'prior-attempts' / str(build['job'])
     prior_files = ('build', 'logs', 'assignments', 'submissions', 'attempts', 'accounting.json', 'STOP.json',
-                   'adaptive-training.json', 'scheduled-calibration.json', 'calibration.json')
+                   'adaptive-training.json', 'scheduled-calibration.json', 'calibration.json', 'slurm-commands', 'disk-pilot.json')
     atomic_json(ROOT / 'accounting.json', state)
     previous.mkdir(parents=True, exist_ok=False)
     for path in [*(ROOT / name for name in prior_files), *ROOT.glob('STOP-event-*.json')]:
@@ -260,6 +298,8 @@ def submit(measurement, operations, retry=False):
             manifest = dict(common, phase='scheduled', limit=limit, slots=slots, runs=runs,
                             calibration_id=calibration_id)
             submit_one(f'scheduled-{limit}', manifest, [calibration_id], pilot)
+        guard()
+        slurm().release(build_id, USER)
     except BaseException as error:
         stop_phase(ROOT / 'STOP.json', dict(error=str(error), operation='submit pilot'))
         raise

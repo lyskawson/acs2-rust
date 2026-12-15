@@ -72,6 +72,10 @@ class SlurmFailure(RuntimeError):
         super().__init__(f"{' '.join(last['command'])} exited {last['exit_code']}: {detail}")
 
 
+class SubmissionAbsent(SlurmFailure):
+    pass
+
+
 class Slurm:
     def __init__(self, receipts, run=None, wait=None):
         self.receipts = receipts
@@ -115,17 +119,30 @@ class Slurm:
         return self.record(args, action_error)
 
 
+    def find_submission(self, user, name):
+        queue = self.query(['squeue', '-u', user, '-h', '-o', '%F|%j'])
+        jobs = {int(job) for job, label in map(lambda line: line.split('|'), queue.splitlines())
+                if label == name}
+        allocations = self.query(['sacct', '-X', '-n', '-P', '-u', user, '-S', 'today',
+                                  '--name', name, '-o', 'JobID,JobIDRaw,State,CPUTimeRAW'])
+        jobs.update(int(line.split('|', 1)[0].split('_', 1)[0]) for line in allocations.splitlines())
+        if len(jobs) > 1:
+            raise ValueError(f'multiple jobs match submission {name}: {jobs}')
+        return next(iter(jobs), None)
+
     def submit(self, args, user, name):
         record = self.action(args)
         response = record['output'].strip()
         if not command_failed(record) and re.fullmatch(r'\d+(?:;[^;\s]+)?', response):
             return int(response.split(';')[0]), record
-        queue = self.query(['squeue', '-u', user, '-h', '-o', '%F|%j'])
-        jobs = {int(job) for job, label in map(lambda line: line.split('|'), queue.splitlines())
-                if label == name}
-        if len(jobs) == 1:
-            return jobs.pop(), record
-        raise SlurmFailure([record])
+        job = self.find_submission(user, name)
+        if job is not None:
+            return job, record
+        self.wait(QUERY_DELAY)
+        job = self.find_submission(user, name)
+        if job is not None:
+            return job, record
+        raise SubmissionAbsent([record])
 
     def release(self, job, user):
         record = self.action(['scontrol', 'release', str(job)])
