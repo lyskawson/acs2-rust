@@ -43,17 +43,20 @@ struct Options {
     replay_plan: ReplayPlan,
     tu_share_run: Option<SharePolicy>,
     write_distances: bool,
+    tu_total_grid: bool,
 }
 
-fn read_share_schedule(path: PathBuf, task: &str, targets: &[u64]) -> SharePolicy {
+fn read_share_schedule(path: PathBuf, task: &str, targets: &[u64], greedy: bool) -> SharePolicy {
     let file = File::open(path).expect("open TU schedule");
     let schedule: serde_json::Value = serde_json::from_reader(file).expect("read TU schedule");
-    assert_eq!(schedule["study"], "trajectory-utility-adaptive-share");
+    let study = if greedy { "trajectory-utility-greedy-share" } else { "trajectory-utility-adaptive-share" };
+    assert_eq!(schedule["study"], study);
     let maze = schedule["mazes"].get(task).expect("maze in TU schedule");
     let checkpoints: Vec<u64> = serde_json::from_value(maze["checkpoints"].clone())
         .expect("TU schedule checkpoints");
     assert_eq!(checkpoints, targets, "TU schedule must cover the registered checkpoints");
-    SharePolicy::Scheduled(serde_json::from_value(maze["lambda"].clone()).expect("scheduled shares"))
+    let shares = serde_json::from_value(maze["lambda"].clone()).expect("scheduled shares");
+    if greedy { SharePolicy::GreedyScheduled(shares) } else { SharePolicy::Scheduled(shares) }
 }
 
 impl Options {
@@ -79,6 +82,7 @@ impl Options {
         let mut tu_share_schedule = None;
         let mut tu_constant_share = None;
         let mut write_distances = true;
+        let mut no_tu_total_grid = false;
         let mut tu_goal_reach_counters = false;
         let mut tu_copy_update = None;
         let mut tu_alp_diagnostics = false;
@@ -88,6 +92,10 @@ impl Options {
         while let Some(flag) = args.next() {
             if flag == "--per-start" {
                 record_starts = true;
+                continue;
+            }
+            if flag == "--no-tu-total-grid" {
+                no_tu_total_grid = true;
                 continue;
             }
             if flag == "--no-tu-write-distances" {
@@ -222,7 +230,8 @@ impl Options {
             replay_schedule.as_deref().unwrap_or("constant"),
             replay_order.as_deref().unwrap_or("independent"));
         let variable_share = agents.iter().any(|agent| matches!(agent,
-            AgentKind::Acs2TuHerAdaptive | AgentKind::Acs2TuHerScheduled));
+            AgentKind::Acs2TuHerAdaptive | AgentKind::Acs2TuHerScheduled
+                | AgentKind::Acs2TuHerGreedyAdaptive | AgentKind::Acs2TuHerGreedyScheduled));
         let tu_share_run = if variable_share || tu_constant_share.is_some() {
             assert_eq!(agents.len(), 1, "share-policy runs require one agent");
             assert!(matches!(protocol.as_deref(), Some(MAZE_PAIR_PROTOCOL_ID | acs2_measure::research_pairs::ID)),
@@ -232,7 +241,9 @@ impl Options {
                 "share-policy runs use registered TU parameters");
             match (agents[0], tu_share_schedule, tu_constant_share) {
                 (AgentKind::Acs2TuHerAdaptive, None, None) => Some(SharePolicy::Adaptive),
-                (AgentKind::Acs2TuHerScheduled, Some(path), None) => Some(read_share_schedule(path, &task, &targets)),
+                (AgentKind::Acs2TuHerScheduled, Some(path), None) => Some(read_share_schedule(path, &task, &targets, false)),
+                (AgentKind::Acs2TuHerGreedyAdaptive, None, constant) => Some(SharePolicy::Greedy { constant }),
+                (AgentKind::Acs2TuHerGreedyScheduled, Some(path), None) => Some(read_share_schedule(path, &task, &targets, true)),
                 (AgentKind::Acs2TuHer(config), None, Some(lambda))
                     if config == acs2_agents::acs2tuher::UtilityConfiguration::pilot(acs2_agents::acs2tuher::Measure::RandomGoal)
                     => Some(SharePolicy::Constant(lambda)),
@@ -243,6 +254,9 @@ impl Options {
                 "TU schedule and write-distance options require a share-policy run");
             None
         };
+        let plays_probes = tu_share_run.as_ref().is_some_and(SharePolicy::plays_probes);
+        assert!(!no_tu_total_grid || plays_probes, "--no-tu-total-grid requires a greedy probe");
+        let tu_total_grid = plays_probes && !no_tu_total_grid;
         if tu_goal_reach_counters {
             assert!(agents.iter().all(|agent| matches!(agent, AgentKind::Acs2TuHer(_))),
                 "TU goal reach counters require TU presets");
@@ -319,6 +333,7 @@ impl Options {
             replay_plan,
             tu_share_run,
             write_distances,
+            tu_total_grid,
         }
     }
 }
@@ -441,7 +456,11 @@ fn execute_protocol<T, const S: usize, const G: usize, const M: usize>(
             run_protocol_with_share_policy::<_, _, S, G, M>(
                 protocol, seed, &options.targets, metadata,
                 RunSettings { evaluate_points: true, capture_final_state: false },
-                ShareRun { policy: policy.clone(), write_distances: options.write_distances },
+                ShareRun {
+                    policy: policy.clone(),
+                    write_distances: options.write_distances,
+                    total_grid: options.tu_total_grid,
+                },
                 &mut |row| {
                     writeln!(writer, "{row}").expect("write result");
                     writer.flush().expect("flush result");

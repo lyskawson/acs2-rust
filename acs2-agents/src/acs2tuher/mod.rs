@@ -28,7 +28,10 @@ pub use copy_update::{
     EPISODE_GOAL_ALP_ARM, VALUES_ONLY_ARM,
 };
 pub use goal_reach::{CopyFirstReach, GoalReachCounters, ReachFilter, WriteDistances};
-pub use share::{DrawWeight, ShareMeasurements, SharePolicy, ADAPTIVE_ARM, SCHEDULED_ARM};
+pub use share::{
+    DrawWeight, ShareMeasurements, SharePolicy, ADAPTIVE_ARM, GREEDY_ADAPTIVE_ARM,
+    GREEDY_SCHEDULED_ARM, SCHEDULED_ARM,
+};
 use share::ShareControl;
 
 #[cfg(test)]
@@ -542,14 +545,23 @@ impl<const S: usize, const G: usize, const M: usize, R: RandomSource, P: RandomS
             assert_eq!(config.refresh_steps, Some(2_000));
             assert_eq!(config.reach_filter, ReachFilter::None);
             assert!(config.dose_fallback_probability.is_none());
-            if let SharePolicy::Constant(share) = policy {
+            if let Some(share) = policy.constant() {
                 assert_eq!(share, config.tu_share);
             }
         } else {
-            assert_eq!(policy, SharePolicy::Constant(0.0));
+            assert_eq!(policy.constant(), Some(0.0));
         }
         self.share = Some(ShareControl::new(policy, checkpoints));
         self
+    }
+
+    pub fn observe_greedy_probe(&mut self, success: bool) {
+        self.share.as_mut().expect("greedy share control").observe_probe(success);
+    }
+
+    pub fn greedy_share_signal(&self) -> (f64, f64) {
+        let share = self.share.as_ref().expect("greedy share control");
+        (share.probe_success(), share.current_lambda())
     }
 
     pub fn with_write_distances(mut self, distances: WriteDistances<G>) -> Self {

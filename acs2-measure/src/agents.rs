@@ -256,10 +256,12 @@ impl<A: EpisodicAgent<S, G, M>, const S: usize, const G: usize, const M: usize> 
         }
         if let Some(stats) = self.0.trajectory_utility() {
             let mut utility = trajectory_utility::parameters(stats.configuration);
-            use acs2_agents::acs2tuher::{ADAPTIVE_ARM, SCHEDULED_ARM};
+            use acs2_agents::acs2tuher::{ADAPTIVE_ARM, GREEDY_ADAPTIVE_ARM, GREEDY_SCHEDULED_ARM, SCHEDULED_ARM};
             let policy = match self.0.name() {
                 ADAPTIVE_ARM => Some("adaptive"),
                 SCHEDULED_ARM => Some("scheduled"),
+                GREEDY_ADAPTIVE_ARM => Some("greedy_adaptive"),
+                GREEDY_SCHEDULED_ARM => Some("greedy_scheduled"),
                 _ => None,
             };
             if let Some(policy) = policy {

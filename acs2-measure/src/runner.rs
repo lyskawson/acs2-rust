@@ -4,7 +4,7 @@ use std::time::{Duration, Instant};
 use acs2_agents::acs2er::Agent as Acs2ErAgent;
 use acs2_agents::acs2er::replay::ReplayConfiguration;
 use acs2_agents::acs2tuher::{Measure as UtilityMeasure, ReachFilter, UtilityConfiguration, UtilityRandom, DrawWeight, Measurements as UtilityMeasurements, SharePolicy, TuCopyUpdate, WriteDistances, ADAPTIVE_ARM, EPISODE_GOAL_ALP_ARM, MATCHED_ARM,
-    SCHEDULED_ARM, VALUES_ONLY_ARM};
+    GREEDY_ADAPTIVE_ARM, GREEDY_SCHEDULED_ARM, SCHEDULED_ARM, VALUES_ONLY_ARM};
 use acs2_core::learning::replay::ReplaySample;
 use acs2_core::learning::action_selection::{ActionSelector, BestAction, EpsilonGreedy};
 use acs2_agents::acs2::Agent;
@@ -15,7 +15,7 @@ use acs2_core::ports::goal::{
     Goal, GoalEnvironment, GoalLayout, GoalObjective, GoalOutcome, GoalStart, GoalStep,
 };
 use acs2_core::support::measurement::{
-    read_match_counters, start_match_counting, stop_match_counting, MatchCounters,
+    start_match_counting, stop_match_counting, MatchCounters,
 };
 use acs2_core::representation::perception::Perception;
 use acs2_core::learning::rl::{BootstrapEstimator, MaxFitnessBootstrap};
@@ -35,6 +35,9 @@ pub struct ReplayRunSettings {
     pub measurement: RunSettings,
     pub replay: ReplayPlan,
 }
+
+mod greedy_probe;
+use greedy_probe::{Probe, ProbePlan, ProbeTotals};
 
 pub const AGENT_STREAM: u64 = 1;
 pub const ENVIRONMENT_STREAM: u64 = 2;
@@ -58,6 +61,8 @@ pub enum AgentKind {
     Acs2TuHer(UtilityConfiguration),
     Acs2TuHerAdaptive,
     Acs2TuHerScheduled,
+    Acs2TuHerGreedyAdaptive,
+    Acs2TuHerGreedyScheduled,
     Acs2HerShortened { proportion: f64 },
     Acs2HerValues { proportion: f64 },
     Acs2HerValuesShortened { proportion: f64 },
@@ -99,6 +104,8 @@ impl AgentKind {
             })),
             ADAPTIVE_ARM if proportion == 2.0 / 3.0 => Ok(Self::Acs2TuHerAdaptive),
             SCHEDULED_ARM if proportion == 2.0 / 3.0 => Ok(Self::Acs2TuHerScheduled),
+            GREEDY_ADAPTIVE_ARM if proportion == 2.0 / 3.0 => Ok(Self::Acs2TuHerGreedyAdaptive),
+            GREEDY_SCHEDULED_ARM if proportion == 2.0 / 3.0 => Ok(Self::Acs2TuHerGreedyScheduled),
             MATCHED_ARM if proportion == 2.0 / 3.0 => Ok(Self::Acs2TuHer(UtilityConfiguration {
                 reach_filter: ReachFilter::Unreached,
                 tu_share: 0.75,
@@ -137,6 +144,8 @@ impl AgentKind {
             Self::Acs2TuHer(parameters) => parameters.name(),
             Self::Acs2TuHerAdaptive => ADAPTIVE_ARM,
             Self::Acs2TuHerScheduled => SCHEDULED_ARM,
+            Self::Acs2TuHerGreedyAdaptive => GREEDY_ADAPTIVE_ARM,
+            Self::Acs2TuHerGreedyScheduled => GREEDY_SCHEDULED_ARM,
             Self::Acs2HerShortened { .. } => "acs2her_shortened",
             Self::Acs2HerValues { .. } => "acs2her_values",
             Self::Acs2HerValuesShortened { .. } => "acs2her_values_shortened",
@@ -964,9 +973,14 @@ where T: Task<S, G, M>, F: FnMut(Value),
         }
         AgentKind::Acs2TuHerAdaptive => run_protocol_with_share_policy(
             protocol, seed, targets, metadata, settings,
-            ShareRun { policy: SharePolicy::Adaptive, write_distances: true }, emit,
+            ShareRun { policy: SharePolicy::Adaptive, write_distances: true, total_grid: false }, emit,
         ),
-        AgentKind::Acs2TuHerScheduled => panic!("the scheduled arm requires a registered schedule"),
+        AgentKind::Acs2TuHerGreedyAdaptive => run_protocol_with_share_policy(
+            protocol, seed, targets, metadata, settings,
+            ShareRun { policy: SharePolicy::Greedy { constant: None }, write_distances: true, total_grid: true }, emit,
+        ),
+        AgentKind::Acs2TuHerScheduled | AgentKind::Acs2TuHerGreedyScheduled =>
+            panic!("the scheduled arm requires a registered schedule"),
         AgentKind::Acs2Vcp(preset) => {
             let mut agent = crate::agents::vcp::VcpGoalAgent {
                 agent: acs2_agents::acs2vcp::Agent::<S, G, M, _, _, _>::seeded(
@@ -1156,9 +1170,15 @@ where T: Task<S, G, M>, F: FnMut(Value),
     }
 }
 
+type TuGoalAgent<const S: usize, const G: usize, const M: usize> =
+    crate::agents::EpisodicGoalAgent<
+        acs2_agents::acs2tuher::Agent<S, G, M, ChaChaRandomSource, ChaChaRandomSource>,
+    >;
+
 pub struct ShareRun {
     pub policy: SharePolicy,
     pub write_distances: bool,
+    pub total_grid: bool,
 }
 
 pub fn run_protocol_with_share_policy<T, F, const S: usize, const G: usize, const M: usize>(
@@ -1179,10 +1199,18 @@ where
     let task = protocol.training;
     let goals = task.training_goals().expect("TU share requires an explicit finite goal set");
     let preset = Preset::thesis();
-    let constant = match &share.policy {
-        SharePolicy::Constant(lambda) => Some(*lambda),
-        _ => None,
-    };
+    let constant = share.policy.constant();
+    let plays_probes = share.policy.plays_probes();
+    assert!(!share.total_grid || plays_probes);
+    let probe = (plays_probes || matches!(share.policy, SharePolicy::GreedyScheduled(_)))
+        .then_some(ProbePlan {
+            plays_probes,
+            total_grid: share.total_grid,
+            observe: |agent: &mut TuGoalAgent<S, G, M>, success| {
+                agent.0.observe_greedy_probe(success);
+            },
+            signal: |agent: &TuGoalAgent<S, G, M>| agent.0.greedy_share_signal(),
+        });
     let parameters = UtilityConfiguration {
         tu_share: constant.unwrap_or(0.5),
         goal_reach_counters: constant.is_none() || share.write_distances,
@@ -1201,8 +1229,8 @@ where
         agent = agent.with_write_distances(write_distances(task, goals));
     }
     let mut agent = crate::agents::EpisodicGoalAgent(agent);
-    run_goal_agent_protocol_with_sink(protocol, &mut agent, seed, targets, metadata,
-        settings.evaluate_points, emit);
+    run_goal_agent_protocol(protocol, &mut agent, seed, targets, metadata,
+        RunMode { evaluate_points: settings.evaluate_points, probe }, emit);
     settings.capture_final_state.then(|| (format!("{:?}", agent.0.learner().population().classifiers()),
         agent.0.snapshot()))
 }
@@ -1280,6 +1308,28 @@ pub fn run_goal_agent_protocol_with_sink<T, A, F, const S: usize, const G: usize
     A: GoalAgent<S, G, M>,
     F: FnMut(Value),
 {
+    run_goal_agent_protocol(protocol, agent, seed, targets, metadata,
+        RunMode { evaluate_points, probe: None }, emit);
+}
+
+struct RunMode<A> {
+    evaluate_points: bool,
+    probe: Option<ProbePlan<A>>,
+}
+
+fn run_goal_agent_protocol<T, A, F, const S: usize, const G: usize, const M: usize>(
+    protocol: &TaskProtocol<'_, T>,
+    agent: &mut A,
+    seed: u64,
+    targets: &[u64],
+    metadata: &RunMetadata<'_>,
+    mode: RunMode<A>,
+    emit: &mut F,
+) where
+    T: Task<S, G, M>,
+    A: GoalAgent<S, G, M>,
+    F: FnMut(Value),
+{
     let task = protocol.training;
     let environment = task.environment(ChaChaRandomSource::from_seed_and_stream(
         seed,
@@ -1314,9 +1364,9 @@ pub fn run_goal_agent_protocol_with_sink<T, A, F, const S: usize, const G: usize
         seed,
         targets,
         metadata,
-        evaluate_points,
+        evaluate_points: mode.evaluate_points,
     };
-    run_inner(task, agent, &mut env, plan, emit)
+    run_inner(task, agent, &mut env, plan, mode.probe, emit)
 }
 
 pub fn assert_evaluation_read_only<
@@ -1452,11 +1502,33 @@ fn share_mean(draws: u64, sum: f64) -> Value {
            "mean_lambda": (draws > 0).then(|| sum / draws as f64)})
 }
 
+#[derive(Default)]
+struct CheckpointTotals {
+    eval_elapsed: Duration,
+    second_test_cpu_seconds: f64,
+}
+
+struct Checkpoint<'a> {
+    target: u64,
+    nominal_interval: Option<usize>,
+    train_elapsed: Duration,
+    match_counts: MatchCounters,
+    previous_share_totals: &'a mut DrawWeight,
+    probe: Option<Value>,
+}
+
+fn stop_training_counts(cumulative: &mut MatchCounters) {
+    let interval = stop_match_counting().expect("active training counters");
+    cumulative.formations += interval.formations;
+    cumulative.classifier_tests += interval.classifier_tests;
+}
+
 fn run_inner<T, A, F, const S: usize, const G: usize, const M: usize>(
     task: &T,
     agent: &mut A,
     env: &mut TrainingEnvironment<'_, T, S, G, M>,
     plan: RunPlan<'_, T, S, G, M>,
+    probe_plan: Option<ProbePlan<A>>,
     emit: &mut F,
 ) where
     T: Task<S, G, M>,
@@ -1465,190 +1537,255 @@ fn run_inner<T, A, F, const S: usize, const G: usize, const M: usize>(
 {
     let mut cumulative = MatchCounters::default();
     let mut train_elapsed = Duration::ZERO;
-    let mut eval_elapsed = Duration::ZERO;
-    let knowledge_transitions = task.knowledge_transitions();
+    let knowledge = task.knowledge_transitions();
     let _counter = MatchCountGuard::new();
-    let mut second_test_cpu_seconds = 0.0;
+    let mut registered = CheckpointTotals::default();
+    let mut total_grid = CheckpointTotals::default();
     let mut previous_share_totals = DrawWeight::default();
+    let mut total_targets = plan.targets.iter().copied().peekable();
+    let mut probe = probe_plan.as_ref().filter(|plan| plan.plays_probes)
+        .map(|_| Probe::new(task, plan.seed));
     for (point, &target) in plan.targets.iter().enumerate() {
-        let train_started = Instant::now();
+        let mut train_started = Instant::now();
         while env.steps < target {
+            let previous_total = env.steps + probe.as_ref().map_or(0, |probe| probe.totals.interactions);
             env.begin_episode();
             agent.train_episode(env, env.steps);
             env.end_episode();
+            if let Some((probe, settings)) = probe.as_mut().zip(probe_plan.as_ref()) {
+                let total_due = |totals: ProbeTotals, target| {
+                    settings.total_grid && env.steps + totals.interactions >= target
+                };
+                if probe.due(env.steps) || total_targets.peek().is_some_and(|&target| total_due(probe.totals, target)) {
+                    train_elapsed += train_started.elapsed();
+                    stop_training_counts(&mut cumulative);
+                    while probe.due(env.steps) {
+                        let outcome = probe.episode(task, agent);
+                        (settings.observe)(agent, outcome);
+                    }
+                    while total_targets.peek().is_some_and(|&target| total_due(probe.totals, target)) {
+                        let mut probe_row = probe.totals.json(env.steps, (settings.signal)(agent), "total");
+                        probe_row["previous_boundary_total_interactions"] = json!(previous_total);
+                        let checkpoint = Checkpoint {
+                            target: total_targets.next().unwrap(),
+                            nominal_interval: None,
+                            train_elapsed,
+                            match_counts: cumulative,
+                            previous_share_totals: &mut previous_share_totals,
+                            probe: Some(probe_row),
+                        };
+                        emit(checkpoint_row(agent, env, &plan, knowledge.as_deref(), checkpoint, &mut total_grid));
+                    }
+                    start_match_counting();
+                    train_started = Instant::now();
+                }
+            }
         }
         train_elapsed += train_started.elapsed();
-        let interval = read_match_counters().unwrap();
-        cumulative.formations += interval.formations;
-        cumulative.classifier_tests += interval.classifier_tests;
-        stop_match_counting();
-        let eval_started = Instant::now();
-        let block = &plan.blocks[0];
-        let pairs = &block.pairs;
-        let refs = block.refs;
-        let eval = if plan.evaluate_points {
-            evaluate(
-                block.task,
-                agent,
-                pairs,
-                plan.seed,
-                Preset::thesis().config(block.task.actions()).gamma,
-                plan.metadata.record_starts,
-            )
-        } else {
-            EvalResult::default()
+        stop_training_counts(&mut cumulative);
+        let checkpoint = Checkpoint {
+            target,
+            nominal_interval: Some(point),
+            train_elapsed,
+            match_counts: cumulative,
+            previous_share_totals: &mut previous_share_totals,
+            probe: probe_plan.as_ref().map(|settings| {
+                let totals = probe.as_ref().map_or_else(ProbeTotals::default, |probe| probe.totals);
+                totals.json(env.steps, (settings.signal)(agent), "training")
+            }),
         };
-        let mut row = json!({
-            "schema": 5, "commit": plan.metadata.commit, "source_state": plan.metadata.source_state,
-            "host": plan.metadata.host, "cpu_model": plan.metadata.cpu_model,
-            "task": task.name(), "cap": task.cap(), "goal_encoding": task.encoding(), "goal_pool": task.pool_label(),
-            "agent": agent.name(), "evaluated_policy": agent.declared_policy(), "seed": plan.seed, "nominal_step": target,
-            "actual_steps": env.steps, "max_overshoot_exclusive": task.cap(), "episodes": env.episodes,
-            "evaluation_distribution": if task.sampled_evaluation() { "fixed_seed_sample" } else { "exhaustive_exact_weights" },
-            "evaluation_sample_seed": if task.sampled_evaluation() { Some(0u64) } else { None },
-            "evaluation_sample_stream": if task.sampled_evaluation() { Some(5u64) } else { None },
-            "evaluation_pairs": pairs.len(),
-            "evaluation_standard_error": if task.sampled_evaluation() { (eval.success * (1.0 - eval.success) / pairs.len() as f64).sqrt() } else { 0.0 },
-            "success": eval.success, "mean_success_steps": eval.successful_steps, "mean_success_steps_over_shortest": eval.successful_step_ratio,
-            "value_diagnostics": {"all": {"mean_first_action_estimate": eval.estimated_first_action_value,
-                "mean_discounted_return": eval.discounted_return, "mean_estimate_minus_return": eval.value_gap},
-                "successful": if eval.success > 0.0 { Some(json!({"mean_first_action_estimate": eval.successful_estimated_first_action_value,
-                    "mean_discounted_return": eval.successful_discounted_return,
-                    "mean_estimate_minus_return": eval.successful_value_gap})) } else { None }},
-            "starts": eval.starts, "reference_distribution": if task.sampled_evaluation() { "fixed_seed_sample" } else { "task_start_goal_distribution" },
-            "random_floor": refs.random_success, "reachable_within_cap": refs.reachable_within_cap,
-            "reachable_after_cap": refs.reachable_after_cap, "unreachable_or_ambiguous": refs.unreachable_or_ambiguous,
-            "online_updates": agent.online_updates(), "replay_updates": agent.replay_updates(),
-            "match_formations_train": cumulative.formations, "classifier_perception_tests_train": cumulative.classifier_tests,
-            "population_classifiers": agent.population_classifiers(), "population_numerosity": agent.population_numerosity(),
-            "population_logical_bytes": agent.population_logical_bytes(),
-            "population_mark_entries": agent.population_mark_entries(),
-            "population_known_bytes_lower_bound": agent.population_logical_bytes() + agent.population_mark_entries() * size_of::<Symbol>(),
-            "classifier_size_bytes": size_of::<Classifier<M>>(), "replay_sample_size_bytes": size_of::<ReplaySample<M>>(),
-            "replay_samples": agent.replay_samples(), "replay_logical_bytes": agent.replay_logical_bytes(),
-            "trajectory_logical_bytes": agent.trajectory_logical_bytes(), "replay_diagnostics": agent.replay_diagnostics(), "wall_seconds_train": train_elapsed.as_secs_f64(),
-            "wall_seconds_eval": eval_elapsed.as_secs_f64(), "wall_seconds_total": (train_elapsed + eval_elapsed).as_secs_f64(),
-            "preset": Preset::thesis().json(task.actions()), "agent_parameters": agent.agent_parameters()
-        });
-        if let Some(counts) = agent.learning_update_counts() {
-            row["learning_update_counts"] = counts;
-        }
-        if let Some(mut stats) = agent.trajectory_utility() {
-            let share = stats.share.take();
-            let mut utility = crate::agents::trajectory_utility::measurements(stats);
-            if let Some(share) = share {
-                let cumulative = share.cumulative;
-                let nominal = share.nominal_intervals[point];
-                utility["share"] = json!({
-                    "training_episodes": share.episodes,
-                    "successful_training_episodes": share.successes,
-                    "smoothed_success": share.smoothed_success,
-                    "lambda": share.lambda,
-                    "cumulative": share_mean(cumulative.draws, cumulative.sum),
-                    "since_previous_checkpoint": share_mean(cumulative.draws - previous_share_totals.draws,
-                        cumulative.sum - previous_share_totals.sum),
-                    "nominal_interval": share_mean(nominal.draws, nominal.sum),
-                });
-                previous_share_totals = cumulative;
-            }
-            row["trajectory_utility"] = utility;
-        }
-        if let Some(mut counters) = agent.goal_reach() {
-            if let Some(share) = row["trajectory_utility"].get("share") {
-                counters["tu_share"] = share["lambda"].clone();
-                counters["requested_tu_share"] = json!(share["cumulative"]["mean_lambda"]
-                    .as_f64().map(|lambda| lambda * (2.0 / 3.0)));
-            }
-            row["goal_reach"] = counters;
-        }
-        if let Some(stats) = agent.tu_alp_measurements() {
-            row["tu_alp"] = stats;
-        }
-        if let Some(heads) = &eval.heads {
-            row["heads"] = json!(heads.iter().map(|head| evaluation_json(head, pairs.len(), refs)).collect::<Vec<_>>());
-        }
-        if let Some(registration) = plan.registration {
-            let mut blocks = serde_json::Map::new();
-            blocks.insert(block.name.to_owned(), evaluation_fields(&mut row));
-            for block in &plan.blocks[1..] {
-                let extended = (block.name == "test").then_some(plan.second_test).flatten();
-                let eval = if plan.evaluate_points {
-                    evaluate_with_test_cap(
-                        block.task,
-                        agent,
-                        &block.pairs,
-                        plan.seed,
-                        Preset::thesis().config(block.task.actions()).gamma,
-                        plan.metadata.record_starts,
-                        extended,
-                    )
-                } else {
-                    EvalResult::default()
-                };
-                if let Some(test) = &eval.capped_test {
-                    second_test_cpu_seconds += test.cpu_seconds;
-                    row["test_caps"] = json!({
-                        "registered": {
-                            "cap": block.task.cap(),
-                            "success": eval.success,
-                            "mean_steps": test.registered_steps,
-                            "mean_shortest_path": test.shortest_path,
-                            "mean_steps_over_shortest": test.registered_steps / test.shortest_path,
-                        },
-                        "extended": {
-                            "cap": extended.unwrap().cap(),
-                            "success": test.extended_success,
-                            "mean_steps": test.extended_steps,
-                            "mean_shortest_path": test.shortest_path,
-                            "mean_steps_over_shortest": test.extended_steps / test.shortest_path,
-                            "starts": test.starts,
-                            "heads": test.heads,
-                            "cumulative_cpu_seconds": second_test_cpu_seconds,
-                        }
-                    });
-                }
-                blocks.insert(
-                    block.name.to_owned(),
-                    evaluation_json(&eval, block.pairs.len(), block.refs),
-                );
-            }
-            row["goal_protocol"] = registration.clone();
-            row["evaluation_blocks"] = Value::Object(blocks);
-        } else {
-            row["goal_protocol"] = json!({"id": "full_pool"});
-            row["evaluation_blocks"] = Value::Null;
-        }
-        row["knowledge"] = json!(knowledge_transitions.as_ref().and_then(|transitions| {
-            if plan.evaluate_points {
-                agent.knowledge(transitions)
-            } else {
-                None
-            }
-        }));
-        row["knowledge_transition_goal_pairs"] =
-            json!(knowledge_transitions.as_ref().map(Vec::len));
-        if let Some(diagnostics) = agent.ensemble_diagnostics(if plan.evaluate_points { knowledge_transitions.as_deref() } else { None }) {
-            row["ensemble"] = diagnostics;
-        }
-        if plan.evaluate_points && agent.evaluation_heads() > 1 {
-            for block in plan.blocks {
-                let diagnostic = block.task.evaluation_knowledge_transitions()
-                    .and_then(|transitions| agent.head_disagreement(&transitions));
-                if let Some(diagnostic) = diagnostic {
-                    if plan.registration.is_some() {
-                        row["evaluation_blocks"][block.name]["head_disagreement"] = diagnostic;
-                    } else {
-                        row["head_disagreement"] = diagnostic;
-                    }
-                }
-            }
-        }
-        eval_elapsed += eval_started.elapsed();
-        row["wall_seconds_eval"] = json!(eval_elapsed.as_secs_f64());
-        row["wall_seconds_total"] = json!((train_elapsed + eval_elapsed).as_secs_f64());
-        emit(row);
+        emit(checkpoint_row(agent, env, &plan, knowledge.as_deref(), checkpoint, &mut registered));
         start_match_counting();
     }
+}
+
+fn checkpoint_row<T, A, const S: usize, const G: usize, const M: usize>(
+    agent: &A,
+    env: &TrainingEnvironment<'_, T, S, G, M>,
+    plan: &RunPlan<'_, T, S, G, M>,
+    knowledge_transitions: Option<&[Transition<M>]>,
+    checkpoint: Checkpoint<'_>,
+    totals: &mut CheckpointTotals,
+) -> Value
+where
+    T: Task<S, G, M>,
+    A: GoalAgent<S, G, M>,
+{
+    let Checkpoint { target, nominal_interval, train_elapsed, match_counts: cumulative,
+        previous_share_totals, probe } = checkpoint;
+    let task = env.task;
+    let eval_started = Instant::now();
+    let block = &plan.blocks[0];
+    let pairs = &block.pairs;
+    let refs = block.refs;
+    let eval = if plan.evaluate_points {
+        evaluate(
+            block.task,
+            agent,
+            pairs,
+            plan.seed,
+            Preset::thesis().config(block.task.actions()).gamma,
+            plan.metadata.record_starts,
+        )
+    } else {
+        EvalResult::default()
+    };
+    let mut row = json!({
+        "schema": 5, "commit": plan.metadata.commit, "source_state": plan.metadata.source_state,
+        "host": plan.metadata.host, "cpu_model": plan.metadata.cpu_model,
+        "task": task.name(), "cap": task.cap(), "goal_encoding": task.encoding(), "goal_pool": task.pool_label(),
+        "agent": agent.name(), "evaluated_policy": agent.declared_policy(), "seed": plan.seed, "nominal_step": target,
+        "actual_steps": env.steps, "max_overshoot_exclusive": task.cap(), "episodes": env.episodes,
+        "evaluation_distribution": if task.sampled_evaluation() { "fixed_seed_sample" } else { "exhaustive_exact_weights" },
+        "evaluation_sample_seed": if task.sampled_evaluation() { Some(0u64) } else { None },
+        "evaluation_sample_stream": if task.sampled_evaluation() { Some(5u64) } else { None },
+        "evaluation_pairs": pairs.len(),
+        "evaluation_standard_error": if task.sampled_evaluation() { (eval.success * (1.0 - eval.success) / pairs.len() as f64).sqrt() } else { 0.0 },
+        "success": eval.success, "mean_success_steps": eval.successful_steps, "mean_success_steps_over_shortest": eval.successful_step_ratio,
+        "value_diagnostics": {"all": {"mean_first_action_estimate": eval.estimated_first_action_value,
+            "mean_discounted_return": eval.discounted_return, "mean_estimate_minus_return": eval.value_gap},
+            "successful": if eval.success > 0.0 { Some(json!({"mean_first_action_estimate": eval.successful_estimated_first_action_value,
+                "mean_discounted_return": eval.successful_discounted_return,
+                "mean_estimate_minus_return": eval.successful_value_gap})) } else { None }},
+        "starts": eval.starts, "reference_distribution": if task.sampled_evaluation() { "fixed_seed_sample" } else { "task_start_goal_distribution" },
+        "random_floor": refs.random_success, "reachable_within_cap": refs.reachable_within_cap,
+        "reachable_after_cap": refs.reachable_after_cap, "unreachable_or_ambiguous": refs.unreachable_or_ambiguous,
+        "online_updates": agent.online_updates(), "replay_updates": agent.replay_updates(),
+        "match_formations_train": cumulative.formations, "classifier_perception_tests_train": cumulative.classifier_tests,
+        "population_classifiers": agent.population_classifiers(), "population_numerosity": agent.population_numerosity(),
+        "population_logical_bytes": agent.population_logical_bytes(),
+        "population_mark_entries": agent.population_mark_entries(),
+        "population_known_bytes_lower_bound": agent.population_logical_bytes() + agent.population_mark_entries() * size_of::<Symbol>(),
+        "classifier_size_bytes": size_of::<Classifier<M>>(), "replay_sample_size_bytes": size_of::<ReplaySample<M>>(),
+        "replay_samples": agent.replay_samples(), "replay_logical_bytes": agent.replay_logical_bytes(),
+        "trajectory_logical_bytes": agent.trajectory_logical_bytes(), "replay_diagnostics": agent.replay_diagnostics(), "wall_seconds_train": train_elapsed.as_secs_f64(),
+        "wall_seconds_eval": totals.eval_elapsed.as_secs_f64(), "wall_seconds_total": (train_elapsed + totals.eval_elapsed).as_secs_f64(),
+        "preset": Preset::thesis().json(task.actions()), "agent_parameters": agent.agent_parameters()
+    });
+    if let Some(probe) = probe {
+        row["evaluation_grid"] = probe["grid"].clone();
+        row["total_interactions"] = probe["total_interactions"].clone();
+        row["greedy_probe"] = probe;
+    }
+    if let Some(counts) = agent.learning_update_counts() {
+        row["learning_update_counts"] = counts;
+    }
+    if let Some(mut stats) = agent.trajectory_utility() {
+        let share = stats.share.take();
+        let mut utility = crate::agents::trajectory_utility::measurements(stats);
+        if let Some(share) = share {
+            let cumulative = share.cumulative;
+            let nominal = nominal_interval.map(|point| share.nominal_intervals[point]);
+            utility["share"] = json!({
+                "training_episodes": share.episodes,
+                "successful_training_episodes": share.successes,
+                "smoothed_success": share.smoothed_success,
+                "lambda": share.lambda,
+                "cumulative": share_mean(cumulative.draws, cumulative.sum),
+                "since_previous_checkpoint": share_mean(cumulative.draws - previous_share_totals.draws,
+                    cumulative.sum - previous_share_totals.sum),
+                "nominal_interval": nominal.map(|nominal| share_mean(nominal.draws, nominal.sum)),
+            });
+            if nominal_interval.is_some() {
+                *previous_share_totals = cumulative;
+            }
+        }
+        row["trajectory_utility"] = utility;
+    }
+    if let Some(mut counters) = agent.goal_reach() {
+        if let Some(share) = row["trajectory_utility"].get("share") {
+            counters["tu_share"] = share["lambda"].clone();
+            counters["requested_tu_share"] = json!(share["cumulative"]["mean_lambda"]
+                .as_f64().map(|lambda| lambda * (2.0 / 3.0)));
+        }
+        row["goal_reach"] = counters;
+    }
+    if let Some(stats) = agent.tu_alp_measurements() {
+        row["tu_alp"] = stats;
+    }
+    if let Some(heads) = &eval.heads {
+        row["heads"] = json!(heads.iter().map(|head| evaluation_json(head, pairs.len(), refs)).collect::<Vec<_>>());
+    }
+    if let Some(registration) = plan.registration {
+        let mut blocks = serde_json::Map::new();
+        blocks.insert(block.name.to_owned(), evaluation_fields(&mut row));
+        for block in &plan.blocks[1..] {
+            let extended = (block.name == "test").then_some(plan.second_test).flatten();
+            let eval = if plan.evaluate_points {
+                evaluate_with_test_cap(
+                    block.task,
+                    agent,
+                    &block.pairs,
+                    plan.seed,
+                    Preset::thesis().config(block.task.actions()).gamma,
+                    plan.metadata.record_starts,
+                    extended,
+                )
+            } else {
+                EvalResult::default()
+            };
+            if let Some(test) = &eval.capped_test {
+                totals.second_test_cpu_seconds += test.cpu_seconds;
+                row["test_caps"] = json!({
+                    "registered": {
+                        "cap": block.task.cap(),
+                        "success": eval.success,
+                        "mean_steps": test.registered_steps,
+                        "mean_shortest_path": test.shortest_path,
+                        "mean_steps_over_shortest": test.registered_steps / test.shortest_path,
+                    },
+                    "extended": {
+                        "cap": extended.unwrap().cap(),
+                        "success": test.extended_success,
+                        "mean_steps": test.extended_steps,
+                        "mean_shortest_path": test.shortest_path,
+                        "mean_steps_over_shortest": test.extended_steps / test.shortest_path,
+                        "starts": test.starts,
+                        "heads": test.heads,
+                        "cumulative_cpu_seconds": totals.second_test_cpu_seconds,
+                    }
+                });
+            }
+            blocks.insert(
+                block.name.to_owned(),
+                evaluation_json(&eval, block.pairs.len(), block.refs),
+            );
+        }
+        row["goal_protocol"] = registration.clone();
+        row["evaluation_blocks"] = Value::Object(blocks);
+    } else {
+        row["goal_protocol"] = json!({"id": "full_pool"});
+        row["evaluation_blocks"] = Value::Null;
+    }
+    row["knowledge"] = json!(knowledge_transitions.and_then(|transitions| {
+        if plan.evaluate_points {
+            agent.knowledge(transitions)
+        } else {
+            None
+        }
+    }));
+    row["knowledge_transition_goal_pairs"] =
+        json!(knowledge_transitions.map(<[_]>::len));
+    if let Some(diagnostics) = agent.ensemble_diagnostics(if plan.evaluate_points { knowledge_transitions } else { None }) {
+        row["ensemble"] = diagnostics;
+    }
+    if plan.evaluate_points && agent.evaluation_heads() > 1 {
+        for block in plan.blocks {
+            let diagnostic = block.task.evaluation_knowledge_transitions()
+                .and_then(|transitions| agent.head_disagreement(&transitions));
+            if let Some(diagnostic) = diagnostic {
+                if plan.registration.is_some() {
+                    row["evaluation_blocks"][block.name]["head_disagreement"] = diagnostic;
+                } else {
+                    row["head_disagreement"] = diagnostic;
+                }
+            }
+        }
+    }
+    totals.eval_elapsed += eval_started.elapsed();
+    row["wall_seconds_eval"] = json!(totals.eval_elapsed.as_secs_f64());
+    row["wall_seconds_total"] = json!((train_elapsed + totals.eval_elapsed).as_secs_f64());
+    row
 }
 
 fn evaluation_fields(row: &mut Value) -> Value {

@@ -191,7 +191,10 @@ fn all_utility_presets_act_greedily_with_exploration_point_eight() {
             UtilityConfiguration { copy_update, ..UtilityConfiguration::pilot(Measure::RandomGoal) }
         }))
         .map(|config| (config, None));
-    let dynamic = [SharePolicy::Adaptive, SharePolicy::Scheduled(vec![0.4])]
+    let dynamic = [
+        SharePolicy::Adaptive, SharePolicy::Scheduled(vec![0.4]),
+        SharePolicy::Greedy { constant: None }, SharePolicy::GreedyScheduled(vec![0.4]),
+    ]
         .into_iter().map(|policy| (reach_arm(ReachFilter::None, 0.5, true), Some(policy)));
     for (parameters, policy) in presets.chain(dynamic) {
         let mut agent = configured_agent::<2, 1, 3>(2, &[first, second], Some(parameters));
@@ -852,7 +855,7 @@ fn new_share_policies_preserve_all_learning_and_evaluation_fields_with_distance_
             let state = run_protocol_with_share_policy::<_, _, 8, 2, 10>(
                 &protocol, SEED, &targets, &RunMetadata::test("counter-identity"),
                 RunSettings { evaluate_points: true, capture_final_state: true },
-                ShareRun { policy: policy.clone(), write_distances }, &mut |row| rows.push(row),
+                ShareRun { policy: policy.clone(), write_distances, total_grid: false }, &mut |row| rows.push(row),
             ).unwrap();
             (rows, state)
         };
@@ -892,7 +895,7 @@ fn adaptive_path_uses_neither_evaluation_pairs_nor_checkpoint_boundaries() {
         run_protocol_with_share_policy::<_, _, 8, 2, 10>(
             protocol, SEED, targets, &RunMetadata::test("evaluation-independence"),
             RunSettings { evaluate_points: true, capture_final_state: false },
-            ShareRun { policy: SharePolicy::Adaptive, write_distances: false }, &mut |row| rows.push(row),
+            ShareRun { policy: SharePolicy::Adaptive, write_distances: false, total_grid: false }, &mut |row| rows.push(row),
         );
         rows
     };
@@ -954,6 +957,76 @@ fn alp_diagnostics_leave_checkpoint_rows_and_all_learning_streams_unchanged() {
             assert_eq!(counts["population"]["numerosity"], actual["population_numerosity"]);
             assert_eq!(without_nondeterministic_fields(actual).to_string(),
                 without_nondeterministic_fields(expected).to_string());
+        }
+    }
+}
+
+#[test]
+fn greedy_share_grids_and_diagnostics_do_not_perturb_training() {
+    let distributions =
+        MazePairDistributions::<Coordinates, 2>::registered("maze4", &MAZE4, 5, "coordinates");
+    let mut protocol = distributions.protocol();
+    let extended = distributions.test.with_cap(100);
+    protocol.second_test = Some(&extended);
+    let targets = [101, 421, 803];
+    let run = |protocol: &_, targets: &[u64], policy, total_grid, write_distances, evaluate_points| {
+        let mut rows = Vec::new();
+        let state = run_protocol_with_share_policy::<_, _, 8, 2, 10>(
+            protocol, SEED, targets, &RunMetadata::test("greedy-probe"),
+            RunSettings { evaluate_points, capture_final_state: true },
+            ShareRun { policy, write_distances, total_grid },
+            &mut |mut row| {
+                row["greedy_probe"].as_object_mut().unwrap().remove("cpu_seconds");
+                let counters = row["goal_reach"].clone();
+                let mut row = without_nondeterministic_fields(row);
+                row["goal_reach"] = counters;
+                rows.push(row);
+            },
+        ).unwrap();
+        (rows, state)
+    };
+    let greedy = SharePolicy::Greedy { constant: None };
+    let (both, state) = run(&protocol, &targets, greedy.clone(), true, true, true);
+    let (training_only, training_state) = run(&protocol, &targets, greedy.clone(), false, true, true);
+    let training_rows: Vec<_> = both.iter().filter(|row| row["evaluation_grid"] == "training").cloned().collect();
+    assert_eq!(training_rows, training_only);
+    assert_eq!(state, training_state);
+    let dense_targets: Vec<_> = (1..=803).collect();
+    let (dense, dense_state) = run(&protocol, &dense_targets, greedy.clone(), false, false, false);
+    assert!(both.iter().any(|row| row["evaluation_grid"] == "total"
+        && row["actual_steps"].as_u64().unwrap() < row["nominal_step"].as_u64().unwrap()));
+    for row in both.iter().filter(|row| row["evaluation_grid"] == "total") {
+        let target = row["nominal_step"].as_u64().unwrap();
+        let first = dense.iter().find(|row| row["total_interactions"].as_u64().unwrap() >= target).unwrap();
+        for field in ["actual_steps", "episodes", "total_interactions", "match_formations_train",
+            "classifier_perception_tests_train", "learning_update_counts"] {
+            assert_eq!(row[field], first[field], "{field} at {target}");
+        }
+        let training = first["actual_steps"].as_u64().unwrap();
+        let probe = first["greedy_probe"]["interactions"].as_u64().unwrap();
+        assert!(training <= 50 * probe && 50 * probe < training + 250);
+        assert!(row["trajectory_utility"]["share"]["nominal_interval"].is_null());
+    }
+    assert!(dense.iter().any(|row| row["greedy_probe"]["successes"].as_u64().unwrap() > 0));
+    let (_, sparse_state) = run(&protocol, &targets, greedy.clone(), false, false, false);
+    assert_eq!(state, sparse_state);
+    assert_eq!(dense_state.0, state.0);
+    let changed_validation = distributions.validation.with_cap(13);
+    let changed_test = distributions.test.with_cap(27);
+    protocol.evaluations[1].task = &changed_validation;
+    protocol.evaluations[2].task = &changed_test;
+    protocol.second_test = None;
+    for policy in [greedy, SharePolicy::GreedyScheduled(vec![0.12, 0.6, 0.82])] {
+        let original = distributions.protocol();
+        let (measured, measured_state) = run(&original, &targets, policy.clone(), false, true, true);
+        let (control, control_state) = run(&protocol, &targets, policy, false, false, false);
+        assert_eq!(measured_state, control_state);
+        for (mut measured, control) in measured.into_iter().zip(control) {
+            measured["goal_reach"].as_object_mut().unwrap().remove("write_distances");
+            for field in ["greedy_probe", "goal_reach", "trajectory_utility", "replay_diagnostics",
+                "actual_steps", "episodes", "match_formations_train", "classifier_perception_tests_train"] {
+                assert_eq!(measured[field], control[field], "{field}");
+            }
         }
     }
 }
