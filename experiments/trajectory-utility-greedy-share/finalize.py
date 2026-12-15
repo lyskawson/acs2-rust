@@ -135,10 +135,24 @@ def collect_costs(runs, archives, plan, configs):
                     weight = share[interval] or {}
                     for key in ('draws', 'mean_lambda'):
                         record[f'{interval}_{key}'] = weight.get(key)
-                for route, requested in counters['draw_requests'].items():
+                requests = counters['draw_requests']
+                draws = sum(requests.values())
+                fallbacks = dict(hindsight=counters['hindsight_fallbacks'],
+                                 trajectory_utility=counters['tu_fallbacks'])
+                realized = {'original': requests['original'] + sum(fallbacks.values())}
+                realized.update((route, requests[route] - fallback) for route, fallback in fallbacks.items())
+                if routes and realized != routes['realized_draws']:
+                    raise ValueError(f'realized route counts disagree: {attempt}')
+                for route, requested in requests.items():
                     record[f'requested_{route}'] = requested
-                    record[f'realized_{route}'] = routes.get('realized_draws', {}).get(route)
-                paths.append(dict(record, realized_tu_share=routes.get('realized_tu_share')))
+                    record[f'realized_{route}'] = realized[route]
+                    record[f'realized_share_{route}'] = realized[route] / draws if draws else None
+                    record[f'reward_carrying_updates_{route}'] = routes.get('reward_carrying_updates', {}).get(route)
+                for route in fallbacks:
+                    reach = routes.get('copy_first_reach', {}).get(route, {})
+                    for bucket in ('1', '2', '3-4', '5-8', '9+', 'unreached'):
+                        record[f'copy_first_reach_{route}_{bucket}'] = reach.get(bucket)
+                paths.append(record)
                 for bin in routes.get('write_distances', []):
                     distance_bins.append(dict(task=run['task'], arm=run['arm'], seed=run['seed'],
                                               grid=row['evaluation_grid'], nominal_step=row['nominal_step'], **bin))
