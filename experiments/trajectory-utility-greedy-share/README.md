@@ -30,8 +30,10 @@ and writes the one schedule for the scheduled pilot jobs.
 Keep the STOP and all receipts from interrupted attempts. After accounting
 shows that prior allocations are terminal, `submit --retry-stopped` preserves
 those receipts in `prior-attempts/` before starting a fresh attempt within
-the original cumulative budget. This recovery applies to execution failure.
-An identity difference stops the protocol for review.
+the original cumulative budget. With `--reuse-binary`, pass the original
+measurement commit and the new operations commit. The entry job checks the
+saved binary instead of compiling, and recovery requires unchanged measurement
+sources. An identity difference stops the protocol for review.
 
 After terminal accounting, generate `cluster-manifest.sha256` in the
 study's WCSS output directory from every file, excluding the manifest

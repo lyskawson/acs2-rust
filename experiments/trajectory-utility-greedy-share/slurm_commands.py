@@ -148,9 +148,16 @@ class Slurm:
         record = self.action(['scontrol', 'release', str(job)])
         if not command_failed(record):
             return record
-        queue = self.query(['squeue', '-u', user, '-h', '-o', '%F|%r'])
-        reasons = {reason for id, reason in map(lambda line: line.split('|'), queue.splitlines())
-                   if id == str(job)}
-        if reasons and not reasons & {'JobHeldUser', 'JobHeldAdmin'}:
-            return record
+        queue = self.query(['squeue', '-u', user, '-h', '-o', '%F|%j'])
+        if any(line.startswith(f'{job}|') for line in queue.splitlines()):
+            detail = self.query(['scontrol', 'show', 'job', '-o', str(job)])
+            fields = dict(token.split('=', 1) for token in detail.split() if '=' in token)
+            if fields['JobId'] == str(job) and (fields['JobState'] == 'RUNNING'
+                    or fields['JobState'] == 'PENDING' and fields['Priority'] != '0'):
+                return record
+        else:
+            raw = self.query(['sacct', '-X', '-n', '-P', '-j', str(job), '-o',
+                              'JobID,JobIDRaw,State,CPUTimeRAW'])
+            if any(row.split('|')[:3] == [str(job), str(job), 'COMPLETED'] for row in raw.splitlines()):
+                return record
         raise SlurmFailure([record])

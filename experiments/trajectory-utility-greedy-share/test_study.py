@@ -91,3 +91,34 @@ class SlurmTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'STOP'):
                 pilot.process(['measurement'], root, 5, stop)
             launch.assert_not_called()
+
+    def test_release_checks_priority_when_slurm_response_is_uncertain(self):
+        for priority, released in [(0, False), (10, True)]:
+            with self.subTest(priority=priority), tempfile.TemporaryDirectory() as folder:
+                queue, calls, _ = self.fake([(1, '', 'Socket timed out'), (0, '54|greedy', ''),
+                                             (0, f'JobId=54 JobState=PENDING Priority={priority} Reason=Dependency', '')], folder)
+                if released:
+                    self.assertEqual(queue.release(54, 'user')['exit_code'], 1)
+                else:
+                    with self.assertRaises(SlurmFailure):
+                        queue.release(54, 'user')
+                self.assertEqual(calls, ['scontrol', 'squeue', 'scontrol'])
+
+    def test_retained_pilot_binary_must_match_both_commit_and_bytes(self):
+        import pilot
+        from study import atomic_json, digest
+
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            build = root / 'build'
+            build.mkdir()
+            binary = build / 'acs2-measure'
+            binary.write_bytes(b'pilot executable')
+            metadata = dict(commit='measurement', sha256=digest(binary))
+            atomic_json(build / 'binary.json', metadata)
+            self.assertEqual(pilot.retained_binary(root, 'measurement'), (binary, metadata))
+            with self.assertRaises(ValueError):
+                pilot.retained_binary(root, 'operations')
+            binary.write_bytes(b'another executable')
+            with self.assertRaises(ValueError):
+                pilot.retained_binary(root, 'measurement')

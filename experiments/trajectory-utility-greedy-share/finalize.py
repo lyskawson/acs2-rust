@@ -8,7 +8,7 @@ from statistics import mean
 from pilot import training_records
 from study import (ADAPTIVE, HERE, RANDOM, SCHEDULED, STUDY, archive_identity_rows, calibrate,
                    compare_identity, digest, pilot_runs, read, registration, run_key)
-from grid_protocol import atomic_json
+from grid_protocol import atomic_json, stop_phase
 from waves import GATE_LIMIT, plan_waves
 
 
@@ -152,10 +152,15 @@ def collect_costs(runs, archives, plan, configs):
                               test_100_cpu_seconds=final['test_caps']['extended']['cumulative_cpu_seconds']))
             if 'lambda_constant' in run:
                 reference = plan['pilot']['identity'][run['task']]
-                original = archive_identity_rows(archives, reference, run['targets'])
-                result = compare_identity(rows, original, run)
-                if result != read(attempt / 'identity.json'):
-                    raise ValueError(f'WCSS and local archive identity disagree: {attempt}')
+                try:
+                    original = archive_identity_rows(archives, reference, run['targets'])
+                    result = compare_identity(rows, original, run)
+                    if result != read(attempt / 'identity.json'):
+                        raise ValueError(f'WCSS and local archive identity disagree: {attempt}')
+                except ValueError as error:
+                    stop_phase(runs / 'STOP.json', dict(error=str(error), task=run['task'],
+                                                     operation='local archive identity'))
+                    raise
                 identities.append(dict(task=run['task'], study=reference['study'], share=reference['share'],
                                        archive_rows=reference['rows'], sha256=reference['sha256'], **result))
     return accounting, costs, identities, paths, distance_bins

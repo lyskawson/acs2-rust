@@ -7,6 +7,7 @@ from datetime import datetime
 import os
 from pathlib import Path
 import signal
+from shutil import copy2
 from uuid import uuid4
 import subprocess
 import sys
@@ -58,7 +59,8 @@ def disk(path):
 
 def pin(commit):
     git = ['/usr/bin/git', '-C', str(REPO)]
-    if REPO != CLONE or call(git + ['rev-parse', 'HEAD']).strip() != commit or call(git + ['status', '--porcelain']).strip():
+    if (REPO != CLONE or Path.cwd().resolve() != REPO or call(git + ['rev-parse', 'HEAD']).strip() != commit
+            or call(git + ['status', '--porcelain']).strip()):
         raise ValueError('pilot requires the clean pinned TU clone')
 
 
@@ -251,6 +253,9 @@ def preserve_stopped_attempt():
     stopped = ROOT / 'STOP.json'
     if not stopped.is_file():
         raise ValueError('restart requires an existing STOP')
+    if any(read(path).get('operation') == 'archive identity'
+           for path in [stopped, *ROOT.glob('STOP-event-*.json')]):
+        raise ValueError('archive identity STOP requires review')
     reconcile_submissions()
     state = account()
     if not stopped.is_file() or state['pending'] or state['reserved_seconds'] or not state['failed']:
@@ -264,20 +269,39 @@ def preserve_stopped_attempt():
     for path in [*(ROOT / name for name in prior_files), *ROOT.glob('STOP-event-*.json')]:
         if path.exists():
             path.rename(previous / path.name)
+    return previous
 
 
-def submit(measurement, operations, retry=False):
+def retained_binary(prior, measurement):
+    binary = prior / 'build' / 'acs2-measure'
+    metadata = read(binary.parent / 'binary.json')
+    if metadata != dict(commit=measurement, sha256=digest(binary)):
+        raise ValueError('prior binary differs from the measured commit or saved checksum')
+    return binary, metadata
+
+
+def submit(measurement, operations, retry=False, reuse_binary=False):
     pin(operations)
     plan, configs, _ = registration()
     pilot = plan['pilot']
-    if operations != measurement or (HERE / 'schedule.json').exists():
-        raise ValueError('pilot requires the pre-schedule measurement commit')
+    if (HERE / 'schedule.json').exists() or (reuse_binary and not retry):
+        raise ValueError('invalid pilot submission or retained-binary scope')
+    if operations != measurement:
+        changed = call(['/usr/bin/git', '-C', str(REPO), 'diff', '--name-only', measurement, operations]).splitlines()
+        if not reuse_binary or any(not (
+                path.startswith(f'experiments/{STUDY}/') or path == 'acs2-measure/tests/trajectory_utility.rs')
+                for path in changed):
+            raise ValueError('retained binary requires unchanged measurement source')
     if retry:
-        preserve_stopped_attempt()
+        prior = preserve_stopped_attempt()
     else:
         ROOT.mkdir(parents=True, exist_ok=False)
     for directory in ('build', 'logs', 'assignments', 'submissions', 'attempts'):
         (ROOT / directory).mkdir()
+    if reuse_binary:
+        source, metadata = retained_binary(prior, measurement)
+        copy2(source, BINARY)
+        atomic_json(ROOT / 'build/binary.json', metadata)
     jobs = {phase: batches(pilot_runs(phase, plan, configs), pilot['max_running_jobs'])
             for phase in ('adaptive', 'scheduled')}
     entire_pilot = (6 * sum(pilot['full_budget_limit_seconds'].values())
@@ -292,7 +316,7 @@ def submit(measurement, operations, retry=False):
                   job_sha256=digest(JOB), launcher_sha256=digest(Path(__file__)))
     try:
         build = dict(common, phase='build', limit=pilot['build_limit_seconds'], slots=1, runs=[],
-                     build_sha256=digest(BUILD))
+                     build_sha256=digest(BUILD), reused_binary=reuse_binary)
         build_id = submit_one('build', build, [], pilot)
         dependencies = []
         for limit, slots, runs in jobs['adaptive']:
@@ -401,9 +425,12 @@ def worker(path, checksum):
                     raise ValueError('build assignment differs')
                 verify_allocation(manifest, 0, memory)
                 guard()
-                subprocess.run(['bash', str(BUILD), str(REPO), manifest['measurement']], check=True)
-                subprocess.run(['cp', str(REPO / 'target/x86_64-unknown-linux-musl/release/acs2-measure'), str(BINARY)], check=True)
-                atomic_json(ROOT / 'build/binary.json', dict(commit=manifest['measurement'], sha256=digest(BINARY)))
+                if manifest['reused_binary']:
+                    retained_binary(ROOT, manifest['measurement'])
+                else:
+                    subprocess.run(['bash', str(BUILD), str(REPO), manifest['measurement']], check=True)
+                    subprocess.run(['cp', str(REPO / 'target/x86_64-unknown-linux-musl/release/acs2-measure'), str(BINARY)], check=True)
+                    atomic_json(ROOT / 'build/binary.json', dict(commit=manifest['measurement'], sha256=digest(BINARY)))
             elif phase == 'calibration':
                 if manifest['limit'] != pilot['calibration_limit_seconds']:
                     raise ValueError('calibration allocation differs')
@@ -440,8 +467,12 @@ def worker(path, checksum):
             raise ValueError('pilot node CPU differs')
         if 'lambda_constant' in run:
             reference = plan['pilot']['identity'][run['task']]
-            original = archive_identity_rows(ROOT.parent, reference, run['targets'], cluster=True)
-            result = compare_identity(rows, original, run)
+            try:
+                original = archive_identity_rows(ROOT.parent, reference, run['targets'], cluster=True)
+                result = compare_identity(rows, original, run)
+            except ValueError as error:
+                stop_phase(stop, dict(error=str(error), task=run['task'], operation='archive identity'))
+                raise
             atomic_json(attempt / 'identity.json', result)
         else:
             atomic_json(attempt / 'training.json', [training_record(row) for row in training])
@@ -485,13 +516,14 @@ def main():
     submit_action.add_argument('measurement')
     submit_action.add_argument('operations')
     submit_action.add_argument('--retry-stopped', action='store_true')
+    submit_action.add_argument('--reuse-binary', action='store_true')
     worker_action = actions.add_parser('worker')
     worker_action.add_argument('assignment', type=Path)
     worker_action.add_argument('sha256')
     actions.add_parser('status')
     options = parser.parse_args()
     if options.action == 'submit':
-        submit(options.measurement, options.operations, options.retry_stopped)
+        submit(options.measurement, options.operations, options.retry_stopped, options.reuse_binary)
     elif options.action == 'worker':
         worker(options.assignment, options.sha256)
     else:

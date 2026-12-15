@@ -75,8 +75,9 @@ class Queue:
         return len(self.scheduler.query(['squeue', '--array', '-u', USER, '-h', '-o', '%i|%j']).splitlines())
 
     def held(self, job):
-        queue = self.scheduler.query(['squeue', '-u', USER, '-h', '-o', '%F|%r'])
-        return any(line == f'{job}|JobHeldUser' for line in queue.splitlines())
+        detail = self.scheduler.query(['scontrol', 'show', 'job', '-o', str(job)])
+        fields = dict(token.split('=', 1) for token in detail.split() if '=' in token)
+        return fields['JobId'] == str(job) and fields['Priority'] == '0' and fields['JobState'] == 'PENDING'
 
     def disk(self, wave):
         pilot.disk(GRID / f'disk-wave-{wave:02}.json')

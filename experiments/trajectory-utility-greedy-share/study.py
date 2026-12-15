@@ -194,7 +194,7 @@ def validate_run(rows, run, config, preset, commit, schedule):
         points = [row for row in rows if row['evaluation_grid'] == grid]
         if [row['nominal_step'] for row in points] != run['targets']:
             raise ValueError(f'measurement missed {grid} checkpoints')
-        for row, point in zip(points, run['targets'], strict=True):
+        for row, point in zip(points, run['targets']):
             validate_row(row, run, config, preset, commit, point, schedule, grid)
         if grid == 'training':
             training = points
