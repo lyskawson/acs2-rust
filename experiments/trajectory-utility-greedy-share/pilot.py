@@ -98,17 +98,24 @@ def terminal_array_rows(raw):
     return groups
 
 
-def account():
-    ledger = [entry for path in sorted((ROOT / 'submissions').glob('*.json'))
+def account(submissions=None, scheduler=None):
+    if submissions is None:
+        submissions = ROOT / 'submissions'
+    if scheduler is None:
+        scheduler = slurm()
+    ledger = [entry for path in sorted(submissions.glob('*.json'))
               if (entry := read(path)).get('submission_state') != 'not_accepted']
     if not ledger:
         return dict(spent_seconds=0, reserved_seconds=0, records=[], pending=[], failed=[], raw='')
-    if any(entry['job'] is None for entry in ledger):
-        raise ValueError('unresolved submission intent')
+    if any(entry['job'] is None for entry in ledger) or len({entry['job'] for entry in ledger}) != len(ledger):
+        raise ValueError('unresolved or duplicate submission intent')
     job_ids = ','.join(str(entry['job']) for entry in ledger)
-    raw = slurm().query(['sacct', '-X', '-P', '-j', job_ids, '-o',
-                'JobID,JobIDRaw,State,ExitCode,CPUTimeRAW,ElapsedRaw,Start,End,NodeList'])
+    raw = scheduler.query(['sacct', '-X', '-P', '-j', job_ids, '-o',
+                           'JobID,JobIDRaw,State,ExitCode,CPUTimeRAW,ElapsedRaw,Start,End,NodeList'])
     rows = terminal_array_rows(raw) | {row['JobID']: row for row in allocation_rows(raw)}
+    allocations = {row['JobIDRaw']: row['JobID'] for row in rows.values() if '[' not in row['JobID']}
+    if len(allocations) != sum('[' not in row['JobID'] for row in rows.values()):
+        raise ValueError('duplicate raw allocation ID')
     spent = reserved = 0
     pending = []
     failed = []

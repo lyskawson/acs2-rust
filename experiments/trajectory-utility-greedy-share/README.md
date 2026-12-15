@@ -1,0 +1,73 @@
+# Greedy success and trajectory-utility share
+
+[plan.json](plan.json) registers the maze protocols, probe, share policies,
+comparison grids, references and analysis. The pilot has 140 adaptive runs
+(seeds 42–46), 28 scheduled runs (seed 42) and twelve 300k-step identity
+prefixes. The three aliasing prefixes are Littman57, Woods101_5 and Woods102.
+Both new arms use the archived S+1 full copy update with Random goal.
+
+## Pilot on WCSS
+
+Run from the root of the clean pinned TU clone in `~/acs2-tu`. The driver
+derives assignments from the draft and keeps the measurement binary and
+evidence under `~/tu_runs/trajectory-utility-greedy-share` on Lustre.
+
+```bash
+study=experiments/trajectory-utility-greedy-share
+commit=$(/usr/bin/git rev-parse HEAD)
+python3 -B "$study/pilot.py" submit "$commit" "$commit"
+python3 -B "$study/pilot.py" status
+```
+
+Submission holds the build job until the dependency chain has been accepted.
+The build uses the MUSL target. Calibration depends on every adaptive and
+identity allocation. The identity workers read the original registered
+archive paths on WCSS and check the archive SHA-256 and the deterministic
+fields, including pair records. Calibration reads the nominal-bin draw
+means from registered training rows, weights the five pilot seeds equally,
+and writes the one schedule for the scheduled pilot jobs.
+
+Keep the STOP and all receipts from interrupted attempts. After accounting
+shows that prior allocations are terminal, `submit --retry-stopped` preserves
+those receipts in `prior-attempts/` before starting a fresh attempt within
+the original cumulative budget. This recovery applies to execution failure.
+An identity difference stops the protocol for review.
+
+After terminal accounting, generate `cluster-manifest.sha256` in the
+study's WCSS output directory from every file, excluding the manifest
+itself. Copy the study into the local archive and run from the repository:
+
+```bash
+study=experiments/trajectory-utility-greedy-share
+archives="$HOME/Desktop/tu-runs"
+python3 -B "$study/finalize.py" finish --runs "$archives/trajectory-utility-greedy-share" \
+    --archives "$archives" --other-jobs "$other_account_job_count"
+```
+
+This checks the two copies and independently repeats archive identity and
+schedule calibration. It exports costs, counters, probe and lambda paths and
+the forecast under the local archive's `pilot-summary/`. The checkpoint
+table includes success on the training block. The probe CPU fraction uses
+the full process CPU of its run as the denominator. The final plan pins
+the schedule, binary, tables and wave assignments.
+
+## Remaining runs
+
+The 952 remaining runs require a committed CPU-hour approval tied to the
+final plan SHA-256. The driver expects a `grid-authorization.json` with
+`study`, `final_plan_sha256` and `cpu_hour_limit`, supplied after approval.
+Run `python3 -B "$study/grid_driver.py" submit "$commit"` on the clean pinned
+WCSS TU clone. The driver validates every job against the registered cells
+and uses the retained pilot binary. Each wave is admitted under the
+account-wide 500-job cap, including MPX and its dependencies. The arrays
+within a wave have at most 40 concurrent tasks in total. The first wave
+depends on a held entry job. Each successor is linked to the preceding
+held gate through `afterok` before the driver releases the gate. The driver
+records disk and grant readings, command receipts, allocation manifests
+and hashes. A study-level STOP blocks worker launch.
+
+```bash
+cargo test --workspace --release
+cargo build --release --bin acs2-measure
+python3 -B -m unittest discover -s experiments/trajectory-utility-greedy-share
+```

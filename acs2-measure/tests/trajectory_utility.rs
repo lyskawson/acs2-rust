@@ -1011,16 +1011,23 @@ fn greedy_share_grids_and_diagnostics_do_not_perturb_training() {
     let (_, sparse_state) = run(&protocol, &targets, greedy.clone(), false, false, false);
     assert_eq!(state, sparse_state);
     assert_eq!(dense_state.0, state.0);
-    let changed_validation = distributions.validation.with_cap(13);
-    let changed_test = distributions.test.with_cap(27);
+    let changed_validation = distributions.test.with_cap(13);
+    let changed_test = distributions.validation.with_cap(27);
     protocol.evaluations[1].task = &changed_validation;
     protocol.evaluations[2].task = &changed_test;
     protocol.second_test = None;
     for policy in [greedy, SharePolicy::GreedyScheduled(vec![0.12, 0.6, 0.82])] {
         let original = distributions.protocol();
         let (measured, measured_state) = run(&original, &targets, policy.clone(), false, true, true);
+        let (changed, changed_state) = run(&protocol, &targets, policy.clone(), false, true, true);
         let (control, control_state) = run(&protocol, &targets, policy, false, false, false);
+        assert_eq!(measured_state, changed_state);
         assert_eq!(measured_state, control_state);
+        for (reference, changed) in measured.iter().zip(changed) {
+            assert_ne!(reference["evaluation_blocks"]["test"], changed["evaluation_blocks"]["test"]);
+            assert_eq!(reference["greedy_probe"], changed["greedy_probe"]);
+            assert_eq!(reference["trajectory_utility"], changed["trajectory_utility"]);
+        }
         for (mut measured, control) in measured.into_iter().zip(control) {
             measured["goal_reach"].as_object_mut().unwrap().remove("write_distances");
             for field in ["greedy_probe", "goal_reach", "trajectory_utility", "replay_diagnostics",
