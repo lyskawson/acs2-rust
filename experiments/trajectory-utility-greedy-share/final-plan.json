@@ -1,0 +1,43 @@
+{
+  "study": "trajectory-utility-greedy-share",
+  "stage": "grid_pending_approval",
+  "draft_sha256": "088cb27361b819ac70b11157828a238a12b251edef5ee1c4a97d7ce014516ce1",
+  "schedule_sha256": "ef7b362c2ab754388ce2ea2d1cec83a343eb67dd6f01ced984154c028044b43d",
+  "grid_waves_sha256": "41c1d8ff0ddcd48a952efe8a586fbc7166ece27472759ba6b6e44d8e3e691e9a",
+  "measurement": {
+    "commit": "089f16d79980d57fc1adb0ff435efb35c5f10e3f",
+    "sha256": "be5e3590116924ff73208384c8eda882cfd179bb147d859c7d199a332fb2652e"
+  },
+  "tables": {
+    "adaptive-share-ranges.csv": "dd708fc20974196f542ebc48ab9ff84e905b5ab5f234d851ac3925d03b2f76fe",
+    "checkpoint-probe-and-shares.csv": "7e43acd772f12abac6d538eeaefa8e8842875197ca95c6759501ad86f018b977",
+    "copy-verification.json": "a20afccd1fee5dd5cdea94f1360adbb3709c6ef9e45e04fac7288367c43ff12a",
+    "costs.csv": "e2fd627156a762ef951f9a47736c26f2d777663c8fa8746d8d18e534ba68a95f",
+    "forecast.csv": "029ce442742729a9dc922529d016a0b255515e2bb2c7161741b13d9076ed79b4",
+    "identity.json": "26327da6ed89dfb6285564a25825cd77d2285b1caefe5e85a1de5b597a2a53e2",
+    "waves.json": "41c1d8ff0ddcd48a952efe8a586fbc7166ece27472759ba6b6e44d8e3e691e9a",
+    "write-distances.csv": "60896f7bbdc14e2d295f6b036d561de3f2a67494a793dbe329426a3d2593720c"
+  },
+  "pilot": {
+    "completed_runs": 180,
+    "charged_cpu_seconds": 217467,
+    "earlier_cpu_seconds": 4563,
+    "maximum_committed_cpu_seconds": 697923,
+    "identity_rows": 72
+  },
+  "forecast": {
+    "remaining_runs": 952,
+    "attempt_spread": 1.8,
+    "method": "Forecast each archive seed CPU cost using the observed adaptive mean or scheduled seed-42 same-seed CPU ratio. For limits use the largest measured elapsed time and scaled archive envelope, multiply by 1.80, add 120 s, and round up to minutes.",
+    "expected_cpu_seconds": 1190151.575625728,
+    "reservation_seconds": 3126960,
+    "waves": [
+      238,
+      238,
+      238,
+      238
+    ],
+    "other_account_jobs": 6,
+    "dependency": "Each nonfinal wave ends in a held one-task afterok array. Admit its successor while that array is known and only then release the hold. Count all account jobs before admitting each wave."
+  }
+}
