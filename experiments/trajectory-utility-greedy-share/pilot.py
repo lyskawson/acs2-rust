@@ -146,13 +146,15 @@ def account(submissions=None, scheduler=None):
                 pending=pending, failed=failed, raw=raw)
 
 
-def grant(new_seconds, new_tasks):
-    used = int(slurm().query(['sshare', '-U', '-u', USER, '-o', 'RawUsage', '-n']).strip())
-    quota = slurm().query(['sacctmgr', '-nP', 'show', 'qos', QOS, 'format=Name,GrpTRESMins']).strip()
+def grant(new_seconds, new_tasks, scheduler=None):
+    if scheduler is None:
+        scheduler = slurm()
+    used = int(scheduler.query(['sshare', '-U', '-u', USER, '-o', 'RawUsage', '-n']).strip())
+    quota = scheduler.query(['sacctmgr', '-nP', 'show', 'qos', QOS, 'format=Name,GrpTRESMins']).strip()
     name, resources = quota.split('|')
     assert name == QOS
     limit = int(dict(item.split('=') for item in resources.split(','))['cpu']) * 60
-    queue = slurm().query(['squeue', '--array', '-u', USER, '-h', '-o', '%i|%j|%t|%L|%C'])
+    queue = scheduler.query(['squeue', '--array', '-u', USER, '-h', '-o', '%i|%j|%t|%L|%C'])
     tasks = len(queue.splitlines())
     current = shared_reservation(queue)
     if used + current + new_seconds > limit or tasks + new_tasks > 500:
@@ -336,13 +338,13 @@ def submit(measurement, operations, retry=False, reuse_binary=False):
         raise
 
 
-def process(command, attempt, limit, stop_path=None):
+def process(command, attempt, limit, stop_path=None, cwd=None):
     stop_path = stop_path if stop_path is not None else ROOT / 'STOP.json'
     if stop_path.exists():
         raise ValueError('study STOP prevents measurement launch')
     with (attempt / 'stdout.txt').open('wb') as stdout, (attempt / 'stderr.txt').open('wb') as stderr:
         started = time.monotonic()
-        with subprocess.Popen(command, stdout=stdout, stderr=stderr, start_new_session=True) as child:
+        with subprocess.Popen(command, stdout=stdout, stderr=stderr, start_new_session=True, cwd=cwd) as child:
             try:
                 while True:
                     pid, status, usage = os.wait4(child.pid, os.WNOHANG)
@@ -382,7 +384,9 @@ def command(run, cfg, out, schedule_path=None):
     return args
 
 
-def verify_allocation(manifest, count, memory):
+def verify_allocation(manifest, count, memory, scheduler=None):
+    if scheduler is None:
+        scheduler = slurm()
     job = os.environ['SLURM_JOB_ID']
     if count:
         array = os.environ['SLURM_ARRAY_JOB_ID']
@@ -391,7 +395,7 @@ def verify_allocation(manifest, count, memory):
     else:
         selector = job
         index = '0'
-    detail = slurm().query(['scontrol', 'show', 'job', '-o', selector])
+    detail = scheduler.query(['scontrol', 'show', 'job', '-o', selector])
     fields = dict(field.split('=', 1) for field in detail.split() if '=' in field)
     if (fields['JobId'] != job or fields['Partition'] != PARTITION or fields['NumCPUs'] != '1'
             or seconds(fields['TimeLimit']) != manifest['limit']

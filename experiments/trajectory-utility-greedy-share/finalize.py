@@ -256,11 +256,11 @@ def finish(runs, archives, other_jobs):
                              maximum_committed_cpu_seconds=max(row['committed_cpu_seconds'] for row in ledgers),
                              identity_rows=sum(row['rows'] for row in identities)),
                   forecast=dict(remaining_runs=len(forecasts), attempt_spread=plan['forecast']['attempt_spread'],
-                                method='Forecast each archive seed CPU cost using the observed adaptive mean or scheduled seed-42 same-seed CPU ratio. For limits use the largest measured elapsed time and scaled archive envelope, multiply by 1.80, add 120 s, and round up to minutes.',
+                                method='Forecast each archive seed CPU cost using the observed adaptive mean or scheduled seed-42 same-seed CPU ratio. For limits take the maximum of the measured elapsed time and the scaled archive envelope. For the scheduled arm also include the longest adaptive elapsed time on the same maze multiplied by the seed-42 scheduled-to-adaptive elapsed-time ratio, floored at 1. Multiply the maximum by 1.80, add 120 s, and round up to minutes.',
                                 expected_cpu_seconds=sum(row['expected_cpu_seconds'] for row in forecasts),
                                 reservation_seconds=sum(row['limit_seconds'] for row in forecasts)+GATE_LIMIT * len(waves),
                                 waves=[len(wave) for wave in waves], other_account_jobs=other_jobs,
-                                dependency='Each nonfinal wave ends in a held one-task afterok array. Admit its successor while that array is known and only then release the hold. Count all account jobs before admitting each wave.'))
+                                dependency='Each nonfinal wave ends in a held one-task afterok array. Admit its successor while that array is known and only then release the hold. Admit a wave only when all account jobs, the incoming wave and its gate fit within 484 slots, leaving 16 for MPX. The submission limit stays at 500.'))
     atomic_json(FINAL, report)
     return report
 

@@ -27,18 +27,19 @@ class StudyTest(unittest.TestCase):
                     checked_arm(arm, config)
 
     def test_calibration_weights_draws_within_seed_then_each_seed_equally(self):
-        seeds = [42, 43]
+        seeds = [42, 43, 44]
         checkpoints = {'a': [10, 20], 'b': [12, 24]}
         records = []
-        for maze, means in [('a', [[0.2, 0.7], [0.6, 0.9]]), ('b', [[0.1, 0.5], [0.2, 0.7]])]:
-            for seed, shares, draws in zip(seeds, means, [10, 100]):
+        for maze, means in [('a', [[0.2, 0.7], [0.3, 0.8], [0.7, 0.9]]),
+                            ('b', [[0.1, 0.2], [0.2, 0.4], [0.6, 0.9]])]:
+            for seed, shares, draws in zip(seeds, means, [10, 100, 25]):
                 for target, share in zip(checkpoints[maze], shares):
                     records.append(dict(task=maze, agent=ADAPTIVE, seed=seed, nominal_step=target,
                                         actual_steps=target + 3, routes={}, realized_routes={},
                                         share=dict(nominal_interval=dict(draws=draws, lambda_sum=share*draws,
                                                                         mean_lambda=share))))
         schedule = calibrate(records[::-1], checkpoints, seeds)
-        for maze, expected in [('a', [0.4, 0.8]), ('b', [0.15, 0.6])]:
+        for maze, expected in [('a', [0.4, 0.8]), ('b', [0.3, 0.5])]:
             self.assertEqual(schedule[maze]['checkpoints'], checkpoints[maze])
             for observed, value in zip(schedule[maze]['lambda'], expected):
                 self.assertAlmostEqual(observed, value)

@@ -12,6 +12,7 @@ from waves import admit, plan_waves
 class FakeQueue:
     def __init__(self, account_jobs=6):
         self.count = account_jobs
+        self.peak_count = account_jobs
         self.gates = {100}
         self.calls = []
         self.failure = None
@@ -33,16 +34,21 @@ class FakeQueue:
         if self.failure == index:
             raise OSError('submission was denied')
         self.calls.append(('array', wave, index, dependencies))
+        self.count += len(array['runs'])
+        self.peak_count = max(self.peak_count, self.count)
         return 200 + index
 
     def launch_gate(self, wave, dependencies):
         self.calls.append(('gate', wave, dependencies))
+        self.count += 1
+        self.peak_count = max(self.peak_count, self.count)
         self.gates.add(300)
         return 300
 
     def release(self, gate):
         self.calls.append(('release', gate))
         self.gates.remove(gate)
+        self.count -= 1
 
 
 class WavesTest(unittest.TestCase):
@@ -51,25 +57,105 @@ class WavesTest(unittest.TestCase):
 
     def test_wave_sizes_fit_two_waves_plus_mpx_and_held_gates(self):
         cells = [dict(task='maze4', arm='a', seed=seed, limit_seconds=60 + seed) for seed in range(952)]
-        waves = plan_waves(cells, 6)
-        self.assertEqual(list(map(len, waves)), [238] * 4)
-        self.assertEqual({row['seed'] for wave in waves for row in wave}, set(range(952)))
-        self.assertTrue(all(6 + 2 + len(a) + len(b) <= 500 for a, b in zip(waves, waves[1:])))
-        self.assertGreater(waves[0][0]['limit_seconds'], waves[-1][0]['limit_seconds'])
+        for mpx, sizes in [(6, [238] * 4), (20, [191, 191, 190, 190, 190]),
+                           (30, [191, 191, 190, 190, 190])]:
+            with self.subTest(mpx=mpx):
+                waves = plan_waves(cells, mpx)
+                self.assertEqual(list(map(len, waves)), sizes)
+                self.assertEqual({row['seed'] for wave in waves for row in wave}, set(range(952)))
+                self.assertTrue(all(mpx + 2 + len(a) + len(b) <= 484 for a, b in zip(waves, waves[1:])))
+                self.assertGreater(waves[0][0]['limit_seconds'], waves[-1][0]['limit_seconds'])
+                queue = FakeQueue(mpx + 238 + 1)
+                incoming = [self.arrays(238, 40)]
+                result = admit(queue, 2, incoming, 100, False)
+                if mpx == 6:
+                    self.assertIsNotNone(result)
+                else:
+                    self.assertIsNone(result)
+                    self.assertEqual(queue.calls, [])
+                    queue.count -= mpx - 6
+                    self.assertIsNotNone(admit(queue, 2, incoming, 100, False))
+                self.assertEqual(queue.peak_count, 484)
 
     def test_mpx_counts_at_limit_and_held_gate_released_only_after_afterok_links(self):
         arrays = [self.arrays(10, 3), self.arrays(7, 7)]
-        queue = FakeQueue(483)
+        queue = FakeQueue(467)
         self.assertIsNone(admit(queue, 2, arrays, 100, False))
         self.assertEqual(queue.calls, [])
-        queue.count = 482
+        queue.count = 466
         self.assertEqual(admit(queue, 2, arrays, 100, False),
                          dict(arrays=[200, 201], gate=300, predecessor=100))
         self.assertEqual(queue.calls, [('disk', 2), ('array', 2, 0, [100]), ('array', 2, 1, [100]),
                                        ('gate', 2, [200, 201]), ('release', 100)])
-        queue.count = 483
+        queue.count = 467
         self.assertIsNone(admit(queue, 3, arrays, 100, False))
         self.assertEqual(admit(queue, 3, arrays, 300, True)['gate'], None)
+
+    def test_submit_waits_for_room_and_detects_a_gate_lost_during_the_wait(self):
+        pilot_state = dict(spent_seconds=0, pending=[], failed=[], reserved_seconds=0)
+        plan = dict(pilot=dict(charged_cpu_seconds=0), measurement=dict(commit='measurement'))
+        waves = [dict(reserved_cpu_seconds=60)]
+        for mpx, lost in [(6, False), (20, False), (30, False), (30, True)]:
+            with self.subTest(mpx=mpx, lost=lost), tempfile.TemporaryDirectory() as folder:
+                root = Path(folder)
+                queue = FakeQueue(mpx)
+                launch_gate = queue.launch_gate
+
+                def launch_entry(*args):
+                    gate = launch_gate(*args)
+                    queue.count = 484
+                    return gate
+
+                queue.launch_gate = launch_entry
+                sleeps = []
+
+                def tick(seconds):
+                    sleeps.append(seconds)
+                    self.assertEqual(len(sleeps), 1)
+                    if lost:
+                        queue.gates.remove(300)
+                    else:
+                        queue.count = mpx
+
+                with patch.multiple(grid_driver, ROOT=root, GRID=root / 'grid',
+                                    registered_grid=lambda: (plan, dict(cpu_hour_limit=1), waves, None, {}, None),
+                                    assignments=lambda *_: [self.arrays(1, 1)],
+                                    Queue=lambda *_: queue), \
+                        patch.multiple(grid_driver.pilot, guard=lambda: None, pin=lambda _: None,
+                                       account=lambda **_: pilot_state, earlier_charge=lambda: 0,
+                                       grant=lambda *_: None), \
+                        patch.object(grid_driver.time, 'sleep', side_effect=tick):
+                    if lost:
+                        with self.assertRaisesRegex(ValueError, 'gate was lost while waiting'):
+                            grid_driver.submit('operations')
+                        self.assertTrue((root / 'STOP.json').is_file())
+                        self.assertNotIn(('array', 1, 0, [300]), queue.calls)
+                    else:
+                        grid_driver.submit('operations')
+                        self.assertIn(('array', 1, 0, [300]), queue.calls)
+                        self.assertTrue((root / 'grid/wave-01.json').is_file())
+                self.assertEqual(sleeps, [60])
+                wait = grid_driver.json.loads((root / 'grid/wait-wave-01.json').read_text())
+                self.assertEqual(wait['account_jobs'], 484)
+                self.assertLessEqual(queue.peak_count, 484)
+                self.assertGreater(wait['started'], 0)
+
+    def test_long_wait_is_recorded_and_continues_until_capacity_returns(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            queue = FakeQueue(484)
+            admit_later = iter([None, None, None, dict(gate=300)])
+            with patch.object(grid_driver, 'GRID', root), \
+                    patch.object(grid_driver.time, 'monotonic', side_effect=[0, 43201, 43261]), \
+                    patch.object(grid_driver.time, 'sleep') as sleep, patch('builtins.print') as output:
+                result = grid_driver.wait_for_capacity(queue, 'wave-02', 100, lambda _: next(admit_later))
+            self.assertEqual(result, dict(gate=300))
+            self.assertEqual(sleep.call_count, 3)
+            self.assertEqual(output.call_count, 2)
+            receipt = grid_driver.json.loads((root / 'wait-wave-02.json').read_text())
+            self.assertEqual(receipt['account_jobs'], 484)
+            self.assertIn('reported_over_12_hours', receipt)
+            self.assertEqual(queue.gates, {100})
 
     def test_stop_lost_gate_bad_throttle_and_partial_submission(self):
         arrays = [self.arrays(30, 30), self.arrays(20, 10)]
@@ -114,6 +200,22 @@ class WavesTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'STOP'):
                 grid_driver.worker(Path('missing'), 'sha')
             load.assert_not_called()
+
+    def test_status_records_a_timed_out_allocation_and_stops_the_grid(self):
+        plan = dict(pilot=dict(charged_cpu_seconds=10), forecast=dict(remaining_runs=1))
+        state = dict(spent_seconds=60, reserved_seconds=0, pending=[],
+                     failed=[dict(JobID='54_0', State='TIMEOUT')])
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            grid = root / 'grid'
+            grid.mkdir()
+            with patch.multiple(grid_driver, ROOT=root, GRID=grid,
+                                registered_grid=lambda: (plan, dict(cpu_hour_limit=1), [], None, {}, None)), \
+                    patch.multiple(grid_driver.pilot, pin=lambda _: None, account=lambda *_: state):
+                with self.assertRaisesRegex(ValueError, 'TIMEOUT'):
+                    grid_driver.status('operations')
+            self.assertTrue((root / 'STOP.json').is_file())
+            self.assertTrue((grid / 'accounting.json').is_file())
 
     def test_wave_forecast_charges_both_arms_using_observed_cost_and_full_attempt_margin(self):
         from finalize import forecast

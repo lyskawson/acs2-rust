@@ -9,7 +9,7 @@ from pilot import BINARY, EXPECTED_CPU, JOB, PARTITION, ROOT, USER
 from slurm_commands import Slurm, SlurmFailure, SubmissionAbsent, command_failed
 from study import ADAPTIVE, HERE, REPO, SCHEDULED, STUDY, atomic_json, digest, read, registration, run_key, validate_run
 from grid_protocol import load_plan, require_budget, stop_phase
-from waves import GATE_LIMIT, RUNNING_LIMIT, admit
+from waves import ADMISSION_LIMIT, GATE_LIMIT, RUNNING_LIMIT, admit
 
 GRID = ROOT / 'grid'
 FINAL = HERE / 'final-plan.json'
@@ -72,6 +72,9 @@ class Queue:
         pilot.guard()
 
     def account_jobs(self):
+        state = pilot.account(GRID / 'submissions', self.scheduler)
+        if state['failed']:
+            raise ValueError(f"grid allocation failed: {state['failed'][0]}")
         return len(self.scheduler.query(['squeue', '--array', '-u', USER, '-h', '-o', '%i|%j']).splitlines())
 
     def held(self, job):
@@ -123,7 +126,7 @@ class Queue:
         if state['failed']:
             raise ValueError('a prior grid allocation failed')
         committed = require_budget(self.committed_pilot_seconds, state, count * limit, self.budget)
-        grant = pilot.grant(count * limit, count)
+        grant = pilot.grant(count * limit, count, self.scheduler)
         test = self.scheduler.action(command[:1] + ['--test-only'] + command[1:])
         if command_failed(test):
             raise SlurmFailure([test])
@@ -140,32 +143,63 @@ class Queue:
         return job
 
 
+def wait_for_capacity(queue, wait_key, gate, attempt):
+    started = None
+    notice = None
+    while True:
+        queue.guard()
+        count = queue.account_jobs()
+        receipt = attempt(count)
+        if receipt is not None:
+            return receipt
+        if gate is not None and not queue.held(gate):
+            raise ValueError('held gate was lost while waiting for account capacity')
+        now = time.time()
+        if started is None:
+            started = time.monotonic()
+            notice = dict(wait=wait_key, started=now, account_jobs=count, gate=gate)
+            atomic_json(GRID / f'wait-{wait_key}.json', notice)
+            print(f'Waiting for {wait_key} with {count} account jobs', flush=True)
+        elif 'reported_over_12_hours' not in notice and time.monotonic() - started > 12 * 3600:
+            notice['reported_over_12_hours'] = now
+            atomic_json(GRID / f'wait-{wait_key}.json', notice)
+            print(f'{wait_key} has waited for over 12 hours with {count} account jobs', flush=True)
+        time.sleep(60)
+
+
+def entry_gate(queue, count):
+    if count + 1 > ADMISSION_LIMIT:
+        return None
+    queue.disk(1)
+    return queue.launch_gate(1, [])
+
+
 def submit(commit):
     pilot.guard()
     pilot.pin(commit)
     plan, approval, waves, _, configs, _ = registered_grid()
-    pilot_cost = pilot.account()
-    spent = pilot_cost['spent_seconds'] + pilot.earlier_charge()
-    if (pilot_cost['pending'] or pilot_cost['failed'] or pilot_cost['reserved_seconds']
-            or spent != plan['pilot']['charged_cpu_seconds']):
-        raise ValueError('pilot accounting differs from the final plan')
-    reserved = sum(wave['reserved_cpu_seconds'] for wave in waves) + GATE_LIMIT * len(waves)
-    require_budget(spent, dict(spent_seconds=0, reserved_seconds=0), reserved, approval['cpu_hour_limit'])
-    pilot.grant(reserved, 0)
     GRID.mkdir(exist_ok=False)
     for folder in ('assignments', 'submissions', 'logs', 'attempts'):
         (GRID / folder).mkdir()
-    queue = Queue(approval['cpu_hour_limit'], spent, commit, plan['measurement']['commit'])
+    scheduler = Slurm(GRID / 'slurm-commands')
     try:
-        queue.disk(1)
-        gate = queue.launch_gate(1, [])
+        pilot_cost = pilot.account(scheduler=scheduler)
+        spent = pilot_cost['spent_seconds'] + pilot.earlier_charge()
+        if (pilot_cost['pending'] or pilot_cost['failed'] or pilot_cost['reserved_seconds']
+                or spent != plan['pilot']['charged_cpu_seconds']):
+            raise ValueError('pilot accounting differs from the final plan')
+        reserved = sum(wave['reserved_cpu_seconds'] for wave in waves) + GATE_LIMIT * len(waves)
+        require_budget(spent, dict(spent_seconds=0, reserved_seconds=0), reserved, approval['cpu_hour_limit'])
+        pilot.grant(reserved, 0, scheduler)
+        queue = Queue(approval['cpu_hour_limit'], spent, commit, plan['measurement']['commit'])
+        gate = wait_for_capacity(queue, 'entry', None, lambda count: entry_gate(queue, count))
         atomic_json(GRID / 'entry.json', dict(gate=gate))
         for index, wave in enumerate(waves, 1):
             arrays = assignments(wave, configs)
-            while (receipt := admit(queue, index, arrays, gate, index == len(waves))) is None:
-                if gate is not None and not queue.held(gate):
-                    raise ValueError('held gate was lost while waiting for account capacity')
-                time.sleep(60)
+            receipt = wait_for_capacity(
+                queue, f'wave-{index:02}', gate,
+                lambda count: admit(queue, index, arrays, gate, index == len(waves), count),
+            )
             atomic_json(GRID / f'wave-{index:02}.json', receipt)
             print(index, receipt, flush=True)
             gate = receipt['gate']
@@ -199,7 +233,9 @@ def worker(path, sha256):
         if {key: manifest[key] for key in registered} != registered:
             raise ValueError('grid array differs from the registered wave')
         memory = registration()[0]['pilot']['memory_mib']
-        index, allocation, remaining = pilot.verify_allocation(manifest, len(manifest['runs']), memory)
+        index, allocation, remaining = pilot.verify_allocation(
+            manifest, len(manifest['runs']), memory, Slurm(GRID / 'slurm-commands'),
+        )
         if gate:
             return
         run = manifest['runs'][index]
@@ -210,7 +246,7 @@ def worker(path, sha256):
         command = pilot.command(run, config, out, SCHEDULE)
         atomic_json(attempt / 'run.json', dict(run=run, command=command, allocation=allocation,
                                               manifest=manifest))
-        atomic_json(attempt / 'process-resources.json', pilot.process(command, attempt, remaining))
+        atomic_json(attempt / 'process-resources.json', pilot.process(command, attempt, remaining, cwd=attempt))
         rows = [json.loads(line) for line in out.read_text().splitlines()]
         validate_run(rows, run, config, preset, manifest['measurement'], schedule)
         if any(row['cpu_model'] != EXPECTED_CPU for row in rows):
@@ -221,16 +257,48 @@ def worker(path, sha256):
         raise
 
 
+def status(commit):
+    pilot.pin(commit)
+    plan, approval, waves, _, _, _ = registered_grid()
+    if not GRID.is_dir():
+        raise ValueError('grid has not been submitted')
+    try:
+        state = pilot.account(GRID / 'submissions', Slurm(GRID / 'slurm-commands'))
+        require_budget(plan['pilot']['charged_cpu_seconds'], state, 0, approval['cpu_hour_limit'])
+        latest = dict(state, captured_unix=time.time())
+        atomic_json(GRID / 'accounting.json', latest)
+        if state['failed']:
+            raise ValueError(f"grid allocation failed: {state['failed'][0]}")
+        stopped = (ROOT / 'STOP.json').is_file()
+        completed = len(list((GRID / 'attempts').glob('*/completion.json')))
+        result = dict(state='stopped' if stopped else 'running', completed=completed,
+                      pending=len(state['pending']), spent_seconds=state['spent_seconds'],
+                      reserved_seconds=state['reserved_seconds'])
+        if not stopped and not state['pending']:
+            wave_receipts = [GRID / f'wave-{wave["wave"]:02}.json' for wave in waves]
+            if completed != plan['forecast']['remaining_runs'] or not all(path.is_file() for path in wave_receipts):
+                raise ValueError(f'no pending allocations, but grid is incomplete: {completed} completed runs')
+            result['state'] = 'complete'
+        print(json.dumps(result), flush=True)
+        return result
+    except Exception as error:
+        stop_phase(ROOT / 'STOP.json', dict(error=str(error), operation='check grid accounting'))
+        raise
+
+
 def main():
     parser = argparse.ArgumentParser()
     actions = parser.add_subparsers(dest='action', required=True)
     actions.add_parser('submit').add_argument('commit')
+    actions.add_parser('status').add_argument('commit')
     compute = actions.add_parser('worker')
     compute.add_argument('assignment', type=Path)
     compute.add_argument('sha256')
     args = parser.parse_args()
     if args.action == 'submit':
         submit(args.commit)
+    elif args.action == 'status':
+        status(args.commit)
     else:
         worker(args.assignment, args.sha256)
 

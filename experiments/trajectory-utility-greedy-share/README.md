@@ -61,7 +61,10 @@ final plan SHA-256. The driver expects a `grid-authorization.json` with
 Run `python3 -B "$study/grid_driver.py" submit "$commit"` on the clean pinned
 WCSS TU clone. The driver validates every job against the registered cells
 and uses the retained pilot binary. Each wave is admitted under the
-account-wide 500-job cap, including MPX and its dependencies. The arrays
+484-job admission limit, including MPX, the wave and its gate. This leaves
+16 places within the account's 500-job submission limit. A held wave waits
+for capacity without a deadline. The driver records the start and account
+job count in `wait-*.json` and emits a notice after twelve hours. The arrays
 within a wave have at most 40 concurrent tasks in total. The first wave
 depends on a held entry job. Each successor is linked to the preceding
 held gate through `afterok` before the driver releases the gate. The driver

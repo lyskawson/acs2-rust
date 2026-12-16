@@ -195,7 +195,7 @@ mod tests {
                 steps += 1;
             }
             interactions += steps;
-            wins += usize::from(end == goal_cell);
+            wins += u64::from(end == goal_cell);
             caps += usize::from(end != goal_cell && steps == 5);
             let before = agent.0.snapshot();
             let success = probe.episode(&task, &agent);
@@ -203,6 +203,7 @@ mod tests {
             assert_eq!(probe.environment.position(), end);
             assert_eq!(probe.pairs.capture_state(), pair_rng.capture_state());
             assert_eq!(probe.totals.interactions, interactions);
+            assert_eq!(probe.totals.successes, wins);
             assert_eq!(agent.0.snapshot(), before);
             agent.0.observe_greedy_probe(success);
             expected_signal = 0.95 * expected_signal + 0.05 * f64::from(u8::from(success));

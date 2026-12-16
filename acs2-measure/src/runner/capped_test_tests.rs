@@ -29,8 +29,14 @@ impl GoalAgent<8, 2, 10> for East {
         "east"
     }
 
-    fn train_episode<E: MeasuredEnvironment<8, 2, 10>>(&mut self, _env: &mut E, _time: u64) {
-        unreachable!();
+    fn train_episode<E: MeasuredEnvironment<8, 2, 10>>(&mut self, env: &mut E, _time: u64) {
+        env.reset();
+        loop {
+            let step = env.step(6);
+            if step.truncated || step.terminated {
+                break;
+            }
+        }
     }
 
     fn eval_action(&self, state: &Perception<10>, rng: &mut dyn RandomSource) -> (usize, f64) {
@@ -136,4 +142,71 @@ fn paired_caps_share_prefixes_and_freeze_the_registered_stream() {
             json!({"success": true, "steps": 2}),
         ]
     );
+}
+
+static PROBE_CORRIDOR: MazeGeometry = MazeGeometry {
+    id: "test-probe-corridor",
+    matrix: &[&[1, 1, 1, 1], &[1, 0, 9, 1], &[1, 1, 1, 1]],
+    max_episode_steps: 120,
+    source: MazeSource::Pyalcs,
+};
+
+fn probe_rows(cap: u32, target: u64) -> Vec<Value> {
+    let maze = MazeTask::<Coordinates, 2>::new(
+        PROBE_CORRIDOR.id.to_owned(),
+        &PROBE_CORRIDOR,
+        vec![(1, 2)],
+        cap,
+        "coordinates",
+    );
+    let protocol = TaskProtocol::full_pool(&maze);
+    let mut rows = Vec::new();
+    run_goal_agent_protocol(
+        &protocol,
+        &mut East::default(),
+        42,
+        &[target],
+        &RunMetadata::test("test-probe"),
+        RunMode {
+            evaluate_points: false,
+            probe: Some(ProbePlan {
+                plays_probes: true,
+                total_grid: true,
+                observe: |_, _| {},
+                signal: |_| (0.0, 0.1),
+            }),
+        },
+        &mut |row| rows.push(row),
+    );
+    rows
+}
+
+#[test]
+fn one_training_boundary_plays_all_overdue_probe_episodes() {
+    let rows = probe_rows(120, 120);
+    let [total, training] = rows.as_slice() else {
+        panic!("expected both grids at the first boundary");
+    };
+    assert_eq!(total["evaluation_grid"], "total");
+    assert_eq!(training["evaluation_grid"], "training");
+    for row in rows {
+        assert_eq!(row["actual_steps"], 120);
+        assert_eq!(row["greedy_probe"]["episodes"], 3);
+        assert_eq!(row["greedy_probe"]["interactions"], 3);
+    }
+}
+
+#[test]
+fn total_grid_records_the_first_boundary_at_exact_equality() {
+    let rows = probe_rows(1, 2);
+    let [total, training] = rows.as_slice() else {
+        panic!("expected two checkpoint rows");
+    };
+    assert_eq!(total["evaluation_grid"], "total");
+    assert_eq!(total["nominal_step"], 2);
+    assert_eq!(total["actual_steps"], 1);
+    assert_eq!(total["total_interactions"], 2);
+    assert_eq!(total["greedy_probe"]["previous_boundary_total_interactions"], 0);
+    assert_eq!(training["evaluation_grid"], "training");
+    assert_eq!(training["actual_steps"], 2);
 }
