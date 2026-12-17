@@ -71,6 +71,31 @@ held gate through `afterok` before the driver releases the gate. The driver
 records disk and grant readings, command receipts, allocation manifests
 and hashes. A study-level STOP blocks worker launch.
 
+### Resume a held first wave after a failed preflight
+
+After the author approves a retry, use `resume_grid.py` when a failed
+`sbatch --test-only` interrupted the first wave and its entry gate remains
+held. Run from the root of the WCSS TU clone. Keep the clone clean and pinned
+to the original worker commit because the accepted jobs check it when they
+start. Read the recovery driver from its separately tested and pushed commit
+in the same repository. Both commits and the STOP hash go in the recovery
+receipt.
+
+```bash
+set -o pipefail
+study=experiments/trajectory-utility-greedy-share
+/usr/bin/git show "$recovery_commit:$study/resume_grid.py" \
+    | PYTHONPATH="$PWD/$study" python3 -B - "$worker_commit" "$recovery_commit" "$stop_sha256"
+```
+
+The driver checks the live held allocations, accepted manifests, remaining
+budget and grant. It preserves the approved STOP and the interrupted
+assignment under `grid/resumes/<stop_sha256>/`, then submits the missing
+arrays in the registered chain. The first wave counts its accepted jobs once
+toward both account capacity and CPU. The normal worker and `status` commands
+continue to use the original worker commit. A new failure records a new STOP
+and requires another author decision.
+
 ```bash
 cargo test --workspace --release
 cargo build --release --bin acs2-measure
