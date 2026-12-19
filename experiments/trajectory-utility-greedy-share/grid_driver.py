@@ -1,4 +1,5 @@
 import argparse
+from copy import deepcopy
 import json
 from pathlib import Path
 import time
@@ -8,6 +9,7 @@ import pilot
 from pilot import BINARY, EXPECTED_CPU, JOB, PARTITION, ROOT, USER
 from slurm_commands import Slurm, SlurmFailure, SubmissionAbsent, command_failed
 from study import ADAPTIVE, HERE, REPO, SCHEDULED, STUDY, atomic_json, digest, read, registration, run_key, validate_run
+from grid_identity import field_bits
 from grid_protocol import load_plan, require_budget, stop_phase
 from waves import ADMISSION_LIMIT, GATE_LIMIT, RUNNING_LIMIT, admit
 
@@ -60,12 +62,57 @@ def assignments(wave, configs):
             for limit, slots, cells in pilot.batches(runs, RUNNING_LIMIT)]
 
 
+def archived_grid_seconds():
+    charges = []
+    for path in sorted((GRID / 'restarts').glob('*/accounting.json')):
+        account = read(path)
+        if account['reserved_seconds'] or account['pending']:
+            raise ValueError(f'archived grid allocation is not terminal: {path}')
+        charges.append(account['spent_seconds'])
+    return sum(charges)
+
+
+def is_restart_entry(wave):
+    marker = GRID / f'restart-entry-{wave:02}.json'
+    if not marker.is_file():
+        return False
+    stop_hash = read(marker)['stop_sha256']
+    if len(stop_hash) != 64 or any(char not in '0123456789abcdef' for char in stop_hash):
+        raise ValueError('invalid archived STOP hash for the restart entry')
+    recovery = GRID / 'restarts' / stop_hash
+    return (read(recovery / 'approval.json')['first_wave'] == wave
+            and digest(recovery / 'STOP.json') == stop_hash)
+
+
+def prefix_fields(row):
+    row = deepcopy(row)
+    for key in ('cpu_model', 'host', 'wall_seconds_train', 'wall_seconds_eval', 'wall_seconds_total'):
+        row.pop(key, None)
+    row['greedy_probe'].pop('cpu_seconds', None)
+    row['test_caps']['extended'].pop('cumulative_cpu_seconds', None)
+    cost = row['trajectory_utility']['cost']
+    row['trajectory_utility']['cost'] = {key: value for key, value in cost.items() if not key.endswith('cpu_seconds')}
+    return field_bits(row)
+
+
+def verify_restart_prefixes(run, rows):
+    proofs = []
+    for path in sorted((GRID / 'restarts').glob(f'*/attempts/{run_key(run)}/rows.jsonl')):
+        lines = path.read_bytes().splitlines(keepends=True)
+        prefix = [json.loads(line) for line in lines if line.endswith(b'\n')]
+        if len(prefix) > len(rows) or any(prefix_fields(old) != prefix_fields(new) for old, new in zip(prefix, rows)):
+            raise ValueError(f'completed rows differ from an archived restart prefix: {path}')
+        proofs.append(dict(archive=str(path.relative_to(GRID)), sha256=digest(path), rows=len(prefix)))
+    return proofs
+
+
 class Queue:
-    def __init__(self, budget, committed_pilot_seconds, commit, measurement):
+    def __init__(self, budget, committed_pilot_seconds, commit, measurement, prior_grid_seconds=0):
         self.budget = budget
         self.committed_pilot_seconds = committed_pilot_seconds
         self.commit = commit
         self.measurement = measurement
+        self.prior_grid_seconds = prior_grid_seconds
         self.scheduler = Slurm(GRID / 'slurm-commands')
 
     def guard(self):
@@ -125,7 +172,8 @@ class Queue:
         state = pilot.account(GRID / 'submissions', self.scheduler)
         if state['failed']:
             raise ValueError('a prior grid allocation failed')
-        committed = require_budget(self.committed_pilot_seconds, state, count * limit, self.budget)
+        committed = require_budget(self.committed_pilot_seconds + self.prior_grid_seconds,
+                                   state, count * limit, self.budget)
         grant = pilot.grant(count * limit, count, self.scheduler)
         test = self.scheduler.action(command[:1] + ['--test-only'] + command[1:])
         if command_failed(test):
@@ -167,11 +215,11 @@ def wait_for_capacity(queue, wait_key, gate, attempt):
         time.sleep(60)
 
 
-def entry_gate(queue, count):
+def entry_gate(queue, count, wave=1):
     if count + 1 > ADMISSION_LIMIT:
         return None
-    queue.disk(1)
-    return queue.launch_gate(1, [])
+    queue.disk(wave)
+    return queue.launch_gate(wave, [])
 
 
 def submit(commit):
@@ -223,7 +271,7 @@ def worker(path, sha256):
         wave = waves[manifest['wave'] - 1]
         gate = manifest['index'] in ('gate', 'entry')
         if gate:
-            legal_entry = manifest['index'] == 'entry' and wave == waves[0]
+            legal_entry = manifest['index'] == 'entry' and (wave == waves[0] or is_restart_entry(manifest['wave']))
             legal_exit = manifest['index'] == 'gate' and wave != waves[-1]
             if not (legal_entry or legal_exit):
                 raise ValueError('invalid gate position')
@@ -251,6 +299,9 @@ def worker(path, sha256):
         validate_run(rows, run, config, preset, manifest['measurement'], schedule)
         if any(row['cpu_model'] != EXPECTED_CPU for row in rows):
             raise ValueError('grid node CPU differs')
+        prefixes = verify_restart_prefixes(run, rows)
+        if prefixes:
+            atomic_json(attempt / 'prefix-identity.json', prefixes)
         atomic_json(attempt / 'completion.json', dict(rows_sha256=digest(out), checkpoints=run['targets']))
     except BaseException as error:
         stop_phase(ROOT / 'STOP.json', dict(error=str(error), assignment=str(path)))
@@ -264,8 +315,11 @@ def status(commit):
         raise ValueError('grid has not been submitted')
     try:
         state = pilot.account(GRID / 'submissions', Slurm(GRID / 'slurm-commands'))
-        require_budget(plan['pilot']['charged_cpu_seconds'], state, 0, approval['cpu_hour_limit'])
-        latest = dict(state, captured_unix=time.time())
+        prior_grid_seconds = archived_grid_seconds()
+        require_budget(plan['pilot']['charged_cpu_seconds'] + prior_grid_seconds, state, 0, approval['cpu_hour_limit'])
+        cumulative = plan['pilot']['charged_cpu_seconds'] + prior_grid_seconds + state['spent_seconds']
+        latest = dict(state, captured_unix=time.time(), prior_grid_spent_seconds=prior_grid_seconds,
+                      cumulative_cpu_seconds=cumulative)
         atomic_json(GRID / 'accounting.json', latest)
         if state['failed']:
             raise ValueError(f"grid allocation failed: {state['failed'][0]}")
@@ -273,7 +327,8 @@ def status(commit):
         completed = len(list((GRID / 'attempts').glob('*/completion.json')))
         result = dict(state='stopped' if stopped else 'running', completed=completed,
                       pending=len(state['pending']), spent_seconds=state['spent_seconds'],
-                      reserved_seconds=state['reserved_seconds'])
+                      reserved_seconds=state['reserved_seconds'], prior_grid_spent_seconds=prior_grid_seconds,
+                      cumulative_cpu_seconds=cumulative)
         if not stopped and not state['pending']:
             wave_receipts = [GRID / f'wave-{wave["wave"]:02}.json' for wave in waves]
             if completed != plan['forecast']['remaining_runs'] or not all(path.is_file() for path in wave_receipts):

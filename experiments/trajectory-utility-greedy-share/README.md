@@ -96,6 +96,27 @@ toward both account capacity and CPU. The normal worker and `status` commands
 continue to use the original worker commit. A new failure records a new STOP
 and requires another author decision.
 
+### Restart after the stopped chain is terminal
+
+After the author approves a retry, load the pinned recovery commit in the
+clean WCSS TU clone. Confirm that there are no live grid jobs and calculate
+the active STOP record's SHA-256. Run from the repository root:
+
+```bash
+python3 -B "$study/restart_grid.py" "$commit" "$stop_sha256"
+python3 -B "$study/grid_driver.py" status "$commit"
+```
+
+The restart verifies every saved completion and its registered cell. It
+keeps the already completed waves and accepts a terminal restart only when
+the remaining waves have no successful cells. It moves the stopped suffix,
+including partial rows and terminal CPU charges, under
+`grid/restarts/<stop_sha256>/`. A fresh held entry begins the first missing
+wave. The remaining waves, arrays, limits and pilot measurement binary come
+from the original registration. Each replacement checks the intact rows of
+any earlier prefix bit for bit, excluding host and measured time. The
+cumulative budget includes the active grid, preserved attempts and pilot.
+
 ```bash
 cargo test --workspace --release
 cargo build --release --bin acs2-measure
