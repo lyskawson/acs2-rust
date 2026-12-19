@@ -95,14 +95,15 @@ def prefix_fields(row):
     return field_bits(row)
 
 
-def verify_restart_prefixes(run, rows):
+def verify_restart_prefixes(run, rows, grid_path=None):
+    grid_path = GRID if grid_path is None else grid_path
     proofs = []
-    for path in sorted((GRID / 'restarts').glob(f'*/attempts/{run_key(run)}/rows.jsonl')):
+    for path in sorted((grid_path / 'restarts').glob(f'*/attempts/{run_key(run)}/rows.jsonl')):
         lines = path.read_bytes().splitlines(keepends=True)
         prefix = [json.loads(line) for line in lines if line.endswith(b'\n')]
         if len(prefix) > len(rows) or any(prefix_fields(old) != prefix_fields(new) for old, new in zip(prefix, rows)):
             raise ValueError(f'completed rows differ from an archived restart prefix: {path}')
-        proofs.append(dict(archive=str(path.relative_to(GRID)), sha256=digest(path), rows=len(prefix)))
+        proofs.append(dict(archive=str(path.relative_to(grid_path)), sha256=digest(path), rows=len(prefix)))
     return proofs
 
 

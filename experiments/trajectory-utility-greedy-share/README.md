@@ -117,6 +117,46 @@ from the original registration. Each replacement checks the intact rows of
 any earlier prefix bit for bit, excluding host and measured time. The
 cumulative budget includes the active grid, preserved attempts and pilot.
 
+## Verify the completed grid and reproduce the registered output
+
+When `grid_driver.py status` reports `complete`, generate the manifest on
+Lustre after the final command that writes accounting or receipts:
+
+```bash
+cd "$HOME/tu_runs/trajectory-utility-greedy-share/grid"
+LC_ALL=C find . -type f ! -name cluster-manifest.sha256 -print0 \
+    | LC_ALL=C sort -z | xargs -0 sha256sum > cluster-manifest.sha256
+```
+
+Copy that directory, including restart evidence, to the `grid/` subdirectory
+of the local pilot archive and verify the checksum and inventory. Keep the
+original reference archives as siblings of the study directory. From the
+repository root run:
+
+```bash
+study=experiments/trajectory-utility-greedy-share
+archives="$HOME/Desktop/tu-runs"
+runs="$archives/trajectory-utility-greedy-share"
+python3 -B "$study/registered_results.py" --runs "$runs" --archives "$archives" \
+    --output "$runs/registered-analysis"
+python3 -B "$study/check_registered_outputs.py" --runs "$runs" --archives "$archives" \
+    --analysis "$runs/registered-analysis"
+python3 -B "$study/registered_figures.py" --analysis "$runs/registered-analysis" \
+    --output "$runs/figures"
+```
+
+The analysis audits the accepted dependencies, cell coverage, complete
+files, pilot archive identity and any recovered prefixes. It keys every
+score by clock, maze, seed, arm and checkpoint. The primary and 100-step
+comparisons use the total clock. Contrast 3 uses the same eligibility on
+both clocks. The distance view pools pair counts within seed in the
+registered distance bins. The probe view uses the timestamp in each row
+and records its basis. `wall_seconds_total` is the elapsed-time proxy for
+the single-threaded checkpoint process when the row lacks process CPU. The
+whole-run probe cost uses process CPU. The output checker recomputes paired
+intervals and regenerates all registered CSV and JSON files. Figures use
+Matplotlib. Reference containers may require `zstd`.
+
 ```bash
 cargo test --workspace --release
 cargo build --release --bin acs2-measure
