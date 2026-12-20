@@ -1,0 +1,73 @@
+import copy
+import json
+from pathlib import Path
+import subprocess
+import tempfile
+import unittest
+from unittest.mock import patch, Mock
+
+from design import (A, ALL, CONFIG, H, Q, R, REPO, SVL, command, identity, key, run, runs, validate)
+import dispatch
+
+
+class Design(unittest.TestCase):
+    def test_run_matrix_and_limits(self):
+        self.assertEqual([len(runs(p)) for p in ('identity','scout','grid','list')],[9,224,4256,28])
+        costs={(r['task'],r['agent'],r['alpha']):1+r['alpha'] for r in runs('scout')}
+        bins,limit=dispatch.pack(costs)
+        self.assertEqual(len(bins),152)
+        self.assertCountEqual([key(r) for b in bins for r in b],[key(r) for r in runs('grid')])
+        self.assertGreaterEqual(limit,max(sum(1+r['alpha'] for r in b) for b in bins)*1.8+120)
+        self.assertEqual(sum(r['pairs'] for p in ('scout','grid') for r in runs(p)),1960)
+        self.assertTrue(all('--second-test-cap' not in command('bin',r,'x') for r in runs('identity')))
+        with self.assertRaises(ValueError):
+            runs('remaining')
+        for bad in [('acs2her',None),(Q,None),(R,0.05),(SVL,0.5),(ALL,0.3)]:
+            with self.assertRaises(ValueError):
+                run('maze4',*bad,42)
+
+    def test_retry_test_only(self):
+        scheduler=Mock()
+        scheduler.action.side_effect=[dict(exit_code=1),dict(exit_code=1),dict(exit_code=0)]
+        with patch.object(dispatch.time,'sleep') as sleep:
+            dispatch.admission(scheduler,['sbatch','job'])
+            self.assertEqual(sleep.call_count,2)
+            scheduler.action.assert_called_with(['sbatch','--test-only','job'])
+
+    def test_identity_nested_binary64_and_provenance(self):
+        base=[dict(nominal_step=i,commit='old',cpu_model='a',starts=[dict(q=0.,a=True)],extra=7) for i in range(4)]
+        new=[dict(nominal_step=i,commit='new',cpu_model='b',starts=[dict(q=0.,a=True)]) for i in range(4)]
+        self.assertEqual(len(identity(new,base,'new','old')['unshared']),4)
+        for k,v in [('q',-0.),('a',1)]:
+            x=copy.deepcopy(new)
+            x[1]['starts'][0][k]=v
+            with self.assertRaises(ValueError):
+                identity(x,base,'new','old')
+        with self.assertRaises(ValueError):
+            identity(new,base,'new','incorrect')
+
+    def test_both_protocols_through_cli(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            for task in ['maze4','cassandra4x4_alcs']:
+                with patch.dict(CONFIG[task],targets=[8,27]):
+                    for a,k,s in [(A,None,42),(R,None,42),(H,None,42),(SVL,None,42),(Q,0.2,47),(ALL,0.9,42),(Q,0.05,61)]:
+                        r=run(task,a,k,s)
+                        out=Path(tmp)/'rows'
+                        subprocess.run(command(REPO/'target/release/acs2-measure',r,out),capture_output=True,check=True)
+                        rows=[json.loads(line) for line in out.read_text().splitlines()]
+                        for row in rows:
+                            row['source_state']='clean'
+                        commit=rows[0]['commit']
+                        validate(rows,r,commit)
+                        for field,value in [('agent','other'),('group','bad'),('alpha',0.5)]:
+                            with self.assertRaises(ValueError):
+                                validate(rows,dict(r,**{field:value}),commit)
+                        if k:
+                            rows[0]['agent_parameters']['alpha']=0.5
+                            with self.assertRaises(ValueError):
+                                validate(rows,r,commit)
+                            rows[0]['agent_parameters']['alpha']=k
+                        b=rows[0]['evaluation_blocks']
+                        b['test'],b['training']=b['training'],b['test']
+                        with self.assertRaises(ValueError):
+                            validate(rows,r,commit)
