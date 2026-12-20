@@ -6301,6 +6301,65 @@ results and accounting have verified copies under `~/tu_runs/trajectory-utility-
 on WCSS and `~/Desktop/tu-runs/trajectory-utility-alp-ablation/` locally.
 [Execution and reconstruction](../experiments/trajectory-utility-alp-ablation/README.md)
 
+## Greedy probe signals for trajectory-utility shares
+
+At a training episode boundary, the adaptive arm plays read-only greedy
+episodes on training pairs while probe interactions are below 2% of training
+interactions. Pair selection and greedy ties have their own streams. The
+policy uses the checkpoint evaluator's change-anticipating classifiers and
+the episode goal's values. A probe outcome updates the exponential mean
+with α = 0.05. Episode storage clips the current mean to [0.1, 0.9] and
+freezes λ for that episode's draws. The scheduled arm uses a per-maze
+checkpoint table calibrated from the draw-weighted requested shares on seeds
+42–46. Both arms keep the S+1 full copy and Random goal selection.
+
+The primary comparison charges probe interactions to the adaptive arm. Each
+point on that grid evaluates at the first episode boundary at which training
+plus probe interactions reach the registered threshold. The secondary grid
+uses the original training checkpoints. The schedule and the three archived
+references use their original checkpoints on both grids. The study covers
+1,120 full-budget new-arm runs on 28 mazes, seeds 42–61, and 1,680 archived
+reference runs. The twelve pilot controls reproduce 72 registered rows,
+including pair records. [Registration and execution](../experiments/trajectory-utility-greedy-share/README.md)
+
+Primary success averages the registered checkpoints within seed. The table
+lists mazes with paired marginal 95% t(19) intervals above zero, below zero,
+and assessed after the registered exclusions, in that order.
+
+| Primary contrast | Without aliasing, total | Without aliasing, training | With aliasing, total | With aliasing, training |
+|---|---:|---:|---:|---:|
+| Greedy adaptive − fixed | 0/0/9 | 1/0/9 | 3/7/19 | 5/6/19 |
+| Greedy adaptive − greedy scheduled | 0/0/9 | 0/0/9 | 0/0/19 | 0/0/19 |
+| Greedy scheduled − fixed | 1/0/9 | 1/0/9 | 5/7/19 | 5/7/19 |
+| Greedy adaptive − training-success adaptive | 4/0/9 | 6/0/9 | 4/7/19 | 4/6/19 |
+| Greedy adaptive − S+1 | 6/0/9 | 6/0/9 | 7/8/19 | 7/8/19 |
+
+Without aliasing, greedy adaptive improves primary success over S+1 on both
+grids. Its advantage over the training-success rule reaches the registered
+criterion at equal training interactions. Charging probe interactions removes
+that effect. A primary benefit from reacting to the run's own success was
+not shown in either group. At 100 steps no contrast reaches a group-level
+improvement or worsening. The validation-only carry rule selects greedy
+scheduled without aliasing (0.754826) and the existing training-success
+adaptive arm with aliasing (0.629307).
+
+At 1k, 30k and 300k training steps, the mean requested interval λ for the
+greedy rule is 0.115, 0.605 and 0.879 without aliasing. With aliasing it is
+0.105, 0.644 and 0.695. The corresponding realized TU route shares at 300k
+are 0.512 and 0.424. The checkpoint probe CPU denominator is elapsed
+process time because the single-threaded rows record wall time. The
+whole-run denominator is measured process CPU. The output also preserves
+both success caps, speed and path-length comparisons, the descriptive time
+and distance views, probe readings, realized shares and counters.
+
+The grid completed all 952 post-pilot runs with the binary from `089f16d`.
+It retained 238 completions on restart and reproduced 56 complete pre-STOP
+rows from 16 interrupted runs, including their pair records. Slurm charged
+1,419,718 CPU-seconds (394.366111 CPU-hours) with the pilot and every
+attempt. The 11,691-file grid manifest was verified on the local copy. Raw
+results and analysis are under `~/Desktop/tu-runs/trajectory-utility-greedy-share/`.
+[Approved plan](../experiments/trajectory-utility-greedy-share/final-plan.json)
+
 ## Clippy — the determinism invariants, checked by machine
 
 `clippy.toml` at the workspace root turns two claims this document makes into lints:
