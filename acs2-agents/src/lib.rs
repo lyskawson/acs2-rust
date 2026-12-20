@@ -11,3 +11,5 @@ pub mod per_goal_reward;
 mod differential_common;
 
 pub mod acs2_per_goal_reward;
+pub mod q_learning;
+pub mod acs_svl;
