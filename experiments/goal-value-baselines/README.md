@@ -1,0 +1,110 @@
+# Goal-conditioned value baselines
+
+The immutable [registration](registration.md) uses the ablation configurations, names,
+perceptions, actions and distances. All new arms train on the registered pair distribution
+at L and evaluate at L and 100. Only the eight sensors and desired coordinate tokens enter
+a value key. The achieved coordinate is used by the task objective and the all-goals skip.
+
+The table rate is `agent_parameters.alpha`, supplied by `--alpha`. The shared
+`preset.beta` stays 0.05 on every row. The all-goals table uses Kaelbling (1993),
+section 4.2, skipping goals satisfied before the move. Rows are indexed by the sensor
+vector and then the sorted finite goal index. A new sensor vector allocates eight
+values and one update mask for each goal. Reads during evaluation allocate nothing.
+
+ACS-SVL follows Butz and Goldberg (2003), equations 2–6. As in equations 4 and 9,
+use the maximum over predicted actions in equation 6. The highest-quality matching
+classifier predicts each action, including no change. Population order resolves
+equal qualities. Store values on entry after ALP, with no reward learning on rules.
+The ALP routine retains the unused structural r and ir fields when cloning rules.
+The goal is part of the state, GA is off, exploration is unbiased with epsilon 0.8,
+gamma is 0.95 and truncation bootstraps. The action estimate for an unmatched
+population is zero. A greedy match uses the value of the predicted perception.
+
+## Execution
+
+Run the repository gates on a clean revision and use the same detached revision in
+the TU clone. The Python drivers use the standard library, the grid helpers and
+the existing Slurm, accounting, build and resource collection routines. Cluster
+commands run from the root of the pinned clone. Use a fresh results directory
+for the initial submission. The pilot command creates it.
+
+```sh
+study=experiments/goal-value-baselines
+revision=$(/usr/bin/git -C "$PWD" rev-parse HEAD)
+python3 -B "$study/dispatch.py" pilot "$revision"
+python3 -B "$study/dispatch.py" status "$revision"
+```
+
+The held build precedes nine seed 42 identity prefixes, followed by two arrays
+for 28 list pilots and 28 packs of eight table scouts. They require a successful
+identity gate. Prefixes use the original options without the second cap.
+Validate archive and current commits separately. Compare shared keys recursively
+in binary64 including per-pair data. Exclude source state, commit, host, CPU model,
+wall clocks and CPU times. Record one-sided keys. Any other difference stops execution.
+
+Once all scouts finish, use the same revision for the remaining tables.
+
+```sh
+python3 -B "$study/dispatch.py" grid "$revision"
+python3 -B "$study/dispatch.py" status "$revision"
+```
+
+One array distributes the remaining 4,256 runs over 152 tasks by decreasing
+observed scout cost. Add 0.5 s per process and give the heaviest pack a factor
+of 1.80 plus 120 seconds, rounded up to minutes. Check cumulative reservations
+against the 250 CPU-hour limit. A STOP or failed allocation requires investigation.
+
+Once every measurement is complete, submit analysis, check completion, then pack.
+Status is an immediate query. Run these commands separately at each gate.
+
+```sh
+python3 -B "$study/dispatch.py" analysis "$revision"
+python3 -B "$study/dispatch.py" status "$revision"
+python3 -B "$study/dispatch.py" pack "$revision"
+python3 -B "$study/dispatch.py" status "$revision"
+sha256sum ~/tu_runs/goal-value-baselines/delivery/sha256.json
+```
+
+The analysis job runs the table generator twice and compares every file digest.
+To regenerate independently on a compute node with the same Python version,
+use `python3 -B experiments/goal-value-baselines/analysis.py NEW_DIRECTORY`
+after measurement accounting. The original source paths, archive index, cost
+tables, diagnostic inventory and reference score file are checked. The six old
+ACS2 runs per seed have compact scores in the original grid. Enrich only the
+first-action view from the separate per-pair diagnostics after checking shared
+fields. Validate all 1,680 archived primary and final scores before writing results.
+
+Transfer the delivery directory as files. Check the manifest hash from Lustre and
+run `python3 -B experiments/goal-value-baselines/delivery.py DELIVERY SHA256 NEW_DIRECTORY`
+on the receiving machine. Only tables, identity receipts and accounting are copied
+out. The validator streams all regular members, checks the exact set and individual
+digests, and rejects duplicate or unsafe paths. The subsequent final accounting
+includes the packing job itself and is transferred separately.
+
+## Tables
+
+`rates.csv` uses only validation checkpoint means from seeds 42–46. The signed
+contrasts in `comparisons.csv` and `paired.csv` use the test block. The repeated
+contrast flag, ceiling exclusions, supporting maze names and counts accompany
+the group verdicts. The sensitivity table reports every rate. Raw two-sided
+p-values use Student's t with 19 degrees of freedom. Holm counts require the
+complete family of 336 intervals and remain pending until the list grid is authorized.
+
+Decision rates use all test rollouts, including random fallbacks, and unordered
+pairs of goals at each start. The MazeMA two-cell measure uses all blocks. Missing
+case denominators give blank shares. Comparisons use five shared seeds. Additional
+twenty-seed estimates are available for both tables at 0.05. Cap 100 averages
+include failures at the cap and the ratio is the mean length divided by mean
+shortest distance.
+
+`stores.csv` gives cumulative update counts and current occupancy at each checkpoint.
+Logical bytes count sensor/index and goal keys, f64 values and update masks for
+tables, and full keys and f64 values for the list. Exclude allocator overhead.
+Rule bytes are the classifier size times population length. The archived per-goal
+store is the residual of population bytes after subtracting rule bytes. Plain ACS2
+holds r and ir inside its classifier, so its reported value bytes overlap rule
+bytes. One reward pair counts as one prediction entry. Leave unrecorded update
+counts empty. Peak RSS is in KiB. Pilot rows report cost and model fields only.
+The forecast scales seed 42 allocation by the corresponding archived ACS2 r(g)
+seed ratio. Limits use the higher of pilot time and the scaled per-maze maximum,
+times 1.80 plus 120 seconds, rounded up to minutes. No list replication is submitted.

@@ -8,20 +8,33 @@ import time
 from pathlib import Path
 from uuid import uuid4
 
-from design import (ARCHIVE, CONFIG, HERE, REFS, REPO, ROOT, REGISTRATION, archive_commit,
-                    command, digest, identity, key, read_rows, references, require, runs, validate)
+from design import (
+    HERE,
+    REPO,
+    ROOT,
+    REGISTRATION,
+    archive_commit,
+    command,
+    digest,
+    identity,
+    key,
+    read_rows,
+    references,
+    require,
+    runs,
+    validate,
+)
 from grid_protocol import atomic_json, load_plan, require_budget, stop_phase
 
-sys.path.append(str(HERE.parent / 'trajectory-utility-greedy-share'))
-from pilot import (BUILD, EXPECTED_CPU, JOB, PARTITION, USER, account, grant, pin, process,
-                   verify_allocation)
+sys.path.append(str(HERE.parent / "trajectory-utility-greedy-share"))
+from pilot import BUILD, EXPECTED_CPU, JOB, PARTITION, USER, account, grant, pin, process, verify_allocation
 from slurm_commands import Slurm, command_failed
 
-BINARY = ROOT / 'build/acs2-measure'
-STOP = ROOT / 'STOP.json'
-SUB = ROOT / 'submissions'
-SINGLE = ('build','analysis')
-LIMITS = dict(build=1800, identity=600, list=9000, scout=600, analysis=7200)
+BINARY = ROOT / "build/acs2-measure"
+STOP = ROOT / "STOP.json"
+SUB = ROOT / "submissions"
+SINGLE = ("build", "analysis", "pack")
+LIMITS = dict(build=1800, identity=600, list=9000, scout=600, analysis=7200, pack=3600)
 
 
 def read(path):
@@ -29,190 +42,258 @@ def read(path):
 
 
 def guard():
-    require(not STOP.exists(), 'shared STOP')
-    require(ROOT.resolve().is_relative_to(Path('/lustre/pd03')), 'Lustre required')
+    require(not STOP.exists(), "shared STOP")
+    require(ROOT.resolve().is_relative_to(Path("/lustre/pd03")), "Lustre required")
 
 
 def pack(costs, count=152):
     bins = [[] for _ in range(count)]
-    totals = [0.]*count
-    for r in sorted(runs('grid'), key=lambda r:-costs[r['task'],r['agent'],r['alpha']]):
+    totals = [0.0] * count
+    for r in sorted(runs("grid"), key=lambda r: -costs[r["task"], r["agent"], r["alpha"]]):
         i = min(range(count), key=totals.__getitem__)
         bins[i].append(r)
-        totals[i] += costs[r['task'],r['agent'],r['alpha']]
-    return bins, 60*math.ceil((1.8*max(totals)+120)/60)
+        totals[i] += costs[r["task"], r["agent"], r["alpha"]]
+    return bins, 60 * math.ceil((1.8 * max(totals) + 120) / 60)
 
 
 def layout(part):
     if part in SINGLE:
         return [], LIMITS[part]
-    if part == 'grid':
+    if part == "grid":
         costs = {}
-        for r in runs('scout'):
-            receipt = read(ROOT / 'scout' / key(r) / 'receipt.json')
-            require(receipt['run']==r, 'wrong scout')
-            costs[r['task'],r['agent'],r['alpha']] = receipt['seconds'] + 0.5
+        for r in runs("scout"):
+            receipt = read(ROOT / "scout" / key(r) / "receipt.json")
+            require(receipt["run"] == r, "wrong scout")
+            costs[r["task"], r["agent"], r["alpha"]] = receipt["seconds"] + 0.5
         return pack(costs)
     items = runs(part)
-    if part == 'scout':
-        return [items[i:i+8] for i in range(0,len(items),8)], LIMITS[part]
+    if part == "scout":
+        return [items[i : i + 8] for i in range(0, len(items), 8)], LIMITS[part]
     return [[r] for r in items], LIMITS[part]
 
 
 def manifest(part, commit):
     bins, limit = layout(part)
-    return dict(part=part,commit=commit,registration=REGISTRATION,limit=limit,
-                memory=8192 if part in SINGLE else 2048,runs=bins,wrapper=digest(JOB),
-                build=digest(BUILD),driver=digest(Path(__file__)))
+    return dict(
+        part=part,
+        commit=commit,
+        registration=REGISTRATION,
+        limit=limit,
+        memory=8192 if part in SINGLE else 2048,
+        runs=bins,
+        wrapper=digest(JOB),
+        build=digest(BUILD),
+        driver=digest(Path(__file__)),
+    )
 
 
 def admission(scheduler, cmd):
     for attempt in range(3):
-        receipt = scheduler.action(['sbatch','--test-only',*cmd[1:]])
+        receipt = scheduler.action(["sbatch", "--test-only", *cmd[1:]])
         if not command_failed(receipt):
             return receipt
-        if attempt<2:
+        if attempt < 2:
             time.sleep(60)
-    raise RuntimeError(f'sbatch --test-only failed three times: {receipt}')
+    raise RuntimeError(f"sbatch --test-only failed three times: {receipt}")
 
 
 def submit(part, commit, dependencies, scheduler):
     guard()
-    item = manifest(part,commit)
-    path = ROOT / 'assignments' / (part+'.json')
+    item = manifest(part, commit)
+    path = ROOT / "assignments" / (part + ".json")
     receipt = SUB / path.name
-    require(not path.exists() and not receipt.exists(), 'duplicate submission')
-    atomic_json(path,item)
-    name = 'tu-gvb-'+part+'-'+uuid4().hex[:8]
-    cmd = ['sbatch','--parsable','--partition='+PARTITION,'--cpus-per-task=1','--no-requeue',
-           '--job-name='+name,'--time='+str(item['limit']//60),'--mem='+str(item['memory'])+'M',
-           '--chdir='+str(REPO),'--output='+str(ROOT/'logs/%A_%a.out'),'--error='+str(ROOT/'logs/%A_%a.err')]
-    n = len(item['runs'])
+    require(not path.exists() and not receipt.exists(), "duplicate submission")
+    atomic_json(path, item)
+    name = "tu-gvb-" + part + "-" + uuid4().hex[:8]
+    cmd = [
+        "sbatch",
+        "--parsable",
+        "--partition=" + PARTITION,
+        "--cpus-per-task=1",
+        "--no-requeue",
+        "--job-name=" + name,
+        "--time=" + str(item["limit"] // 60),
+        "--mem=" + str(item["memory"]) + "M",
+        "--chdir=" + str(REPO),
+        "--output=" + str(ROOT / "logs/%A_%a.out"),
+        "--error=" + str(ROOT / "logs/%A_%a.err"),
+    ]
+    n = len(item["runs"])
     if n:
-        cmd.append(f'--array=0-{n-1}%{min(n,160)}')
+        cmd.append(f"--array=0-{n - 1}%{min(n, 160)}")
     if dependencies:
-        cmd.extend(['--dependency=afterok:'+':'.join(map(str,dependencies)),'--kill-on-invalid-dep=yes'])
-    if part=='build':
-        cmd.append('--hold')
-    cmd.extend([str(JOB),str(Path(__file__).resolve()),str(path),digest(path)])
-    require(item==manifest(part,commit), 'manifest drift')
-    state = account(SUB,scheduler)
-    require(not state['failed'], 'prior failure')
-    charge = max(1,n)*item['limit']
-    bound = require_budget(0,state,charge,250)
-    quota = grant(charge,max(1,n),scheduler)
-    require(quota['account_tasks']+max(1,n)<=484,'account slots')
-    test = admission(scheduler,cmd)
-    evidence = dict(job=None,manifest=item,command=cmd,grant=quota,prior=state,test=test,bound=bound)
+        cmd.extend(["--dependency=afterok:" + ":".join(map(str, dependencies)), "--kill-on-invalid-dep=yes"])
+    if part == "build":
+        cmd.append("--hold")
+    cmd.extend([str(JOB), str(Path(__file__).resolve()), str(path), digest(path)])
+    require(item == manifest(part, commit), "manifest drift")
+    state = account(SUB, scheduler)
+    require(not state["failed"], "prior failure")
+    charge = max(1, n) * item["limit"]
+    bound = require_budget(0, state, charge, 250)
+    quota = grant(charge, max(1, n), scheduler)
+    require(quota["account_tasks"] + max(1, n) <= 484, "account slots")
+    test = admission(scheduler, cmd)
+    evidence = dict(job=None, manifest=item, command=cmd, grant=quota, prior=state, test=test, bound=bound)
     guard()
-    atomic_json(receipt,evidence)
-    job, response = scheduler.submit(cmd,USER,name)
-    atomic_json(receipt,dict(evidence,job=job,response=response))
-    print(part,job,'allocation bound',bound/3600,flush=True)
+    atomic_json(receipt, evidence)
+    job, response = scheduler.submit(cmd, USER, name)
+    atomic_json(receipt, dict(evidence, job=job, response=response))
+    print(part, job, "allocation bound", bound / 3600, flush=True)
     return job
 
 
 def check_run(r, current, commit):
-    e = references()[r['task'],r['agent'],r['seed']]
-    original = read_rows(e['source'],e['sha256'])[:4]
-    recorded = archive_commit(r['task'],r['agent'])
-    result = identity(current,original,commit,recorded)
-    return dict(result,source=e['source'],sha256=e['sha256'],pairs=r['pairs'])
+    e = references()[r["task"], r["agent"], r["seed"]]
+    original = read_rows(e["source"], e["sha256"])[:4]
+    recorded = archive_commit(r["task"], r["agent"])
+    result = identity(current, original, commit, recorded)
+    return dict(result, source=e["source"], sha256=e["sha256"], pairs=r["pairs"])
 
 
 def worker(path, sha):
     guard()
-    data = load_plan(path,sha)
-    part, commit = data['part'], data['commit']
+    data = load_plan(path, sha)
+    part, commit = data["part"], data["commit"]
     pin(commit)
-    require(path==ROOT/'assignments'/(part+'.json') and data==manifest(part,commit), 'assignment differs')
-    scheduler = Slurm(ROOT/'slurm-commands')
-    i, allocation, remaining = verify_allocation(data,len(data['runs']),data['memory'],scheduler)
-    deadline=time.monotonic()+remaining
-    require(os.environ['SLURM_JOB_PARTITION']==PARTITION and EXPECTED_CPU in Path('/proc/cpuinfo').read_text(), 'node')
-    if part=='build':
-        subprocess.run(['bash',str(BUILD),str(REPO),commit],check=True)
-        shutil.copy2(REPO/'target/x86_64-unknown-linux-musl/release/acs2-measure',BINARY)
-        atomic_json(ROOT/'build/binary.json',dict(commit=commit,sha256=digest(BINARY)))
+    require(
+        path == ROOT / "assignments" / (part + ".json") and data == manifest(part, commit),
+        "assignment differs",
+    )
+    scheduler = Slurm(ROOT / "slurm-commands")
+    i, allocation, remaining = verify_allocation(data, len(data["runs"]), data["memory"], scheduler)
+    deadline = time.monotonic() + remaining
+    require(
+        os.environ["SLURM_JOB_PARTITION"] == PARTITION and EXPECTED_CPU in Path("/proc/cpuinfo").read_text(),
+        "node",
+    )
+    if part == "build":
+        subprocess.run(["bash", str(BUILD), str(REPO), commit], check=True)
+        shutil.copy2(REPO / "target/x86_64-unknown-linux-musl/release/acs2-measure", BINARY)
+        atomic_json(ROOT / "build/binary.json", dict(commit=commit, sha256=digest(BINARY)))
         return
-    binary = read(ROOT/'build/binary.json')
-    require(binary['sha256']==digest(BINARY), 'binary checksum')
-    if part=='analysis':
+    binary = read(ROOT / "build/binary.json")
+    require(binary["sha256"] == digest(BINARY), "binary checksum")
+    if part == "pack":
+        from delivery import seal
+
+        seal(ROOT)
+        return
+    if part == "analysis":
         from analysis import regenerate
-        regenerate(ROOT,ROOT/'tables')
-        regenerate(ROOT,ROOT/'repeat')
-        require({p.name:digest(p) for p in (ROOT/'tables').iterdir()}==
-                {p.name:digest(p) for p in (ROOT/'repeat').iterdir()}, 'regeneration differs')
+
+        regenerate(ROOT, ROOT / "tables")
+        regenerate(ROOT, ROOT / "repeat")
+        require(
+            {p.name: digest(p) for p in (ROOT / "tables").iterdir()}
+            == {p.name: digest(p) for p in (ROOT / "repeat").iterdir()},
+            "regeneration differs",
+        )
         return
-    require(binary['commit']==commit,'build commit')
-    for r in data['runs'][i]:
+    require(binary["commit"] == commit, "build commit")
+    for r in data["runs"][i]:
         guard()
-        started=time.monotonic()
-        attempt=ROOT/part/key(r)
+        started = time.monotonic()
+        attempt = ROOT / part / key(r)
         attempt.mkdir()
-        out=attempt/'rows.jsonl'
-        args=command(BINARY,r,out)
-        atomic_json(attempt/'intent.json',dict(run=r,command=args,allocation=allocation,job=os.environ['SLURM_JOB_ID']))
-        usage=process(args,attempt,deadline-time.monotonic(),STOP)
-        atomic_json(attempt/'resources.json',usage)
-        sha=digest(out)
-        rows=read_rows(out,sha)
-        if part=='identity':
-            atomic_json(attempt/'identity.json',check_run(r,rows,commit))
-        validate(rows,r,commit,prefix=part=='identity')
-        require(all(row['cpu_model']==EXPECTED_CPU for row in rows),'hardware')
-        atomic_json(attempt/'receipt.json',dict(run=r,sha256=sha,usage=usage,seconds=time.monotonic()-started,
-                    job=os.environ['SLURM_JOB_ID'],binary=binary))
+        out = attempt / "rows.jsonl"
+        args = command(BINARY, r, out)
+        atomic_json(
+            attempt / "intent.json",
+            dict(run=r, command=args, allocation=allocation, job=os.environ["SLURM_JOB_ID"]),
+        )
+        usage = process(args, attempt, deadline - time.monotonic(), STOP)
+        atomic_json(attempt / "resources.json", usage)
+        sha = digest(out)
+        rows = read_rows(out, sha)
+        if part == "identity":
+            atomic_json(attempt / "identity.json", check_run(r, rows, commit))
+        validate(rows, r, commit, prefix=part == "identity")
+        require(all(row["cpu_model"] == EXPECTED_CPU for row in rows), "hardware")
+        atomic_json(
+            attempt / "receipt.json",
+            dict(
+                run=r,
+                sha256=sha,
+                usage=usage,
+                seconds=time.monotonic() - started,
+                job=os.environ["SLURM_JOB_ID"],
+                binary=binary,
+            ),
+        )
 
 
 def status(scheduler):
-    state=account(SUB,scheduler)
-    require_budget(0,state,0,250)
-    atomic_json(ROOT/'accounting.json',state)
-    print({k:len(v) if isinstance(v,list) else v for k,v in state.items() if k!='raw'})
-    if state['failed']:
-        stop_phase(STOP,dict(failed=state['failed']))
+    state = account(SUB, scheduler)
+    require_budget(0, state, 0, 250)
+    target = "final-accounting.json" if (ROOT / "delivery").exists() else "accounting.json"
+    atomic_json(ROOT / target, state)
+    print({k: len(v) if isinstance(v, list) else v for k, v in state.items() if k != "raw"})
+    if state["failed"]:
+        stop_phase(STOP, dict(failed=state["failed"]))
     return state
 
 
-def dispatch(action,commit):
+def dispatch(action, commit):
     pin(commit)
-    if action=='pilot':
+    if action == "pilot":
         ROOT.mkdir()
-        for folder in ('logs','submissions','assignments','build','identity','list','scout','grid','slurm-commands'):
-            (ROOT/folder).mkdir()
-    scheduler=Slurm(ROOT/'slurm-commands')
-    if action=='status':
+        for folder in (
+            "logs",
+            "submissions",
+            "assignments",
+            "build",
+            "identity",
+            "list",
+            "scout",
+            "grid",
+            "slurm-commands",
+        ):
+            (ROOT / folder).mkdir()
+    scheduler = Slurm(ROOT / "slurm-commands")
+    if action == "status":
         status(scheduler)
         return
     guard()
-    if action=='pilot':
+    if action == "pilot":
         references()
-        project=subprocess.check_output(['lfs','project','-d',str(ROOT.resolve())],text=True).split()[0]
-        atomic_json(ROOT/'disk.json',dict(quota=subprocess.check_output(['lfs','quota','-p',project,'/lustre/pd03'],text=True)))
-        build=submit('build',commit,[],scheduler)
-        check=submit('identity',commit,[build],scheduler)
-        submit('list',commit,[check],scheduler)
-        submit('scout',commit,[check],scheduler)
-        scheduler.release(build,USER)
+        project = subprocess.check_output(["lfs", "project", "-d", str(ROOT.resolve())], text=True).split()[0]
+        atomic_json(
+            ROOT / "disk.json",
+            dict(quota=subprocess.check_output(["lfs", "quota", "-p", project, "/lustre/pd03"], text=True)),
+        )
+        build = submit("build", commit, [], scheduler)
+        check = submit("identity", commit, [build], scheduler)
+        submit("list", commit, [check], scheduler)
+        submit("scout", commit, [check], scheduler)
+        scheduler.release(build, USER)
     else:
-        require(action in ('grid','analysis'),'unregistered submission')
-        state=status(scheduler)
-        needed=['build','identity','scout'] if action=='grid' else ['build','identity','scout','list','grid']
-        jobs=[read(SUB/(p+'.json'))['job'] for p in needed]
-        require(not state['failed'] and not any(int(j.split('_')[0]) in jobs for j in state['pending']), 'gate incomplete')
-        if action=='grid':
-            require(read(ROOT/'build/binary.json')['commit']==commit,'same binary required')
-        submit(action,commit,jobs,scheduler)
+        require(action in ("grid", "analysis", "pack"), "unregistered submission")
+        state = status(scheduler)
+        needed = (
+            ["build", "identity", "scout"]
+            if action == "grid"
+            else ["build", "identity", "scout", "list", "grid"]
+        )
+        if action == "pack":
+            needed.append("analysis")
+        jobs = [read(SUB / (p + ".json"))["job"] for p in needed]
+        require(
+            not state["failed"] and not any(int(j.split("_")[0]) in jobs for j in state["pending"]),
+            "gate incomplete",
+        )
+        if action == "grid":
+            require(read(ROOT / "build/binary.json")["commit"] == commit, "same binary required")
+        submit(action, commit, jobs, scheduler)
 
 
-if __name__=='__main__':
+if __name__ == "__main__":
     try:
-        if sys.argv[1]=='worker':
-            worker(Path(sys.argv[2]),sys.argv[3])
+        if sys.argv[1] == "worker":
+            worker(Path(sys.argv[2]), sys.argv[3])
         else:
             dispatch(*sys.argv[1:])
     except BaseException as error:
-        if ROOT.exists() and sys.argv[1]!='status' and not STOP.exists():
-            stop_phase(STOP,dict(error=str(error),args=sys.argv))
+        if ROOT.exists() and sys.argv[1] != "status" and not STOP.exists():
+            stop_phase(STOP, dict(error=str(error), args=sys.argv))
         raise
