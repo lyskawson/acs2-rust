@@ -167,6 +167,9 @@ impl Options {
                 _ => panic!("unknown option {flag}"),
             }
         }
+        let mut agents: Vec<_> = agent_names.split(',').map(|name|
+            AgentKind::with_rate(name, 2.0 / 3.0, alpha).unwrap_or_else(|message| panic!("{message}"))
+        ).collect();
         let task = task.expect("--task is required");
         let cap = cap.expect("--cap is required");
         assert!(cap > 0);
@@ -182,9 +185,6 @@ impl Options {
                 && targets[0] > 0
                 && targets.windows(2).all(|pair| pair[0] < pair[1])
         );
-        let mut agents: Vec<_> = agent_names.split(',').map(|name|
-            AgentKind::with_rate(name, 2.0 / 3.0, alpha).unwrap_or_else(|message| panic!("{message}"))
-        ).collect();
         assert!(!seeds.is_empty() && !agents.is_empty());
         if let Some(proportion) = relabel_proportion {
             assert!(proportion.is_finite() && (0.0..=1.0).contains(&proportion));
