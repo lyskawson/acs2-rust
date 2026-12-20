@@ -109,3 +109,64 @@ class Design(unittest.TestCase):
             path.write_text(json.dumps(receipt))
             with self.assertRaisesRegex(ValueError, "member digest"):
                 verify(directory, digest(path))
+
+    def test_only_three_incomplete_pilots_and_no_expired_dependencies(self):
+        import continuation as c
+
+        bins, limit = dispatch.layout("retry")
+        self.assertEqual([x[0]["task"] for x in bins], ["mazee1_alcs", "mazee2_alcs", "mazee3_alcs"])
+        self.assertEqual(sum(c.PREFIXES[x[0]["task"]][0] for x in bins), 17)
+        self.assertTrue(all(len(x) == 1 and x[0]["agent"] == SVL and x[0]["seed"] == 42 for x in bins))
+        self.assertLess(2602 + limit * 3 + 152 * 240, 250 * 3600)
+        with (
+            patch.object(dispatch, "RESUMED", True),
+            patch.object(dispatch, "pin"),
+            patch.object(dispatch, "guard"),
+            patch.object(dispatch, "status", return_value=dict(pending=[], failed=[])),
+            patch.object(dispatch, "read", return_value=dict(job=1234)),
+            patch.object(dispatch, "submit") as submit,
+        ):
+            dispatch.dispatch("analysis", "ops")
+            self.assertEqual(submit.call_args.args[:3], ("analysis", "ops", []))
+
+    def test_prior_cost_immutable_and_deduplicated(self):
+        import continuation as c
+
+        rows = [
+            dict(JobID=str(i), JobIDRaw=str(i), State="COMPLETED", ExitCode="0:0", CPUTimeRAW="10")
+            for i in range(66)
+        ]
+        old = dict(
+            records=rows,
+            failed=[dict(JobIDRaw=str(i)) for i in range(6654303, 6654306)],
+            pending=[],
+            raw="",
+            reserved_seconds=0,
+            spent_seconds=2602,
+        )
+        self.assertEqual(c.prior_charge(old, old), 2602)
+        with self.assertRaises(ValueError):
+            c.prior_charge(old, dict(records=rows[1:]))
+        with self.assertRaises(ValueError):
+            c.merge_ledger(old, dict(records=rows[:1], spent_seconds=1))
+        self.assertEqual(c.merge_ledger(old, dict(records=[], spent_seconds=4))["spent_seconds"], 2606)
+
+    def test_stopped_prefix_keeps_all_pair_fields(self):
+        import continuation as c
+
+        r = c.retries()[0]
+        rows = [
+            dict(
+                nominal_step=i,
+                commit=c.BUILD_ID["commit"],
+                test_caps=dict(extended=dict(cumulative_cpu_seconds=2.0, starts=[dict(steps=i)])),
+            )
+            for i in range(7)
+        ]
+        current = copy.deepcopy(rows)
+        current[1]["test_caps"]["extended"]["cumulative_cpu_seconds"] = 10.0
+        with patch.object(c, "read_rows", return_value=rows):
+            self.assertEqual(c.compare_prefix(Path("fixture"), r, current)["rows"], 7)
+            current[6]["test_caps"]["extended"]["starts"][0]["steps"] = 0
+            with self.assertRaises(ValueError):
+                c.compare_prefix(Path("fixture"), r, current)

@@ -108,3 +108,23 @@ counts empty. Peak RSS is in KiB. Pilot rows report cost and model fields only.
 The forecast scales seed 42 allocation by the corresponding archived ACS2 r(g)
 seed ratio. Limits use the higher of pilot time and the scaled per-maze maximum,
 times 1.80 plus 120 seconds, rounded up to minutes. No list replication is submitted.
+
+## Continuation after an expired scheduler dependency
+
+The initial operations and measurement revision is f02b8fb. Three unsuccessful
+test-only submissions for the packed grid referenced jobs past the scheduler's
+retention period. No grid allocation was created. The shared stop interrupted
+the list pilot on MazeE1, MazeE2 and MazeE3. Preserve the original STOP, the
+17 checkpoint rows and the accounting for all 66 allocations.
+
+The authorized continuation uses `dispatch.py resume REVISION` once from the
+clean operations revision. It checks the original terminal allocations against
+sacct, retains the original musl binary, verifies that the grid assignment is
+unchanged and submits exactly the three interrupted runs and one packed grid.
+Check the prefixes through all saved checkpoints, excluding only time and
+provenance as in the identity check, and require identical key sets. The
+continuation has its own STOP and submission records. Completed prerequisites
+are verified against accounting before submission. Only jobs submitted together
+use SLURM dependencies. Do not run the separate grid command after resume.
+Use the status, analysis and pack commands with the continuation revision.
+Accounting under continuation includes the initial 2,602 CPU-seconds.

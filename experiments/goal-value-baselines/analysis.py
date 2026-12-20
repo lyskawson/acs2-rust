@@ -37,6 +37,7 @@ from design import (
     run,
     validate,
 )
+from continuation import PREFIXES, compare_prefix
 from decisions import METRICS, archive_check, decisions
 from grid_protocol import T19
 from multiplicity import p_value
@@ -208,6 +209,8 @@ def cost(row):
 
 def measured(root, r, build):
     part = "list" if r["agent"] == SVL else "scout" if r["seed"] == 42 else "grid"
+    if part == "list" and r["task"] in PREFIXES and (root / "continuation").exists():
+        part = "retry"
     path = root / part / key(r)
     receipt = json.loads((path / "receipt.json").read_bytes())
     intent = json.loads((path / "intent.json").read_bytes())
@@ -219,6 +222,11 @@ def measured(root, r, build):
     )
     rows = read_rows(path / "rows.jsonl", receipt["sha256"])
     validate(rows, r, build["commit"])
+    if part == "retry":
+        require(
+            compare_prefix(root, r, rows) == json.loads((path / "prefix-identity.json").read_bytes()),
+            "retry drift",
+        )
     u = receipt["usage"]
     require(u["peak_rss_unit"] == "kib", "memory unit")
     return rows, dict(
@@ -563,7 +571,8 @@ def regenerate(root, out):
     first_intervals(results, stars, moves)
     results["archive-check"] = archive_check(results["decisions"])
     cost_tables(results, costs)
-    accounting = json.loads((root / "accounting.json").read_bytes())
+    work = root / "continuation" if (root / "continuation").exists() else root
+    accounting = json.loads((work / "accounting.json").read_bytes())
     allocations = {
         row["JobIDRaw"]: int(row["CPUTimeRAW"])
         for row in accounting["records"]

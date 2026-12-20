@@ -24,6 +24,16 @@ from design import (
     runs,
     validate,
 )
+from continuation import (
+    BUILD_ID,
+    OLD_LEDGER,
+    compare_prefix,
+    merge_ledger,
+    prior_charge,
+    retries,
+    validate_grid,
+    verify_stopped,
+)
 from grid_protocol import atomic_json, load_plan, require_budget, stop_phase
 
 sys.path.append(str(HERE.parent / "trajectory-utility-greedy-share"))
@@ -31,8 +41,10 @@ from pilot import BUILD, EXPECTED_CPU, JOB, PARTITION, USER, account, grant, pin
 from slurm_commands import Slurm, command_failed
 
 BINARY = ROOT / "build/acs2-measure"
-STOP = ROOT / "STOP.json"
-SUB = ROOT / "submissions"
+RESUMED = (ROOT / "STOP.json").exists()
+WORK = ROOT / "continuation" if RESUMED else ROOT
+STOP = WORK / "STOP.json"
+SUB = WORK / "submissions"
 SINGLE = ("build", "analysis", "pack")
 LIMITS = dict(build=1800, identity=600, list=9000, scout=600, analysis=7200, pack=3600)
 
@@ -57,6 +69,8 @@ def pack(costs, count=152):
 
 
 def layout(part):
+    if part == "retry":
+        return [[r] for r in retries()], 18000
     if part in SINGLE:
         return [], LIMITS[part]
     if part == "grid":
@@ -100,7 +114,9 @@ def admission(scheduler, cmd):
 def submit(part, commit, dependencies, scheduler):
     guard()
     item = manifest(part, commit)
-    path = ROOT / "assignments" / (part + ".json")
+    if RESUMED and part == "grid":
+        validate_grid(ROOT, item)
+    path = WORK / "assignments" / (part + ".json")
     receipt = SUB / path.name
     require(not path.exists() and not receipt.exists(), "duplicate submission")
     atomic_json(path, item)
@@ -115,8 +131,8 @@ def submit(part, commit, dependencies, scheduler):
         "--time=" + str(item["limit"] // 60),
         "--mem=" + str(item["memory"]) + "M",
         "--chdir=" + str(REPO),
-        "--output=" + str(ROOT / "logs/%A_%a.out"),
-        "--error=" + str(ROOT / "logs/%A_%a.err"),
+        "--output=" + str(WORK / "logs/%A_%a.out"),
+        "--error=" + str(WORK / "logs/%A_%a.err"),
     ]
     n = len(item["runs"])
     if n:
@@ -127,7 +143,7 @@ def submit(part, commit, dependencies, scheduler):
         cmd.append("--hold")
     cmd.extend([str(JOB), str(Path(__file__).resolve()), str(path), digest(path)])
     require(item == manifest(part, commit), "manifest drift")
-    state = account(SUB, scheduler)
+    state = ledger(scheduler)
     require(not state["failed"], "prior failure")
     charge = max(1, n) * item["limit"]
     bound = require_budget(0, state, charge, 250)
@@ -157,10 +173,10 @@ def worker(path, sha):
     part, commit = data["part"], data["commit"]
     pin(commit)
     require(
-        path == ROOT / "assignments" / (part + ".json") and data == manifest(part, commit),
+        path == WORK / "assignments" / (part + ".json") and data == manifest(part, commit),
         "assignment differs",
     )
-    scheduler = Slurm(ROOT / "slurm-commands")
+    scheduler = Slurm(WORK / "slurm-commands")
     i, allocation, remaining = verify_allocation(data, len(data["runs"]), data["memory"], scheduler)
     deadline = time.monotonic() + remaining
     require(
@@ -190,7 +206,10 @@ def worker(path, sha):
             "regeneration differs",
         )
         return
-    require(binary["commit"] == commit, "build commit")
+    if RESUMED:
+        require(binary == BUILD_ID and part in ("grid", "retry"), "recovery measurement")
+    else:
+        require(binary["commit"] == commit, "build commit")
     for r in data["runs"][i]:
         guard()
         started = time.monotonic()
@@ -208,7 +227,9 @@ def worker(path, sha):
         rows = read_rows(out, sha)
         if part == "identity":
             atomic_json(attempt / "identity.json", check_run(r, rows, commit))
-        validate(rows, r, commit, prefix=part == "identity")
+        validate(rows, r, binary["commit"], prefix=part == "identity")
+        if part == "retry":
+            atomic_json(attempt / "prefix-identity.json", compare_prefix(ROOT, r, rows))
         require(all(row["cpu_model"] == EXPECTED_CPU for row in rows), "hardware")
         atomic_json(
             attempt / "receipt.json",
@@ -223,11 +244,20 @@ def worker(path, sha):
         )
 
 
-def status(scheduler):
+def ledger(scheduler):
     state = account(SUB, scheduler)
+    if not RESUMED:
+        return state
+    stopped = load_plan(ROOT / "accounting.json", OLD_LEDGER)
+    prior_charge(stopped, account(ROOT / "submissions", scheduler))
+    return merge_ledger(stopped, state)
+
+
+def status(scheduler):
+    state = ledger(scheduler)
     require_budget(0, state, 0, 250)
     target = "final-accounting.json" if (ROOT / "delivery").exists() else "accounting.json"
-    atomic_json(ROOT / target, state)
+    atomic_json(WORK / target, state)
     print({k: len(v) if isinstance(v, list) else v for k, v in state.items() if k != "raw"})
     if state["failed"]:
         stop_phase(STOP, dict(failed=state["failed"]))
@@ -236,6 +266,14 @@ def status(scheduler):
 
 def dispatch(action, commit):
     pin(commit)
+    if action == "resume":
+        require(RESUMED and not WORK.exists(), "continuation already created or STOP absent")
+        verify_stopped(ROOT)
+        require(not any((ROOT / "grid").iterdir()), "unexpected grid attempts")
+        WORK.mkdir()
+        for folder in ("logs", "submissions", "assignments", "slurm-commands"):
+            (WORK / folder).mkdir()
+        (ROOT / "retry").mkdir()
     if action == "pilot":
         ROOT.mkdir()
         for folder in (
@@ -250,12 +288,18 @@ def dispatch(action, commit):
             "slurm-commands",
         ):
             (ROOT / folder).mkdir()
-    scheduler = Slurm(ROOT / "slurm-commands")
+    scheduler = Slurm(WORK / "slurm-commands")
     if action == "status":
         status(scheduler)
         return
     guard()
-    if action == "pilot":
+    if action == "resume":
+        state = status(scheduler)
+        require(not state["pending"] and not state["failed"], "pending attempts")
+        validate_grid(ROOT, manifest("grid", commit))
+        submit("retry", commit, [], scheduler)
+        submit("grid", commit, [], scheduler)
+    elif action == "pilot":
         references()
         project = subprocess.check_output(["lfs", "project", "-d", str(ROOT.resolve())], text=True).split()[0]
         atomic_json(
@@ -275,6 +319,9 @@ def dispatch(action, commit):
             if action == "grid"
             else ["build", "identity", "scout", "list", "grid"]
         )
+        if RESUMED:
+            require(action in ("analysis", "pack"), "no separate repeat of the resumed grid")
+            needed = ["retry", "grid"]
         if action == "pack":
             needed.append("analysis")
         jobs = [read(SUB / (p + ".json"))["job"] for p in needed]
@@ -284,7 +331,7 @@ def dispatch(action, commit):
         )
         if action == "grid":
             require(read(ROOT / "build/binary.json")["commit"] == commit, "same binary required")
-        submit(action, commit, jobs, scheduler)
+        submit(action, commit, [], scheduler)
 
 
 if __name__ == "__main__":
@@ -294,6 +341,6 @@ if __name__ == "__main__":
         else:
             dispatch(*sys.argv[1:])
     except BaseException as error:
-        if ROOT.exists() and sys.argv[1] != "status" and not STOP.exists():
+        if WORK.exists() and sys.argv[1] != "status" and not STOP.exists():
             stop_phase(STOP, dict(error=str(error), args=sys.argv))
         raise
