@@ -1,6 +1,9 @@
 from hashlib import sha256
+import os
 from pathlib import Path
 from statistics import stdev
+import subprocess
+import sys
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -9,10 +12,18 @@ import check_registered_outputs as check
 import grid_audit
 import registered_results as results
 from registered_inputs import ADAPTIVE, HALF, PHASE_8, S1, SCHEDULED, archived_charge, probe_checkpoint, realized_route_shares
-from study import atomic_json, digest, read
+from study import HERE, REPO, atomic_json, digest, read
 
 
 class AnalysisTest(unittest.TestCase):
+    def test_analysis_entry_point_runs_directly_from_the_repository(self):
+        script = HERE.relative_to(REPO) / 'registered_results.py'
+        env = {key: value for key, value in os.environ.items() if key != 'PYTHONPATH'}
+        run = subprocess.run([sys.executable, '-B', str(script), '--help'], cwd=REPO, env=env,
+                             capture_output=True, text=True)
+        self.assertEqual(run.returncode, 0, run.stderr)
+        self.assertIn('--archives', run.stdout)
+
     def test_archived_allocation_seconds_accept_integer_decimal_encoding(self):
         self.assertEqual(archived_charge('2577.0'), 2577)
         self.assertEqual(archived_charge('83'), 83)

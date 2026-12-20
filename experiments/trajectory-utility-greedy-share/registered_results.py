@@ -6,10 +6,10 @@ from math import isfinite, sqrt
 from pathlib import Path
 from statistics import mean, median, stdev
 
-from grid_protocol import T19
 from registered_inputs import (ADAPTIVE, CONFIGS, FIXED, GRIDS, GROUPS, HALF, PHASE_8,
                                PLAN, QUARTER, S1, SCHEDULED, SEEDS, measurements, pm, table_meta)
 from study import HERE, atomic_json, digest, read
+from grid_protocol import T19
 
 CAPS = ('registered', 'extended')
 METRICS = ('primary', 'final')
