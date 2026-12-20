@@ -128,3 +128,13 @@ are verified against accounting before submission. Only jobs submitted together
 use SLURM dependencies. Do not run the separate grid command after resume.
 Use the status, analysis and pack commands with the continuation revision.
 Accounting under continuation includes the initial 2,602 CPU-seconds.
+
+## Pending list plan
+
+`python3 -B experiments/goal-value-baselines/plan.py TABLES/forecast.csv` checks
+the registered plan byte for byte. It contains the remaining 532 list runs only.
+Use one seed per task for limits above ten minutes, otherwise up to four successive
+seeds per task in the same maze. The pack limit sums the individual limits.
+Group equal limits into arrays in a single submission, retaining a ceiling of
+182 tasks and the account admission bound. Measurement uses the retained binary.
+The plan carries no CPU-hour authorization and has no submission entry point.

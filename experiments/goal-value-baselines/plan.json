@@ -1,0 +1,1699 @@
+{
+  "study": "goal-value-baselines",
+  "status": "pending approval",
+  "approved_cpu_hours": null,
+  "agent": "acs_svl",
+  "measurement": {
+    "commit": "f02b8fbadb7255314762b9ef590161890b3626fa",
+    "sha256": "219f508d1ee58ff4634b02fbb990398b31cefa7dfd39c0751ff7c6a04b711b02"
+  },
+  "registration": "8be3d9fb7b63dc8243066d16b53979504e36a15d4d0c2707d018f4c00b7db57d",
+  "forecast_sha256": "60b78133efdc1bbbcf976ba59105d2e0487fdb5211dffc3a1e93bd2cca546c4f",
+  "forecast_seconds": 110881.079,
+  "method": "Scale pilot allocation by paired archived allocation ratios. Use the higher of pilot and maximum prediction, multiply by 1.80, add 120 seconds and round up to minutes.",
+  "seeds": [
+    43,
+    44,
+    45,
+    46,
+    47,
+    48,
+    49,
+    50,
+    51,
+    52,
+    53,
+    54,
+    55,
+    56,
+    57,
+    58,
+    59,
+    60,
+    61
+  ],
+  "per_pair": true,
+  "second_test_cap": 100,
+  "partition": "lem-cpu-normal",
+  "cpus_per_task": 1,
+  "memory_mib": 2048,
+  "run_count": 532,
+  "pack_count": 182,
+  "reservation_seconds": 299820,
+  "limit_seconds_per_run": {
+    "maze4": 240,
+    "maze5": 240,
+    "maze6": 300,
+    "maze7": 240,
+    "woods14": 180,
+    "mazema": 180,
+    "cassandra4x4_alcs": 540,
+    "littman57_alcs": 180,
+    "littman89_alcs": 180,
+    "maze10_alcs": 180,
+    "maze7_alcs": 180,
+    "mazea_alcs": 180,
+    "mazeb_alcs": 240,
+    "mazed_alcs": 240,
+    "mazee1_alcs": 1440,
+    "mazee2_alcs": 3120,
+    "mazee3_alcs": 5400,
+    "mazef1_alcs": 180,
+    "mazef2_alcs": 180,
+    "mazef3_alcs": 180,
+    "mazef4_alcs": 180,
+    "miyazakia_alcs": 480,
+    "miyazakib_alcs": 360,
+    "woods1_alcs": 240,
+    "woods100_alcs": 180,
+    "woods101_alcs": 180,
+    "woods101_5_alcs": 180,
+    "woods102_alcs": 180
+  },
+  "packs": [
+    {
+      "task": "maze4",
+      "seeds": [
+        43,
+        44,
+        45,
+        46
+      ],
+      "limit_seconds": 960
+    },
+    {
+      "task": "maze4",
+      "seeds": [
+        47,
+        48,
+        49,
+        50
+      ],
+      "limit_seconds": 960
+    },
+    {
+      "task": "maze4",
+      "seeds": [
+        51,
+        52,
+        53,
+        54
+      ],
+      "limit_seconds": 960
+    },
+    {
+      "task": "maze4",
+      "seeds": [
+        55,
+        56,
+        57,
+        58
+      ],
+      "limit_seconds": 960
+    },
+    {
+      "task": "maze4",
+      "seeds": [
+        59,
+        60,
+        61
+      ],
+      "limit_seconds": 720
+    },
+    {
+      "task": "maze5",
+      "seeds": [
+        43,
+        44,
+        45,
+        46
+      ],
+      "limit_seconds": 960
+    },
+    {
+      "task": "maze5",
+      "seeds": [
+        47,
+        48,
+        49,
+        50
+      ],
+      "limit_seconds": 960
+    },
+    {
+      "task": "maze5",
+      "seeds": [
+        51,
+        52,
+        53,
+        54
+      ],
+      "limit_seconds": 960
+    },
+    {
+      "task": "maze5",
+      "seeds": [
+        55,
+        56,
+        57,
+        58
+      ],
+      "limit_seconds": 960
+    },
+    {
+      "task": "maze5",
+      "seeds": [
+        59,
+        60,
+        61
+      ],
+      "limit_seconds": 720
+    },
+    {
+      "task": "maze6",
+      "seeds": [
+        43,
+        44,
+        45,
+        46
+      ],
+      "limit_seconds": 1200
+    },
+    {
+      "task": "maze6",
+      "seeds": [
+        47,
+        48,
+        49,
+        50
+      ],
+      "limit_seconds": 1200
+    },
+    {
+      "task": "maze6",
+      "seeds": [
+        51,
+        52,
+        53,
+        54
+      ],
+      "limit_seconds": 1200
+    },
+    {
+      "task": "maze6",
+      "seeds": [
+        55,
+        56,
+        57,
+        58
+      ],
+      "limit_seconds": 1200
+    },
+    {
+      "task": "maze6",
+      "seeds": [
+        59,
+        60,
+        61
+      ],
+      "limit_seconds": 900
+    },
+    {
+      "task": "maze7",
+      "seeds": [
+        43,
+        44,
+        45,
+        46
+      ],
+      "limit_seconds": 960
+    },
+    {
+      "task": "maze7",
+      "seeds": [
+        47,
+        48,
+        49,
+        50
+      ],
+      "limit_seconds": 960
+    },
+    {
+      "task": "maze7",
+      "seeds": [
+        51,
+        52,
+        53,
+        54
+      ],
+      "limit_seconds": 960
+    },
+    {
+      "task": "maze7",
+      "seeds": [
+        55,
+        56,
+        57,
+        58
+      ],
+      "limit_seconds": 960
+    },
+    {
+      "task": "maze7",
+      "seeds": [
+        59,
+        60,
+        61
+      ],
+      "limit_seconds": 720
+    },
+    {
+      "task": "woods14",
+      "seeds": [
+        43,
+        44,
+        45,
+        46
+      ],
+      "limit_seconds": 720
+    },
+    {
+      "task": "woods14",
+      "seeds": [
+        47,
+        48,
+        49,
+        50
+      ],
+      "limit_seconds": 720
+    },
+    {
+      "task": "woods14",
+      "seeds": [
+        51,
+        52,
+        53,
+        54
+      ],
+      "limit_seconds": 720
+    },
+    {
+      "task": "woods14",
+      "seeds": [
+        55,
+        56,
+        57,
+        58
+      ],
+      "limit_seconds": 720
+    },
+    {
+      "task": "woods14",
+      "seeds": [
+        59,
+        60,
+        61
+      ],
+      "limit_seconds": 540
+    },
+    {
+      "task": "mazema",
+      "seeds": [
+        43,
+        44,
+        45,
+        46
+      ],
+      "limit_seconds": 720
+    },
+    {
+      "task": "mazema",
+      "seeds": [
+        47,
+        48,
+        49,
+        50
+      ],
+      "limit_seconds": 720
+    },
+    {
+      "task": "mazema",
+      "seeds": [
+        51,
+        52,
+        53,
+        54
+      ],
+      "limit_seconds": 720
+    },
+    {
+      "task": "mazema",
+      "seeds": [
+        55,
+        56,
+        57,
+        58
+      ],
+      "limit_seconds": 720
+    },
+    {
+      "task": "mazema",
+      "seeds": [
+        59,
+        60,
+        61
+      ],
+      "limit_seconds": 540
+    },
+    {
+      "task": "cassandra4x4_alcs",
+      "seeds": [
+        43,
+        44,
+        45,
+        46
+      ],
+      "limit_seconds": 2160
+    },
+    {
+      "task": "cassandra4x4_alcs",
+      "seeds": [
+        47,
+        48,
+        49,
+        50
+      ],
+      "limit_seconds": 2160
+    },
+    {
+      "task": "cassandra4x4_alcs",
+      "seeds": [
+        51,
+        52,
+        53,
+        54
+      ],
+      "limit_seconds": 2160
+    },
+    {
+      "task": "cassandra4x4_alcs",
+      "seeds": [
+        55,
+        56,
+        57,
+        58
+      ],
+      "limit_seconds": 2160
+    },
+    {
+      "task": "cassandra4x4_alcs",
+      "seeds": [
+        59,
+        60,
+        61
+      ],
+      "limit_seconds": 1620
+    },
+    {
+      "task": "littman57_alcs",
+      "seeds": [
+        43,
+        44,
+        45,
+        46
+      ],
+      "limit_seconds": 720
+    },
+    {
+      "task": "littman57_alcs",
+      "seeds": [
+        47,
+        48,
+        49,
+        50
+      ],
+      "limit_seconds": 720
+    },
+    {
+      "task": "littman57_alcs",
+      "seeds": [
+        51,
+        52,
+        53,
+        54
+      ],
+      "limit_seconds": 720
+    },
+    {
+      "task": "littman57_alcs",
+      "seeds": [
+        55,
+        56,
+        57,
+        58
+      ],
+      "limit_seconds": 720
+    },
+    {
+      "task": "littman57_alcs",
+      "seeds": [
+        59,
+        60,
+        61
+      ],
+      "limit_seconds": 540
+    },
+    {
+      "task": "littman89_alcs",
+      "seeds": [
+        43,
+        44,
+        45,
+        46
+      ],
+      "limit_seconds": 720
+    },
+    {
+      "task": "littman89_alcs",
+      "seeds": [
+        47,
+        48,
+        49,
+        50
+      ],
+      "limit_seconds": 720
+    },
+    {
+      "task": "littman89_alcs",
+      "seeds": [
+        51,
+        52,
+        53,
+        54
+      ],
+      "limit_seconds": 720
+    },
+    {
+      "task": "littman89_alcs",
+      "seeds": [
+        55,
+        56,
+        57,
+        58
+      ],
+      "limit_seconds": 720
+    },
+    {
+      "task": "littman89_alcs",
+      "seeds": [
+        59,
+        60,
+        61
+      ],
+      "limit_seconds": 540
+    },
+    {
+      "task": "maze10_alcs",
+      "seeds": [
+        43,
+        44,
+        45,
+        46
+      ],
+      "limit_seconds": 720
+    },
+    {
+      "task": "maze10_alcs",
+      "seeds": [
+        47,
+        48,
+        49,
+        50
+      ],
+      "limit_seconds": 720
+    },
+    {
+      "task": "maze10_alcs",
+      "seeds": [
+        51,
+        52,
+        53,
+        54
+      ],
+      "limit_seconds": 720
+    },
+    {
+      "task": "maze10_alcs",
+      "seeds": [
+        55,
+        56,
+        57,
+        58
+      ],
+      "limit_seconds": 720
+    },
+    {
+      "task": "maze10_alcs",
+      "seeds": [
+        59,
+        60,
+        61
+      ],
+      "limit_seconds": 540
+    },
+    {
+      "task": "maze7_alcs",
+      "seeds": [
+        43,
+        44,
+        45,
+        46
+      ],
+      "limit_seconds": 720
+    },
+    {
+      "task": "maze7_alcs",
+      "seeds": [
+        47,
+        48,
+        49,
+        50
+      ],
+      "limit_seconds": 720
+    },
+    {
+      "task": "maze7_alcs",
+      "seeds": [
+        51,
+        52,
+        53,
+        54
+      ],
+      "limit_seconds": 720
+    },
+    {
+      "task": "maze7_alcs",
+      "seeds": [
+        55,
+        56,
+        57,
+        58
+      ],
+      "limit_seconds": 720
+    },
+    {
+      "task": "maze7_alcs",
+      "seeds": [
+        59,
+        60,
+        61
+      ],
+      "limit_seconds": 540
+    },
+    {
+      "task": "mazea_alcs",
+      "seeds": [
+        43,
+        44,
+        45,
+        46
+      ],
+      "limit_seconds": 720
+    },
+    {
+      "task": "mazea_alcs",
+      "seeds": [
+        47,
+        48,
+        49,
+        50
+      ],
+      "limit_seconds": 720
+    },
+    {
+      "task": "mazea_alcs",
+      "seeds": [
+        51,
+        52,
+        53,
+        54
+      ],
+      "limit_seconds": 720
+    },
+    {
+      "task": "mazea_alcs",
+      "seeds": [
+        55,
+        56,
+        57,
+        58
+      ],
+      "limit_seconds": 720
+    },
+    {
+      "task": "mazea_alcs",
+      "seeds": [
+        59,
+        60,
+        61
+      ],
+      "limit_seconds": 540
+    },
+    {
+      "task": "mazeb_alcs",
+      "seeds": [
+        43,
+        44,
+        45,
+        46
+      ],
+      "limit_seconds": 960
+    },
+    {
+      "task": "mazeb_alcs",
+      "seeds": [
+        47,
+        48,
+        49,
+        50
+      ],
+      "limit_seconds": 960
+    },
+    {
+      "task": "mazeb_alcs",
+      "seeds": [
+        51,
+        52,
+        53,
+        54
+      ],
+      "limit_seconds": 960
+    },
+    {
+      "task": "mazeb_alcs",
+      "seeds": [
+        55,
+        56,
+        57,
+        58
+      ],
+      "limit_seconds": 960
+    },
+    {
+      "task": "mazeb_alcs",
+      "seeds": [
+        59,
+        60,
+        61
+      ],
+      "limit_seconds": 720
+    },
+    {
+      "task": "mazed_alcs",
+      "seeds": [
+        43,
+        44,
+        45,
+        46
+      ],
+      "limit_seconds": 960
+    },
+    {
+      "task": "mazed_alcs",
+      "seeds": [
+        47,
+        48,
+        49,
+        50
+      ],
+      "limit_seconds": 960
+    },
+    {
+      "task": "mazed_alcs",
+      "seeds": [
+        51,
+        52,
+        53,
+        54
+      ],
+      "limit_seconds": 960
+    },
+    {
+      "task": "mazed_alcs",
+      "seeds": [
+        55,
+        56,
+        57,
+        58
+      ],
+      "limit_seconds": 960
+    },
+    {
+      "task": "mazed_alcs",
+      "seeds": [
+        59,
+        60,
+        61
+      ],
+      "limit_seconds": 720
+    },
+    {
+      "task": "mazee1_alcs",
+      "seeds": [
+        43
+      ],
+      "limit_seconds": 1440
+    },
+    {
+      "task": "mazee1_alcs",
+      "seeds": [
+        44
+      ],
+      "limit_seconds": 1440
+    },
+    {
+      "task": "mazee1_alcs",
+      "seeds": [
+        45
+      ],
+      "limit_seconds": 1440
+    },
+    {
+      "task": "mazee1_alcs",
+      "seeds": [
+        46
+      ],
+      "limit_seconds": 1440
+    },
+    {
+      "task": "mazee1_alcs",
+      "seeds": [
+        47
+      ],
+      "limit_seconds": 1440
+    },
+    {
+      "task": "mazee1_alcs",
+      "seeds": [
+        48
+      ],
+      "limit_seconds": 1440
+    },
+    {
+      "task": "mazee1_alcs",
+      "seeds": [
+        49
+      ],
+      "limit_seconds": 1440
+    },
+    {
+      "task": "mazee1_alcs",
+      "seeds": [
+        50
+      ],
+      "limit_seconds": 1440
+    },
+    {
+      "task": "mazee1_alcs",
+      "seeds": [
+        51
+      ],
+      "limit_seconds": 1440
+    },
+    {
+      "task": "mazee1_alcs",
+      "seeds": [
+        52
+      ],
+      "limit_seconds": 1440
+    },
+    {
+      "task": "mazee1_alcs",
+      "seeds": [
+        53
+      ],
+      "limit_seconds": 1440
+    },
+    {
+      "task": "mazee1_alcs",
+      "seeds": [
+        54
+      ],
+      "limit_seconds": 1440
+    },
+    {
+      "task": "mazee1_alcs",
+      "seeds": [
+        55
+      ],
+      "limit_seconds": 1440
+    },
+    {
+      "task": "mazee1_alcs",
+      "seeds": [
+        56
+      ],
+      "limit_seconds": 1440
+    },
+    {
+      "task": "mazee1_alcs",
+      "seeds": [
+        57
+      ],
+      "limit_seconds": 1440
+    },
+    {
+      "task": "mazee1_alcs",
+      "seeds": [
+        58
+      ],
+      "limit_seconds": 1440
+    },
+    {
+      "task": "mazee1_alcs",
+      "seeds": [
+        59
+      ],
+      "limit_seconds": 1440
+    },
+    {
+      "task": "mazee1_alcs",
+      "seeds": [
+        60
+      ],
+      "limit_seconds": 1440
+    },
+    {
+      "task": "mazee1_alcs",
+      "seeds": [
+        61
+      ],
+      "limit_seconds": 1440
+    },
+    {
+      "task": "mazee2_alcs",
+      "seeds": [
+        43
+      ],
+      "limit_seconds": 3120
+    },
+    {
+      "task": "mazee2_alcs",
+      "seeds": [
+        44
+      ],
+      "limit_seconds": 3120
+    },
+    {
+      "task": "mazee2_alcs",
+      "seeds": [
+        45
+      ],
+      "limit_seconds": 3120
+    },
+    {
+      "task": "mazee2_alcs",
+      "seeds": [
+        46
+      ],
+      "limit_seconds": 3120
+    },
+    {
+      "task": "mazee2_alcs",
+      "seeds": [
+        47
+      ],
+      "limit_seconds": 3120
+    },
+    {
+      "task": "mazee2_alcs",
+      "seeds": [
+        48
+      ],
+      "limit_seconds": 3120
+    },
+    {
+      "task": "mazee2_alcs",
+      "seeds": [
+        49
+      ],
+      "limit_seconds": 3120
+    },
+    {
+      "task": "mazee2_alcs",
+      "seeds": [
+        50
+      ],
+      "limit_seconds": 3120
+    },
+    {
+      "task": "mazee2_alcs",
+      "seeds": [
+        51
+      ],
+      "limit_seconds": 3120
+    },
+    {
+      "task": "mazee2_alcs",
+      "seeds": [
+        52
+      ],
+      "limit_seconds": 3120
+    },
+    {
+      "task": "mazee2_alcs",
+      "seeds": [
+        53
+      ],
+      "limit_seconds": 3120
+    },
+    {
+      "task": "mazee2_alcs",
+      "seeds": [
+        54
+      ],
+      "limit_seconds": 3120
+    },
+    {
+      "task": "mazee2_alcs",
+      "seeds": [
+        55
+      ],
+      "limit_seconds": 3120
+    },
+    {
+      "task": "mazee2_alcs",
+      "seeds": [
+        56
+      ],
+      "limit_seconds": 3120
+    },
+    {
+      "task": "mazee2_alcs",
+      "seeds": [
+        57
+      ],
+      "limit_seconds": 3120
+    },
+    {
+      "task": "mazee2_alcs",
+      "seeds": [
+        58
+      ],
+      "limit_seconds": 3120
+    },
+    {
+      "task": "mazee2_alcs",
+      "seeds": [
+        59
+      ],
+      "limit_seconds": 3120
+    },
+    {
+      "task": "mazee2_alcs",
+      "seeds": [
+        60
+      ],
+      "limit_seconds": 3120
+    },
+    {
+      "task": "mazee2_alcs",
+      "seeds": [
+        61
+      ],
+      "limit_seconds": 3120
+    },
+    {
+      "task": "mazee3_alcs",
+      "seeds": [
+        43
+      ],
+      "limit_seconds": 5400
+    },
+    {
+      "task": "mazee3_alcs",
+      "seeds": [
+        44
+      ],
+      "limit_seconds": 5400
+    },
+    {
+      "task": "mazee3_alcs",
+      "seeds": [
+        45
+      ],
+      "limit_seconds": 5400
+    },
+    {
+      "task": "mazee3_alcs",
+      "seeds": [
+        46
+      ],
+      "limit_seconds": 5400
+    },
+    {
+      "task": "mazee3_alcs",
+      "seeds": [
+        47
+      ],
+      "limit_seconds": 5400
+    },
+    {
+      "task": "mazee3_alcs",
+      "seeds": [
+        48
+      ],
+      "limit_seconds": 5400
+    },
+    {
+      "task": "mazee3_alcs",
+      "seeds": [
+        49
+      ],
+      "limit_seconds": 5400
+    },
+    {
+      "task": "mazee3_alcs",
+      "seeds": [
+        50
+      ],
+      "limit_seconds": 5400
+    },
+    {
+      "task": "mazee3_alcs",
+      "seeds": [
+        51
+      ],
+      "limit_seconds": 5400
+    },
+    {
+      "task": "mazee3_alcs",
+      "seeds": [
+        52
+      ],
+      "limit_seconds": 5400
+    },
+    {
+      "task": "mazee3_alcs",
+      "seeds": [
+        53
+      ],
+      "limit_seconds": 5400
+    },
+    {
+      "task": "mazee3_alcs",
+      "seeds": [
+        54
+      ],
+      "limit_seconds": 5400
+    },
+    {
+      "task": "mazee3_alcs",
+      "seeds": [
+        55
+      ],
+      "limit_seconds": 5400
+    },
+    {
+      "task": "mazee3_alcs",
+      "seeds": [
+        56
+      ],
+      "limit_seconds": 5400
+    },
+    {
+      "task": "mazee3_alcs",
+      "seeds": [
+        57
+      ],
+      "limit_seconds": 5400
+    },
+    {
+      "task": "mazee3_alcs",
+      "seeds": [
+        58
+      ],
+      "limit_seconds": 5400
+    },
+    {
+      "task": "mazee3_alcs",
+      "seeds": [
+        59
+      ],
+      "limit_seconds": 5400
+    },
+    {
+      "task": "mazee3_alcs",
+      "seeds": [
+        60
+      ],
+      "limit_seconds": 5400
+    },
+    {
+      "task": "mazee3_alcs",
+      "seeds": [
+        61
+      ],
+      "limit_seconds": 5400
+    },
+    {
+      "task": "mazef1_alcs",
+      "seeds": [
+        43,
+        44,
+        45,
+        46
+      ],
+      "limit_seconds": 720
+    },
+    {
+      "task": "mazef1_alcs",
+      "seeds": [
+        47,
+        48,
+        49,
+        50
+      ],
+      "limit_seconds": 720
+    },
+    {
+      "task": "mazef1_alcs",
+      "seeds": [
+        51,
+        52,
+        53,
+        54
+      ],
+      "limit_seconds": 720
+    },
+    {
+      "task": "mazef1_alcs",
+      "seeds": [
+        55,
+        56,
+        57,
+        58
+      ],
+      "limit_seconds": 720
+    },
+    {
+      "task": "mazef1_alcs",
+      "seeds": [
+        59,
+        60,
+        61
+      ],
+      "limit_seconds": 540
+    },
+    {
+      "task": "mazef2_alcs",
+      "seeds": [
+        43,
+        44,
+        45,
+        46
+      ],
+      "limit_seconds": 720
+    },
+    {
+      "task": "mazef2_alcs",
+      "seeds": [
+        47,
+        48,
+        49,
+        50
+      ],
+      "limit_seconds": 720
+    },
+    {
+      "task": "mazef2_alcs",
+      "seeds": [
+        51,
+        52,
+        53,
+        54
+      ],
+      "limit_seconds": 720
+    },
+    {
+      "task": "mazef2_alcs",
+      "seeds": [
+        55,
+        56,
+        57,
+        58
+      ],
+      "limit_seconds": 720
+    },
+    {
+      "task": "mazef2_alcs",
+      "seeds": [
+        59,
+        60,
+        61
+      ],
+      "limit_seconds": 540
+    },
+    {
+      "task": "mazef3_alcs",
+      "seeds": [
+        43,
+        44,
+        45,
+        46
+      ],
+      "limit_seconds": 720
+    },
+    {
+      "task": "mazef3_alcs",
+      "seeds": [
+        47,
+        48,
+        49,
+        50
+      ],
+      "limit_seconds": 720
+    },
+    {
+      "task": "mazef3_alcs",
+      "seeds": [
+        51,
+        52,
+        53,
+        54
+      ],
+      "limit_seconds": 720
+    },
+    {
+      "task": "mazef3_alcs",
+      "seeds": [
+        55,
+        56,
+        57,
+        58
+      ],
+      "limit_seconds": 720
+    },
+    {
+      "task": "mazef3_alcs",
+      "seeds": [
+        59,
+        60,
+        61
+      ],
+      "limit_seconds": 540
+    },
+    {
+      "task": "mazef4_alcs",
+      "seeds": [
+        43,
+        44,
+        45,
+        46
+      ],
+      "limit_seconds": 720
+    },
+    {
+      "task": "mazef4_alcs",
+      "seeds": [
+        47,
+        48,
+        49,
+        50
+      ],
+      "limit_seconds": 720
+    },
+    {
+      "task": "mazef4_alcs",
+      "seeds": [
+        51,
+        52,
+        53,
+        54
+      ],
+      "limit_seconds": 720
+    },
+    {
+      "task": "mazef4_alcs",
+      "seeds": [
+        55,
+        56,
+        57,
+        58
+      ],
+      "limit_seconds": 720
+    },
+    {
+      "task": "mazef4_alcs",
+      "seeds": [
+        59,
+        60,
+        61
+      ],
+      "limit_seconds": 540
+    },
+    {
+      "task": "miyazakia_alcs",
+      "seeds": [
+        43,
+        44,
+        45,
+        46
+      ],
+      "limit_seconds": 1920
+    },
+    {
+      "task": "miyazakia_alcs",
+      "seeds": [
+        47,
+        48,
+        49,
+        50
+      ],
+      "limit_seconds": 1920
+    },
+    {
+      "task": "miyazakia_alcs",
+      "seeds": [
+        51,
+        52,
+        53,
+        54
+      ],
+      "limit_seconds": 1920
+    },
+    {
+      "task": "miyazakia_alcs",
+      "seeds": [
+        55,
+        56,
+        57,
+        58
+      ],
+      "limit_seconds": 1920
+    },
+    {
+      "task": "miyazakia_alcs",
+      "seeds": [
+        59,
+        60,
+        61
+      ],
+      "limit_seconds": 1440
+    },
+    {
+      "task": "miyazakib_alcs",
+      "seeds": [
+        43,
+        44,
+        45,
+        46
+      ],
+      "limit_seconds": 1440
+    },
+    {
+      "task": "miyazakib_alcs",
+      "seeds": [
+        47,
+        48,
+        49,
+        50
+      ],
+      "limit_seconds": 1440
+    },
+    {
+      "task": "miyazakib_alcs",
+      "seeds": [
+        51,
+        52,
+        53,
+        54
+      ],
+      "limit_seconds": 1440
+    },
+    {
+      "task": "miyazakib_alcs",
+      "seeds": [
+        55,
+        56,
+        57,
+        58
+      ],
+      "limit_seconds": 1440
+    },
+    {
+      "task": "miyazakib_alcs",
+      "seeds": [
+        59,
+        60,
+        61
+      ],
+      "limit_seconds": 1080
+    },
+    {
+      "task": "woods1_alcs",
+      "seeds": [
+        43,
+        44,
+        45,
+        46
+      ],
+      "limit_seconds": 960
+    },
+    {
+      "task": "woods1_alcs",
+      "seeds": [
+        47,
+        48,
+        49,
+        50
+      ],
+      "limit_seconds": 960
+    },
+    {
+      "task": "woods1_alcs",
+      "seeds": [
+        51,
+        52,
+        53,
+        54
+      ],
+      "limit_seconds": 960
+    },
+    {
+      "task": "woods1_alcs",
+      "seeds": [
+        55,
+        56,
+        57,
+        58
+      ],
+      "limit_seconds": 960
+    },
+    {
+      "task": "woods1_alcs",
+      "seeds": [
+        59,
+        60,
+        61
+      ],
+      "limit_seconds": 720
+    },
+    {
+      "task": "woods100_alcs",
+      "seeds": [
+        43,
+        44,
+        45,
+        46
+      ],
+      "limit_seconds": 720
+    },
+    {
+      "task": "woods100_alcs",
+      "seeds": [
+        47,
+        48,
+        49,
+        50
+      ],
+      "limit_seconds": 720
+    },
+    {
+      "task": "woods100_alcs",
+      "seeds": [
+        51,
+        52,
+        53,
+        54
+      ],
+      "limit_seconds": 720
+    },
+    {
+      "task": "woods100_alcs",
+      "seeds": [
+        55,
+        56,
+        57,
+        58
+      ],
+      "limit_seconds": 720
+    },
+    {
+      "task": "woods100_alcs",
+      "seeds": [
+        59,
+        60,
+        61
+      ],
+      "limit_seconds": 540
+    },
+    {
+      "task": "woods101_alcs",
+      "seeds": [
+        43,
+        44,
+        45,
+        46
+      ],
+      "limit_seconds": 720
+    },
+    {
+      "task": "woods101_alcs",
+      "seeds": [
+        47,
+        48,
+        49,
+        50
+      ],
+      "limit_seconds": 720
+    },
+    {
+      "task": "woods101_alcs",
+      "seeds": [
+        51,
+        52,
+        53,
+        54
+      ],
+      "limit_seconds": 720
+    },
+    {
+      "task": "woods101_alcs",
+      "seeds": [
+        55,
+        56,
+        57,
+        58
+      ],
+      "limit_seconds": 720
+    },
+    {
+      "task": "woods101_alcs",
+      "seeds": [
+        59,
+        60,
+        61
+      ],
+      "limit_seconds": 540
+    },
+    {
+      "task": "woods101_5_alcs",
+      "seeds": [
+        43,
+        44,
+        45,
+        46
+      ],
+      "limit_seconds": 720
+    },
+    {
+      "task": "woods101_5_alcs",
+      "seeds": [
+        47,
+        48,
+        49,
+        50
+      ],
+      "limit_seconds": 720
+    },
+    {
+      "task": "woods101_5_alcs",
+      "seeds": [
+        51,
+        52,
+        53,
+        54
+      ],
+      "limit_seconds": 720
+    },
+    {
+      "task": "woods101_5_alcs",
+      "seeds": [
+        55,
+        56,
+        57,
+        58
+      ],
+      "limit_seconds": 720
+    },
+    {
+      "task": "woods101_5_alcs",
+      "seeds": [
+        59,
+        60,
+        61
+      ],
+      "limit_seconds": 540
+    },
+    {
+      "task": "woods102_alcs",
+      "seeds": [
+        43,
+        44,
+        45,
+        46
+      ],
+      "limit_seconds": 720
+    },
+    {
+      "task": "woods102_alcs",
+      "seeds": [
+        47,
+        48,
+        49,
+        50
+      ],
+      "limit_seconds": 720
+    },
+    {
+      "task": "woods102_alcs",
+      "seeds": [
+        51,
+        52,
+        53,
+        54
+      ],
+      "limit_seconds": 720
+    },
+    {
+      "task": "woods102_alcs",
+      "seeds": [
+        55,
+        56,
+        57,
+        58
+      ],
+      "limit_seconds": 720
+    },
+    {
+      "task": "woods102_alcs",
+      "seeds": [
+        59,
+        60,
+        61
+      ],
+      "limit_seconds": 540
+    }
+  ]
+}

@@ -134,3 +134,23 @@ class Analysis(unittest.TestCase):
         plan = forecast(costs, dict.fromkeys(CONFIG, 150))
         self.assertEqual(len(plan), 532)
         self.assertTrue(all(x["limit_seconds"] == 480 and x["seed"] > 42 for x in plan))
+
+    def test_pending_plan_uses_only_remaining_list_seeds(self):
+        import json
+        from plan import PLAN, build, encode
+
+        p = json.loads(PLAN.read_bytes())
+        self.assertEqual(
+            encode(build(p["forecast_sha256"], p["limit_seconds_per_run"], p["forecast_seconds"])),
+            PLAN.read_bytes(),
+        )
+        self.assertIsNone(p["approved_cpu_hours"])
+        self.assertEqual(p["agent"], SVL)
+        self.assertEqual(p["pack_count"], 182)
+        self.assertEqual(p["reservation_seconds"], 299820)
+        self.assertCountEqual(
+            [(x["task"], s) for x in p["packs"] for s in x["seeds"]],
+            [(t, s) for t in CONFIG for s in range(43, 62)],
+        )
+        for x in p["packs"]:
+            self.assertEqual(x["limit_seconds"], len(x["seeds"]) * p["limit_seconds_per_run"][x["task"]])
