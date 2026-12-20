@@ -64,6 +64,16 @@ impl<const S: usize, const G: usize, const M: usize, R: RandomSource> Agent<S, G
     pub fn parameters(&self) -> Parameters {
         self.parameters
     }
+    pub fn snapshot(&self) -> String {
+        format!(
+            "{:?}|{:?}|{:?}|{:?}|{}",
+            self.observations,
+            self.goals,
+            self.rows,
+            self.rng.capture_state(),
+            self.updates
+        )
+    }
     pub fn updates(&self) -> u64 {
         self.updates
     }

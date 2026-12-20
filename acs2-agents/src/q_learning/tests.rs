@@ -236,7 +236,7 @@ fn random_walk_recovers_all_action_values_and_shortest_moves() {
             let row = &q.rows[q.observations[&p.symbols] + j];
             let distance = |a| maze.shortest_distance(maze.next_cell(s, a), g).unwrap();
             for a in 0..8 {
-                assert!((row.q[a] - 1000. * 0.95f64.powi(distance(a) as i32)).abs() < 1e-9);
+                assert!((row.q[a] - (0..distance(a)).fold(1000., |v, _| v * 0.95)).abs() < 1e-9);
             }
             let (best, _) = q.greedy_action(&GoalLayout::join(&p, &goals[j]), &mut rng);
             assert_eq!(distance(best) + 1, maze.shortest_distance(s, g).unwrap());

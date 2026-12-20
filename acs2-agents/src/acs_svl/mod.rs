@@ -48,6 +48,14 @@ impl<const M: usize, R: RandomSource> Agent<M, R> {
     pub fn population(&self) -> &Population<M> {
         &self.population
     }
+    pub fn snapshot(&self) -> String {
+        format!(
+            "{:?}|{:?}|{}",
+            self.values,
+            self.rng.capture_state(),
+            self.updates
+        )
+    }
     pub fn updates(&self) -> u64 {
         self.updates
     }

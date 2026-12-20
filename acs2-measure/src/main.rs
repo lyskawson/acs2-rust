@@ -65,7 +65,8 @@ impl Options {
         let mut cap = None;
         let mut pool = "full".to_owned();
         let mut encoding = "coordinates".to_owned();
-        let mut agents = vec![AgentKind::Acs2, AgentKind::Acs2Er];
+        let mut agent_names = "acs2,acs2er".to_string();
+        let mut alpha = None;
         let mut seeds = vec![42, 43, 44, 45, 46];
         let mut targets = None;
         let mut out = None;
@@ -118,14 +119,10 @@ impl Options {
                 "--cap" => cap = Some(value.parse().expect("positive cap")),
                 "--pool" => pool = value,
                 "--encoding" => encoding = value,
-                "--agents" => {
-                    agents = value
-                        .split(',')
-                        .map(|part| {
-                            AgentKind::from_run_name(part, 2.0 / 3.0)
-                                .unwrap_or_else(|message| panic!("{message}"))
-                        })
-                        .collect()
+                "--agents" => agent_names = value,
+                "--alpha" => {
+                    assert!(alpha.is_none(), "duplicate --alpha");
+                    alpha = Some(value.parse().expect("table learning rate"));
                 }
                 "--seeds" => {
                     seeds = value
@@ -185,6 +182,9 @@ impl Options {
                 && targets[0] > 0
                 && targets.windows(2).all(|pair| pair[0] < pair[1])
         );
+        let mut agents: Vec<_> = agent_names.split(',').map(|name|
+            AgentKind::with_rate(name, 2.0 / 3.0, alpha).unwrap_or_else(|message| panic!("{message}"))
+        ).collect();
         assert!(!seeds.is_empty() && !agents.is_empty());
         if let Some(proportion) = relabel_proportion {
             assert!(proportion.is_finite() && (0.0..=1.0).contains(&proportion));

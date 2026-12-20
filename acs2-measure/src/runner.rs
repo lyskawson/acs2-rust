@@ -47,6 +47,8 @@ pub const EVALUATION_ENVIRONMENT_STREAM: u64 = 6;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum AgentKind {
+    Table(acs2_agents::q_learning::Parameters),
+    AcsSvl,
     Acs2,
     Acs2PerGoalReward,
     Acs2Er,
@@ -71,11 +73,26 @@ pub enum AgentKind {
 
 impl AgentKind {
     pub fn from_run_name(name: &str, proportion: f64) -> Result<Self, String> {
+        Self::with_rate(name, proportion, None)
+    }
+
+    pub fn with_rate(name: &str, proportion: f64, alpha: Option<f64>) -> Result<Self, String> {
+        if matches!(name, "q_learning" | "q_learning_all_goals") {
+            let alpha = alpha.filter(|a| matches!(*a, 0.05 | 0.2 | 0.5 | 0.9))
+                .ok_or("tables require --alpha in 0.05, 0.2, 0.5, 0.9")?;
+            return Ok(Self::Table(acs2_agents::q_learning::Parameters {
+                alpha, all_goals: name == "q_learning_all_goals",
+            }));
+        }
+        if alpha.is_some() {
+            return Err("--alpha requires a table agent".into());
+        }
         let replacement = crate::agent_names::canonical_run_name(name);
         if replacement != name {
             return Err(format!("agent {name} was renamed to {replacement}; use {replacement}"));
         }
         match name {
+            "acs_svl" => Ok(Self::AcsSvl),
             "acs2" => Ok(Self::Acs2),
             "acs2_per_goal_reward" => Ok(Self::Acs2PerGoalReward),
             "acs2er" => Ok(Self::Acs2Er),
@@ -130,6 +147,8 @@ impl AgentKind {
 
     pub fn name(self) -> &'static str {
         match self {
+            Self::AcsSvl => "acs_svl",
+            Self::Table(parameters) => if parameters.all_goals { "q_learning_all_goals" } else { "q_learning" },
             Self::Acs2 => "acs2",
             Self::Acs2PerGoalReward => "acs2_per_goal_reward",
             Self::Acs2Er => "acs2er",
@@ -224,6 +243,7 @@ pub trait GoalAgent<const S: usize, const G: usize, const M: usize> {
         assert_eq!(head, 0);
         self.eval_action(state, rng)
     }
+    fn value_store(&self) -> Option<Value> { None }
     fn online_updates(&self) -> u64;
     fn replay_updates(&self) -> u64;
     fn trajectory_utility(&self) -> Option<UtilityMeasurements> {
@@ -927,6 +947,18 @@ where T: Task<S, G, M>, F: FnMut(Value),
     let config = preset.config(task.actions());
     let agent_rng = ChaChaRandomSource::from_seed_and_stream(seed, AGENT_STREAM);
     match kind {
+        AgentKind::Table(_) | AgentKind::AcsSvl => {
+            use crate::agents::baselines::Baseline;
+            assert_eq!((S,G,M), (8,2,10), "baselines require maze coordinate goals");
+            let mut agent = match kind {
+                AgentKind::Table(parameters) => Baseline::Table(acs2_agents::q_learning::Agent::new(
+                    config, parameters, agent_rng, task.training_goals().expect("finite maze goals"))),
+                _ => Baseline::List(acs2_agents::acs_svl::Agent::new(config, agent_rng)),
+            };
+            run_goal_agent_protocol_with_sink(protocol, &mut agent, seed, targets, metadata,
+                settings.evaluate_points, emit);
+            settings.capture_final_state.then(|| agent.snapshot())
+        }
         AgentKind::Acs2PerGoalReward => {
             let goals = task.training_goals().expect("per-goal rewards require finite goals");
             let mut agent = crate::agents::online_values::OnlineGoalAgent {
@@ -1666,6 +1698,12 @@ where
         row["evaluation_grid"] = probe["grid"].clone();
         row["total_interactions"] = probe["total_interactions"].clone();
         row["greedy_probe"] = probe;
+    }
+    if let Some(store) = agent.value_store() {
+        row["value_store"] = store;
+        if matches!(agent.name(), "q_learning" | "q_learning_all_goals") {
+            row["classifier_size_bytes"] = json!(0);
+        }
     }
     if let Some(counts) = agent.learning_update_counts() {
         row["learning_update_counts"] = counts;
