@@ -40,6 +40,9 @@ sys.path.append(str(HERE.parent / "trajectory-utility-greedy-share"))
 from pilot import BUILD, EXPECTED_CPU, JOB, PARTITION, USER, account, grant, pin, process, verify_allocation
 from slurm_commands import Slurm, command_failed
 
+import replication
+
+STAGE2 = False
 BINARY = ROOT / "build/acs2-measure"
 RESUMED = (ROOT / "STOP.json").exists()
 WORK = ROOT / "continuation" if RESUMED else ROOT
@@ -77,6 +80,8 @@ def pack(costs, count=152):
 
 
 def layout(part):
+    if STAGE2:
+        return replication.layout(part)
     if part == "retry":
         return [[r] for r in retries()], 18000
     if part in SINGLE:
@@ -101,7 +106,8 @@ def manifest(part, commit):
         commit=commit,
         registration=REGISTRATION,
         limit=limit,
-        memory=8192 if part in SINGLE else 2048,
+        memory=8192 if part in SINGLE or part in replication.SERVICES else 2048,
+        **(dict(plan=replication.PLAN_SHA, measurement=BUILD_ID, budget=BUDGET) if STAGE2 else {}),
         runs=bins,
         wrapper=digest(JOB),
         build=digest(BUILD),
@@ -121,6 +127,7 @@ def admission(scheduler, cmd):
 
 def submit(part, commit, dependencies, scheduler):
     guard()
+    require(not STAGE2 or not dependencies, "no cross-submission dependencies")
     item = manifest(part, commit)
     if RESUMED and part == "grid":
         validate_grid(ROOT, item)
@@ -191,6 +198,13 @@ def worker(path, sha):
         os.environ["SLURM_JOB_PARTITION"] == PARTITION and EXPECTED_CPU in Path("/proc/cpuinfo").read_text(),
         "node",
     )
+    if STAGE2:
+        require(read(ROOT / "build/binary.json") == BUILD_ID and digest(BINARY) == BUILD_ID["sha256"], "binary")
+        if part in replication.SERVICES:
+            replication.service(part, ROOT, WORK)
+        else:
+            measure_pack(data["runs"][i], "list", WORK, allocation, deadline, BUILD_ID, commit)
+        return
     if part == "build":
         subprocess.run(["bash", str(BUILD), str(REPO), commit], check=True)
         shutil.copy2(REPO / "target/x86_64-unknown-linux-musl/release/acs2-measure", BINARY)
@@ -259,6 +273,8 @@ def measure_pack(batch, part, root, allocation, deadline, binary, commit):
 
 def ledger(scheduler):
     state = account(SUB, scheduler)
+    if STAGE2:
+        return replication.cumulative(ROOT, state)
     if not RESUMED:
         return state
     stopped = load_plan(ROOT / "accounting.json", OLD_LEDGER)
@@ -269,12 +285,46 @@ def ledger(scheduler):
 def status(scheduler):
     state = ledger(scheduler)
     require_budget(0, state, 0, BUDGET)
-    target = "final-accounting.json" if (ROOT / "delivery").exists() else "accounting.json"
+    target = "final-accounting.json" if ((WORK if STAGE2 else ROOT) / "delivery").exists() else "accounting.json"
     atomic_json(WORK / target, state)
-    print({k: len(v) if isinstance(v, list) else v for k, v in state.items() if k != "raw"})
+    print({k: len(v) if isinstance(v, list) else v for k, v in state.items() if not k.endswith("raw")})
     if state["failed"]:
         stop_phase(SUBMIT_STOP, dict(failed=state["failed"]))
     return state
+
+
+def replicate(action, commit):
+    if action == "verify":
+        WORK.mkdir()
+        for folder in ("logs", "submissions", "assignments", "slurm-commands", "list"):
+            (WORK / folder).mkdir()
+    pin(commit)
+    require(WORK.is_dir(), "missing preflight")
+    scheduler = Slurm(WORK / "slurm-commands")
+    if action == "status":
+        status(scheduler)
+        return
+    guard()
+    require(read(ROOT / "build/binary.json") == BUILD_ID and digest(BINARY) == BUILD_ID["sha256"], "binary")
+    state = status(scheduler)
+    require(not state["pending"] and not state["failed"], "incomplete allocations")
+    parts = replication.groups()
+    required = {
+        "verify": set(),
+        "grid": {"verify"},
+        "archive": {"verify", *parts},
+        "results": {"verify", *parts, "archive"},
+    }[action]
+    require({p.stem for p in SUB.glob("*.json")} == required, "prior submissions")
+    if action != "verify":
+        replication.registered_tables(ROOT, WORK / "preflight")
+    if action == "grid":
+        require(not any((WORK / "list").iterdir()), "existing attempts")
+        require_budget(0, state, sum(len(b) * n for b, n in parts.values()), BUDGET)
+        for part in parts:
+            submit(part, commit, [], scheduler)
+    else:
+        submit(action, commit, [], scheduler)
 
 
 def dispatch(action, commit):
@@ -348,10 +398,21 @@ def dispatch(action, commit):
 
 
 def main(args):
+    global STAGE2, WORK, SUB, STOP, SUBMIT_STOP
+    if args[:1] == ["stage2"] or (
+        args[:1] == ["worker"] and len(args) > 1 and Path(args[1]).parent == ROOT / "stage2/assignments"
+    ):
+        STAGE2 = True
+        WORK = ROOT / "stage2"
+        SUB = WORK / "submissions"
+        STOP = WORK / "STOP.json"
+        SUBMIT_STOP = WORK / "SUBMIT-STOP.json"
     measuring = args[:1] == ["worker"]
     try:
         if measuring:
             worker(Path(args[1]), args[2])
+        elif STAGE2:
+            replicate(*args[1:])
         else:
             dispatch(*args)
     except SubmissionStopped:

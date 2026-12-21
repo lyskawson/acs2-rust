@@ -151,3 +151,37 @@ any new submission or start in a pack. Only STOP.json interrupts an active
 measurement. A worker that encounters the submission stop between runs
 does not promote it to a measurement stop. Node, measurement and write
 failures in a worker still write STOP.json. No automatic retries of failed jobs.
+
+## Approved list replication
+
+The authorization supersedes the pending status without editing the registered
+plan. The cumulative limit is 120 allocation CPU-hours, including the original
+10,961 CPU-seconds and all reservations. Use the existing binary in the study
+build directory. The pinned digest is in plan.json. Never rebuild it for this
+grid. Keep the clean clone pinned until its last worker exits.
+
+Run each step from the TU clone on WCSS. The commands below are separate
+foreground invocations. After each submission, inspect status until every
+allocation is complete. A failed allocation, timeout or either stop file
+requires investigation and explicit authorization before a retry.
+
+```sh
+study=experiments/goal-value-baselines
+revision=$(/usr/bin/git -C "$PWD" rev-parse HEAD)
+python3 -B "$study/dispatch.py" stage2 verify "$revision"
+python3 -B "$study/dispatch.py" stage2 status "$revision"
+python3 -B "$study/dispatch.py" stage2 grid "$revision"
+python3 -B "$study/dispatch.py" stage2 status "$revision"
+python3 -B "$study/dispatch.py" stage2 archive "$revision"
+python3 -B "$study/dispatch.py" stage2 status "$revision"
+```
+
+The verify worker regenerates all twenty original CSVs against the archived
+manifest, including the forecast used to reconstruct the plan. The grid
+command groups the exact 182 packs into twelve arrays by wall limit, longest
+first. Every submission checks its own grant, cumulative bound, manifest,
+account occupancy and scheduler admission. No dependencies cross submissions.
+Job records in stage2/submissions and their sacct states gate each action.
+The archive worker seals stage2 on Lustre. Transfer stage2/delivery and use
+delivery.py with the manifest digest as above. The original delivery,
+historical stop and final ledger remain immutable.
