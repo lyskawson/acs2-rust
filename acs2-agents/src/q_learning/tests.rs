@@ -243,3 +243,16 @@ fn random_walk_recovers_all_action_values_and_shortest_moves() {
         }
     }
 }
+#[test]
+fn greedy_training_uses_the_episode_goal_at_the_same_observation() {
+    let mut q = agent(false, &[goal(1), goal(2)]);
+    q.config.epsilon = 0.;
+    let from = q.offset(obs(0));
+    q.rows[from].q[3] = 80.;
+    q.rows[from + 1].q[6] = 40.;
+    for (g, best) in [(1, 3), (2, 6)] {
+        let mut walk = Walk::new(0, g, vec![g]);
+        q.train_episode(&mut walk);
+        assert_eq!(walk.actions, [best]);
+    }
+}

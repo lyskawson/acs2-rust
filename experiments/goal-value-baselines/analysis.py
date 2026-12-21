@@ -40,7 +40,7 @@ from design import (
 from continuation import PREFIXES, compare_prefix
 from decisions import METRICS, archive_check, decisions
 from grid_protocol import T19
-from multiplicity import p_value
+from multiplicity import TOLERANCE, at_least, p_value, zero_difference
 
 T4 = 2.7764451051977987
 MEASURES = ("primary", "final")
@@ -56,11 +56,15 @@ def interval(xs):
     require(all(x is not None and math.isfinite(x) for x in xs), "partial pairing")
     m = mean(xs)
     se = statistics.stdev(xs) / math.sqrt(n)
+    if m != 0 and zero_difference(m, se):
+        m = 0.0
     w = (T4 if n == 5 else T19) * se
     return dict(n=n, mean=m, se=se, low=m - w, high=m + w)
 
 
 def sign(ci):
+    if zero_difference(ci["mean"], ci["se"]):
+        return 0
     return int(ci["low"] > 0) - int(ci["high"] < 0)
 
 
@@ -86,7 +90,7 @@ def choose(validation, agent, group):
     scores = {
         k: mean(mean(validation[t, agent, k, s, "validation"] for s in PAIR) for t in tasks) for k in RATES
     }
-    return min(k for k in RATES if max(scores.values()) - scores[k] <= 1e-12), scores
+    return min(k for k in RATES if max(scores.values()) - scores[k] <= TOLERANCE), scores
 
 
 def contrasts(stars, group):
@@ -390,7 +394,7 @@ def paired(out, stars, scores, costs):
                     prediction="P1 Q >= 0.95",
                     step=c["targets"][-1],
                     **ci,
-                    judgment="supported" if ci["mean"] >= 0.95 else "contradicted",
+                    judgment="supported" if at_least(ci["mean"], 0.95) else "contradicted",
                 )
             )
         for i, (l, r) in contrasts(stars, c["group"]).items():
@@ -404,7 +408,7 @@ def paired(out, stars, scores, costs):
                 x, y = vector(l, m), vector(r, m)
                 diffs = [a - b for a, b in zip(x, y)]
                 ci = interval(diffs)
-                ceiling = m == "final" and min(mean(x), mean(y)) >= 0.99
+                ceiling = m == "final" and at_least(min(mean(x), mean(y)), 0.99)
                 out["comparisons"].append(
                     dict(
                         **meta,

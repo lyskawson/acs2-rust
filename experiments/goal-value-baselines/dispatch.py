@@ -44,6 +44,8 @@ BINARY = ROOT / "build/acs2-measure"
 RESUMED = (ROOT / "STOP.json").exists()
 WORK = ROOT / "continuation" if RESUMED else ROOT
 STOP = WORK / "STOP.json"
+SUBMIT_STOP = WORK / "SUBMIT-STOP.json"
+BUDGET = 120
 SUB = WORK / "submissions"
 SINGLE = ("build", "analysis", "pack")
 LIMITS = dict(build=1800, identity=600, list=9000, scout=600, analysis=7200, pack=3600)
@@ -53,8 +55,14 @@ def read(path):
     return json.loads(path.read_bytes())
 
 
+class SubmissionStopped(ValueError):
+    pass
+
+
 def guard():
-    require(not STOP.exists(), "shared STOP")
+    require(not STOP.exists(), "measurement STOP")
+    if SUBMIT_STOP.exists():
+        raise SubmissionStopped("submission STOP")
     require(ROOT.resolve().is_relative_to(Path("/lustre/pd03")), "Lustre required")
 
 
@@ -146,7 +154,7 @@ def submit(part, commit, dependencies, scheduler):
     state = ledger(scheduler)
     require(not state["failed"], "prior failure")
     charge = max(1, n) * item["limit"]
-    bound = require_budget(0, state, charge, 250)
+    bound = require_budget(0, state, charge, BUDGET)
     quota = grant(charge, max(1, n), scheduler)
     require(quota["account_tasks"] + max(1, n) <= 484, "account slots")
     test = admission(scheduler, cmd)
@@ -210,10 +218,14 @@ def worker(path, sha):
         require(binary == BUILD_ID and part in ("grid", "retry"), "recovery measurement")
     else:
         require(binary["commit"] == commit, "build commit")
-    for r in data["runs"][i]:
+    measure_pack(data["runs"][i], part, ROOT, allocation, deadline, binary, commit)
+
+
+def measure_pack(batch, part, root, allocation, deadline, binary, commit):
+    for r in batch:
         guard()
         started = time.monotonic()
-        attempt = ROOT / part / key(r)
+        attempt = root / part / key(r)
         attempt.mkdir()
         out = attempt / "rows.jsonl"
         args = command(BINARY, r, out)
@@ -221,6 +233,7 @@ def worker(path, sha):
             attempt / "intent.json",
             dict(run=r, command=args, allocation=allocation, job=os.environ["SLURM_JOB_ID"]),
         )
+        guard()
         usage = process(args, attempt, deadline - time.monotonic(), STOP)
         atomic_json(attempt / "resources.json", usage)
         sha = digest(out)
@@ -255,12 +268,12 @@ def ledger(scheduler):
 
 def status(scheduler):
     state = ledger(scheduler)
-    require_budget(0, state, 0, 250)
+    require_budget(0, state, 0, BUDGET)
     target = "final-accounting.json" if (ROOT / "delivery").exists() else "accounting.json"
     atomic_json(WORK / target, state)
     print({k: len(v) if isinstance(v, list) else v for k, v in state.items() if k != "raw"})
     if state["failed"]:
-        stop_phase(STOP, dict(failed=state["failed"]))
+        stop_phase(SUBMIT_STOP, dict(failed=state["failed"]))
     return state
 
 
@@ -334,13 +347,21 @@ def dispatch(action, commit):
         submit(action, commit, [], scheduler)
 
 
-if __name__ == "__main__":
+def main(args):
+    measuring = args[:1] == ["worker"]
     try:
-        if sys.argv[1] == "worker":
-            worker(Path(sys.argv[2]), sys.argv[3])
+        if measuring:
+            worker(Path(args[1]), args[2])
         else:
-            dispatch(*sys.argv[1:])
-    except BaseException as error:
-        if WORK.exists() and sys.argv[1] != "status" and not STOP.exists():
-            stop_phase(STOP, dict(error=str(error), args=sys.argv))
+            dispatch(*args)
+    except SubmissionStopped:
         raise
+    except BaseException as error:
+        path = STOP if measuring else SUBMIT_STOP
+        if WORK.exists() and not path.exists():
+            stop_phase(path, dict(error=str(error), args=args))
+        raise
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])

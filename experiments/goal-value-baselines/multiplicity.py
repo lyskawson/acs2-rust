@@ -1,5 +1,15 @@
 import math
 
+TOLERANCE = 1e-12
+
+
+def zero_difference(mean, se):
+    return se == 0 and abs(mean) <= TOLERANCE
+
+
+def at_least(value, threshold):
+    return value >= threshold - TOLERANCE
+
 
 def beta_series(x, a, b):
     term = 1 / a
@@ -14,7 +24,7 @@ def beta_series(x, a, b):
 
 def p_value(ci):
     if ci["se"] == 0:
-        return float(ci["mean"] == 0)
+        return float(zero_difference(ci["mean"], ci["se"]))
     t = ci["mean"] / ci["se"]
     x = 19 / (19 + t * t)
     if x <= 0.5:
@@ -26,8 +36,11 @@ def holm(rows):
     if len(rows) != 336 or len({(r["task"], r["comparison"], r["measure"]) for r in rows}) != 336:
         raise ValueError("Holm requires the complete six-comparison family")
     counts = dict(above=0, below=0)
-    for remaining, row in zip(range(336, 0, -1), sorted(rows, key=lambda x: x["p"])):
-        if row["p"] > 0.05 / remaining:
+    def probability(row):
+        return p_value(row) if row.get("se") == 0 else row["p"]
+
+    for remaining, row in zip(range(336, 0, -1), sorted(rows, key=probability)):
+        if probability(row) > 0.05 / remaining:
             break
         counts["above" if row["mean"] > 0 else "below"] += 1
     return counts

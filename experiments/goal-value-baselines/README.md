@@ -138,3 +138,16 @@ seeds per task in the same maze. The pack limit sums the individual limits.
 Group equal limits into arrays in a single submission, retaining a ceiling of
 182 tasks and the account admission bound. Measurement uses the retained binary.
 The plan carries no CPU-hour authorization and has no submission entry point.
+
+## Precision and stops
+
+Use absolute tolerance 1e-12 for the inclusive final ceiling and P1 threshold
+and for ties between validation means. Treat a constant difference with
+absolute mean at most this tolerance as zero throughout, including Holm.
+Retain uncertainty for nonconstant differences however small their mean.
+
+A submission failure writes SUBMIT-STOP.json. Both it and STOP.json prevent
+any new submission or start in a pack. Only STOP.json interrupts an active
+measurement. A worker that encounters the submission stop between runs
+does not promote it to a measurement stop. Node, measurement and write
+failures in a worker still write STOP.json. No automatic retries of failed jobs.
