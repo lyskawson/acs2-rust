@@ -6334,8 +6334,13 @@ and assessed after the registered exclusions, in that order.
 | Greedy adaptive − training-success adaptive | 4/0/9 | 6/0/9 | 4/7/19 | 4/6/19 |
 | Greedy adaptive − S+1 | 6/0/9 | 6/0/9 | 7/8/19 | 7/8/19 |
 
-Without aliasing, greedy adaptive improves primary success over S+1 on both
-grids. Its advantage over the training-success rule reaches the registered
+Without aliasing, the primary contrast with S+1 is 6/0/9 for greedy adaptive
+on both grids. The archived Random goal arm at fixed λ = 1/2 also improves
+over S+1 (7/0/9 in [the fixed-share study](#trajectory-utility-measures-on-shortened-hindsight-replay)).
+The advantage over S+1 therefore cannot distinguish the greedy rule from a
+fixed share. Greedy adaptive minus fixed is 0/0/9 at equal total interactions
+and 1/0/9 at equal training interactions. The verdict is `not shown` on both
+grids. The advantage over the training-success rule reaches the registered
 criterion at equal training interactions. Charging probe interactions removes
 that effect. A primary benefit from reacting to the run's own success was
 not shown in either group. At 100 steps no contrast reaches a group-level

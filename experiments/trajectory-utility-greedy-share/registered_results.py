@@ -2,7 +2,7 @@ import argparse
 from collections import Counter, defaultdict
 from fractions import Fraction
 import csv
-from math import isfinite, sqrt
+from math import isclose, isfinite, sqrt
 from pathlib import Path
 from statistics import mean, median, stdev
 
@@ -14,6 +14,11 @@ from grid_protocol import T19
 CAPS = ('registered', 'extended')
 METRICS = ('primary', 'final')
 PROBE_COLUMNS = ('probe_s', 'probe_lambda', 'training_block_success', 'probe_interaction_share', 'probe_cpu_share')
+THRESHOLD_TOLERANCE = 1e-12
+
+
+def at_least(value, threshold):
+    return value >= threshold or isclose(value, threshold, rel_tol=0, abs_tol=THRESHOLD_TOLERANCE)
 
 
 def interval(values):
@@ -50,8 +55,8 @@ def contrasts(group, cap):
 
 
 def speed_points(points, means, benchmark):
-    first = next((point for point, value in zip(points, means, strict=True) if value >= .95), None)
-    held = next((point for index, point in enumerate(points) if min(means[index:]) >= .95), None)
+    first = next((point for point, value in zip(points, means, strict=True) if at_least(value, .95)), None)
+    held = next((point for index, point in enumerate(points) if at_least(min(means[index:]), .95)), None)
     match = next((point for point, value in zip(points, means, strict=True)
                   if benchmark is not None and value >= benchmark), None)
     return dict(first_095=first, sustained_095=held, reaches_s1_final=match)
@@ -118,7 +123,7 @@ def success_tables(scores, refs):
                     continue
                 for number, left, right in contrasts(cfg['group'], cap):
                     at_floor = registered_floor[cap] if number == 3 else floor
-                    ceiling = min(finals[left]['mean'], finals[right]['mean']) >= .99
+                    ceiling = at_least(min(finals[left]['mean'], finals[right]['mean']), .99)
                     tags = dict(meta, contrast=number, treatment=left, reference=right, ceiling=ceiling,
                                 floor=at_floor, too_easy=ref['easy'], random_floor_exact=str(ref[cap]))
                     for measure in METRICS:
@@ -188,7 +193,7 @@ def predictions_t(scores, counters):
                 delta = requested - fixed_lambda
                 base = dict(table_meta(task), grid='training', prediction=name, nominal_step=point,
                             mean_lambda=requested, fixed_lambda=fixed_lambda, delta_lambda=delta)
-                if abs(delta) < .1:
+                if not at_least(abs(delta), .1):
                     yield dict(base, entered=False, expected_sign=None, verdict=None, **interval([None] * 20))
                     continue
                 sign = (1 if delta > 0 else -1) * (-1 if name == 'T1' else 1)
@@ -277,7 +282,7 @@ def carried(scores):
                                             validation_primary=value)
                                        for seed, value in zip(SEEDS, seed_means, strict=True))
             values[arm] = mean(maze_means)
-        chosen = next(arm for arm in order if max(values.values()) - values[arm] <= 1e-12)
+        chosen = next(arm for arm in order if max(values.values()) - values[arm] <= THRESHOLD_TOLERANCE)
         result[group] = dict(means=values, carried=chosen)
     return result, validation_rows
 
