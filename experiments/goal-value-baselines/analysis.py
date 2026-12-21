@@ -48,6 +48,10 @@ BASES = tuple((a, None) for a in REFS)
 ARMS = BASES + TABLES
 
 
+def arms_for(full):
+    return ARMS + ((SVL, None),) if full else ARMS
+
+
 def interval(xs):
     n = len(xs)
     require(n in (5, 20), "incomplete pairing")
@@ -93,13 +97,14 @@ def choose(validation, agent, group):
     return min(k for k in RATES if max(scores.values()) - scores[k] <= TOLERANCE), scores
 
 
-def contrasts(stars, group):
+def contrasts(stars, group, full=False):
     fixed = (Q, 0.05)
     return {
         1: (fixed, (A, None)),
         2: ((R, None), fixed),
         3: ((R, None), (Q, stars[Q, group])),
         4: ((H, None), (ALL, stars[ALL, group])),
+        **({5: ((SVL, None), (A, None)), 6: ((R, None), (SVL, None))} if full else {}),
     }
 
 
@@ -213,7 +218,9 @@ def cost(row):
 
 def measured(root, r, build):
     part = "list" if r["agent"] == SVL else "scout" if r["seed"] == 42 else "grid"
-    if part == "list" and r["task"] in PREFIXES and (root / "continuation").exists():
+    if part == "list" and r["seed"] != 42:
+        root = root / "stage2"
+    elif part == "list" and r["task"] in PREFIXES and (root / "continuation").exists():
         part = "retry"
     path = root / part / key(r)
     receipt = json.loads((path / "receipt.json").read_bytes())
@@ -241,7 +248,7 @@ def measured(root, r, build):
     )
 
 
-def collect(root, results):
+def collect(root, results, full=False):
     costs = reference_costs()
     build = json.loads((root / "build/binary.json").read_bytes())
     require(digest(root / "build/acs2-measure") == build["sha256"], "binary changed")
@@ -254,7 +261,7 @@ def collect(root, results):
     validation, scores, curves, moves, final_cost = {}, {}, {}, {}, {}
     for t, c in CONFIG.items():
         for agent, k in (*ARMS, (SVL, None)):
-            for seed in SEEDS[:1] if agent == SVL else SEEDS:
+            for seed in SEEDS[:1] if agent == SVL and not full else SEEDS:
                 r = run(t, agent, k, seed)
                 info = dict(**common(t), **label(agent, k), seed=seed)
                 if agent in REFS:
@@ -267,11 +274,11 @@ def collect(root, results):
                     meta = dict(**info, step=point, final=point == c["targets"][-1])
                     store = cost(x)
                     results["stores"].append(dict(**meta, **store))
-                    if agent == SVL:
+                    if agent == SVL and not full:
                         continue
                     blocks = x["evaluation_blocks"]
                     curves[t, agent, k, seed, point] = blocks["test"]["success"]
-                    if seed in PAIR or k == 0.05:
+                    if seed in PAIR or k == 0.05 or agent == SVL:
                         first = decisions(t, blocks)
                         moves[t, agent, k, seed, point] = first
                         results["decisions"].append(dict(**meta, **first))
@@ -288,7 +295,7 @@ def collect(root, results):
                         )
                 final_cost[t, agent, k, seed] = dict(**cost(rows[-1]), **resources)
                 results["run-costs"].append(dict(**info, **final_cost[t, agent, k, seed]))
-                if agent == SVL:
+                if agent == SVL and not full:
                     continue
                 if k and seed in PAIR:
                     validation[t, agent, k, seed, "validation"] = mean(
@@ -310,12 +317,12 @@ def collect(root, results):
     return validation, scores, curves, moves, final_cost
 
 
-def time_and_predictions(out, stars, curves):
+def time_and_predictions(out, stars, curves, full=False):
     for group in GROUPS:
         tasks = [t for t, c in CONFIG.items() if c["group"] == group]
         for point in sorted({p for t in tasks for p in CONFIG[t]["targets"]}):
             available = [t for t in tasks if point in CONFIG[t]["targets"]]
-            for i, (l, r) in contrasts(stars, group).items():
+            for i, (l, r) in contrasts(stars, group, full).items():
                 xs = [
                     mean(curves[(t, *l, s, point)] - curves[(t, *r, s, point)] for t in available)
                     for s in SEEDS
@@ -352,20 +359,20 @@ def time_and_predictions(out, stars, curves):
             )
 
 
-def first_intervals(out, stars, moves):
+def first_intervals(out, stars, moves, full=False):
     for t, c in CONFIG.items():
         for point in c["targets"]:
             for metric in METRICS:
                 if metric == "two_cells" and t != "mazema":
                     continue
                 meta = dict(**common(t), step=point, metric=metric)
-                for a, k in ARMS:
-                    for seeds in [PAIR, SEEDS] if k == 0.05 else [PAIR]:
+                for a, k in arms_for(full):
+                    for seeds in [PAIR, SEEDS] if k == 0.05 or a == SVL else [PAIR]:
                         xs = [moves[t, a, k, s, point][metric] for s in seeds]
                         out["decision-means"].append(
                             dict(**meta, **label(a, k), seeds=len(seeds), **interval(xs))
                         )
-                for i, (l, r) in contrasts(stars, c["group"]).items():
+                for i, (l, r) in contrasts(stars, c["group"], full).items():
                     xs = []
                     for s in PAIR:
                         x = moves[(t, *l, s, point)][metric]
@@ -375,29 +382,30 @@ def first_intervals(out, stars, moves):
                     out["decision-differences"].append(dict(**meta, **arms(i, l, r), **interval(xs)))
 
 
-def paired(out, stars, scores, costs):
+def paired(out, stars, scores, costs, full=False):
     for t, c in CONFIG.items():
 
         def vector(arm, m):
             return [scores[(t, *arm, s)][m] for s in SEEDS]
 
-        for a, k in ARMS:
+        for a, k in arms_for(full):
             for m in MEASURES:
                 out["sensitivity"].append(
                     dict(**common(t), **label(a, k), measure=m, **interval(vector((a, k), m)))
                 )
         if t == "mazema":
-            ci = interval(vector((Q, 0.05), "final"))
-            out["predictions"].append(
-                dict(
-                    **common(t),
-                    prediction="P1 Q >= 0.95",
-                    step=c["targets"][-1],
-                    **ci,
-                    judgment="supported" if at_least(ci["mean"], 0.95) else "contradicted",
+            for arm, name in [((Q, 0.05), "Q")] + ([((SVL, None), SVL)] if full else []):
+                ci = interval(vector(arm, "final"))
+                out["predictions"].append(
+                    dict(
+                        **common(t),
+                        prediction=f"P1 {name} >= 0.95",
+                        step=c["targets"][-1],
+                        **ci,
+                        judgment="supported" if at_least(ci["mean"], 0.95) else "contradicted",
+                    )
                 )
-            )
-        for i, (l, r) in contrasts(stars, c["group"]).items():
+        for i, (l, r) in contrasts(stars, c["group"], full).items():
             meta = dict(**common(t), **arms(i, l, r))
             if i == 4:
                 meta.update(
@@ -423,18 +431,18 @@ def paired(out, stars, scores, costs):
                 )
                 for seed, diff in zip(SEEDS, diffs):
                     out["paired"].append(dict(**meta, measure=m, seed=seed, difference=diff))
-                if i == 2 and t == "mazema" and m == "final":
+                if i in (2, 6) and t == "mazema" and m == "final":
                     out["predictions"].append(
                         dict(
                             **common(t),
-                            prediction="P1 comparison 2 < 0",
+                            prediction=f"P1 comparison {i} < 0",
                             step=c["targets"][-1],
                             **ci,
                             judgment=signed_prediction(ci, -1),
                         )
                     )
     for group in GROUPS:
-        for i, (l, r) in contrasts(stars, group).items():
+        for i, (l, r) in contrasts(stars, group, full).items():
             for m in MEASURES:
                 rows = [
                     x
@@ -463,8 +471,8 @@ def paired(out, stars, scores, costs):
                 out["verdicts"].append(meta)
 
 
-def verify_comparisons(rows, scores, stars):
-    expected = {(t, i, m) for t in CONFIG for i in range(1, 5) for m in MEASURES}
+def verify_comparisons(rows, scores, stars, full=False):
+    expected = {(t, i, m) for t in CONFIG for i in range(1, 7 if full else 5) for m in MEASURES}
     for row in rows:
         t, i, m = row["task"], row["comparison"], row["measure"]
         require((t, i, m) in expected, "duplicate comparison")
@@ -472,9 +480,14 @@ def verify_comparisons(rows, scores, stars):
         group = CONFIG[t]["group"]
         x = stars[Q, group]
         y = stars[ALL, group]
-        l, r = [((Q, 0.05), (A, None)), ((R, None), (Q, 0.05)), ((R, None), (Q, x)), ((H, None), (ALL, y))][
-            i - 1
-        ]
+        l, r = [
+            ((Q, 0.05), (A, None)),
+            ((R, None), (Q, 0.05)),
+            ((R, None), (Q, x)),
+            ((H, None), (ALL, y)),
+            ((SVL, None), (A, None)),
+            ((R, None), (SVL, None)),
+        ][i - 1]
         require(
             (row["group"], row["left"], row["left_alpha"], row["right"], row["right_alpha"])
             == (group, *l, *r),
@@ -486,10 +499,10 @@ def verify_comparisons(rows, scores, stars):
     require(not expected, "missing comparisons")
 
 
-def cost_tables(out, costs):
+def cost_tables(out, costs, full=False):
     for t in CONFIG:
         for a, k in (*ARMS, (SVL, None)):
-            rows = [costs[t, a, k, s] for s in (SEEDS[:1] if a == SVL else SEEDS)]
+            rows = [costs[t, a, k, s] for s in (SEEDS[:1] if a == SVL and not full else SEEDS)]
             fields = [
                 "updates",
                 "updates_per_step",
@@ -557,9 +570,9 @@ def forecast(costs, allocations):
     return plan
 
 
-def regenerate(root, out):
+def regenerate(root, out, full=False):
     results = defaultdict(list)
-    validation, scores, curves, moves, costs = collect(root, results)
+    validation, scores, curves, moves, costs = collect(root, results, full)
     stars = {}
     for group in GROUPS:
         for a in (Q, ALL):
@@ -569,12 +582,12 @@ def regenerate(root, out):
                 results["rates"].append(
                     dict(group=group, agent=a, alpha=k, validation=value, selected=chosen == k)
                 )
-    paired(results, stars, scores, costs)
-    verify_comparisons(results["comparisons"], scores, stars)
-    time_and_predictions(results, stars, curves)
-    first_intervals(results, stars, moves)
+    paired(results, stars, scores, costs, full)
+    verify_comparisons(results["comparisons"], scores, stars, full)
+    time_and_predictions(results, stars, curves, full)
+    first_intervals(results, stars, moves, full)
     results["archive-check"] = archive_check(results["decisions"])
-    cost_tables(results, costs)
+    cost_tables(results, costs, full)
     work = root / "continuation" if (root / "continuation").exists() else root
     accounting = json.loads((work / "accounting.json").read_bytes())
     allocations = {
@@ -583,6 +596,10 @@ def regenerate(root, out):
         if row["State"] == "COMPLETED"
     }
     results["forecast"] = forecast(costs, allocations)
+    if full:
+        from results import complete
+
+        complete(results, curves, stars)
     write(out, results)
 
 

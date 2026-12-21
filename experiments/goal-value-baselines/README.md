@@ -185,3 +185,45 @@ Job records in stage2/submissions and their sacct states gate each action.
 The archive worker seals stage2 on Lustre. Transfer stage2/delivery and use
 delivery.py with the manifest digest as above. The original delivery,
 historical stop and final ledger remain immutable.
+
+## Complete registered analysis
+
+After the verified delivery of the list grid, pin the results revision that
+records its manifest digest. From that clean clone run the results command
+once. Check the allocation state before collecting the final receipt.
+
+```sh
+study=experiments/goal-value-baselines
+revision=$(/usr/bin/git -C "$PWD" rev-parse HEAD)
+python3 -B "$study/dispatch.py" stage2 results "$revision"
+python3 -B "$study/dispatch.py" stage2 status "$revision"
+```
+
+The results worker reads the 28 original list runs, including the three
+completed continuations, plus the 532 runs checked against the sealed grid.
+It regenerates the source scores for the tables and the three reference
+agents. It preserves the original rows for comparisons 1–4, first decisions,
+time, costs and predictions. The single-seed list cost in costs.csv is replaced
+by the full mean. The pilot and forecast files still refer to seed 42.
+
+The worker compares two complete output trees by relative path and SHA-256
+before sealing stage2/report/delivery. Transfer and verify this delivery into
+a fresh output directory with delivery.py. For another independent byte
+check on a compute node use the same Python environment and run
+
+```sh
+python3 -B experiments/goal-value-baselines/results.py NEW_DIRECTORY
+```
+
+The command validates inputs and compares the new directory to the original
+stage2/report/tables. The complete comparison CSV contains all 336 marginal
+intervals. holm.csv counts two-sided step-down rejections on that entire
+family, including ceilings and repeats. zero-variance.csv keeps both the raw
+mean and the decision mean. P1 uses four separate judgments.
+
+The requested descriptive plots in figures/index.html use the test block
+at L and the 20-seed means in curves.csv. Each maze has a standalone SVG.
+The top chart uses 0.05 for both tables. Separate panels show every rate
+for each table and mark the validation choice. Steps are logarithmic.
+Hovering a plotted series highlights overlaps. The seed-curves.csv source
+also includes the shortened hindsight reference.
