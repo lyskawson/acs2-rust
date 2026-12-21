@@ -20,7 +20,12 @@ The goal is part of the state, GA is off, exploration is unbiased with epsilon 0
 gamma is 0.95 and truncation bootstraps. The action estimate for an unmatched
 population is zero. A greedy match uses the value of the predicted perception.
 
-## Execution
+## Original execution
+
+The commands through the continuation below document the completed allocations
+at f02b8fb and 3a4db6f. Use the approved replication and complete analysis
+sections for later work. The original 250-hour ceiling was replaced by the
+cumulative 120-hour limit. Do not resubmit completed measurements.
 
 Run the repository gates on a clean revision and use the same detached revision in
 the TU clone. The Python drivers use the standard library, the grid helpers and
@@ -88,7 +93,7 @@ contrasts in `comparisons.csv` and `paired.csv` use the test block. The repeated
 contrast flag, ceiling exclusions, supporting maze names and counts accompany
 the group verdicts. The sensitivity table reports every rate. Raw two-sided
 p-values use Student's t with 19 degrees of freedom. Holm counts require the
-complete family of 336 intervals and remain pending until the list grid is authorized.
+complete family of 336 intervals and appear only in the complete analysis.
 
 Decision rates use all test rollouts, including random fallbacks, and unordered
 pairs of goals at each start. The MazeMA two-cell measure uses all blocks. Missing
@@ -107,7 +112,7 @@ bytes. One reward pair counts as one prediction entry. Leave unrecorded update
 counts empty. Peak RSS is in KiB. Pilot rows report cost and model fields only.
 The forecast scales seed 42 allocation by the corresponding archived ACS2 r(g)
 seed ratio. Limits use the higher of pilot time and the scaled per-maze maximum,
-times 1.80 plus 120 seconds, rounded up to minutes. No list replication is submitted.
+times 1.80 plus 120 seconds, rounded up to minutes. Forecast generation does not submit jobs.
 
 ## Continuation after an expired scheduler dependency
 
@@ -199,7 +204,7 @@ python3 -B "$study/dispatch.py" stage2 results "$revision"
 python3 -B "$study/dispatch.py" stage2 status "$revision"
 ```
 
-The results worker reads the 28 original list runs, including the three
+The results worker uses one CPU and 16 GiB for two full passes. It reads the 28 original list runs, including the three
 completed continuations, plus the 532 runs checked against the sealed grid.
 It regenerates the source scores for the tables and the three reference
 agents. It preserves the original rows for comparisons 1–4, first decisions,

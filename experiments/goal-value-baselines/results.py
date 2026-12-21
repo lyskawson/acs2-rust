@@ -7,7 +7,7 @@ from design import CONFIG, SEEDS, SVL, digest, load_plan, require
 from multiplicity import holm
 from replication import coverage, registered_tables
 
-GRID_MANIFEST = None
+GRID_MANIFEST = "aa118a9b5571459a44bc5428ef0c79f830798f6acf7ad0a19f760ec20adfbe4a"
 
 
 def complete(out, curves, stars):
@@ -62,7 +62,6 @@ def check_projection(prior, tables):
 def check_inputs(root, work):
     coverage(work)
     registered_tables(root, work / "preflight")
-    require(GRID_MANIFEST, "grid delivery pending verification")
     receipt = load_plan(work / "delivery/sha256.json", GRID_MANIFEST)
     expected = {p: v for p, v in receipt["members"].items() if p.startswith("list/")}
     actual = {str(p.relative_to(work)): digest(p) for p in (work / "list").rglob("*") if p.is_file()}

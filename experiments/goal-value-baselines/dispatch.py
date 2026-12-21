@@ -106,7 +106,7 @@ def manifest(part, commit):
         commit=commit,
         registration=REGISTRATION,
         limit=limit,
-        memory=8192 if part in SINGLE or part in replication.SERVICES else 2048,
+        memory=16384 if part == "results" else 8192 if part in SINGLE or part in replication.SERVICES else 2048,
         **(dict(plan=replication.PLAN_SHA, measurement=BUILD_ID, budget=BUDGET) if STAGE2 else {}),
         runs=bins,
         wrapper=digest(JOB),
