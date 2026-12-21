@@ -6365,6 +6365,99 @@ attempt. The 11,691-file grid manifest was verified on the local copy. Raw
 results and analysis are under `~/Desktop/tu-runs/trajectory-utility-greedy-share/`.
 [Approved plan](../experiments/trajectory-utility-greedy-share/final-plan.json)
 
+## Goal-conditioned action tables and state values
+
+The [registration](../experiments/goal-value-baselines/registration.md)
+uses 28 mazes, the held-pair protocols and training caps L from the
+[per-goal ablation](../experiments/per-goal-reward-ablation/plan.json).
+The same eight cell sensors and two desired goal coordinates define each
+key. Aliased cells can still have identical keys. The task uses achieved
+coordinates to score transitions. The policy has no access to them.
+
+* `q_learning` updates Q(p, a) for the episode goal. The Kaelbling (1993)
+  variant `q_learning_all_goals` scores the same transition for every goal
+  except the one already reached before that move. Termination and reward
+  are specific to each goal, including on the last episode step.
+* `acs_svl` uses the ACS2 transition model and one value per entered
+  perception, following Butz and Goldberg (2003), equations 2–6. After ALP
+  it updates the entered value toward the immediate reward plus discounted
+  maximum predicted successor value. Rule quality selects the prediction
+  per action, including no change, with population order breaking ties.
+  The greedy policy chooses among predicted actions by successor value.
+  Rule reward fields play no part in prediction or value learning.
+* All three learn online with uniform exploration at ε = 0.8, γ = 0.95
+  and no GA or replay. Goal entry removes the bootstrap. Truncation retains
+  it. The list uses β = 0.05. Tables record α in `agent_parameters.alpha`.
+  Greedy tests at L and 100 use their own random stream for ties.
+
+The 4,480 table runs span two variants, four rates and seeds 42–61.
+The [list plan](../experiments/goal-value-baselines/plan.json) adds 532
+runs to the 28 seed-42 measurements. The original 1,680 reference runs
+reproduce both ablation scores for every seed. All measurements used for
+the new agents come from binary `219f508d…` built at `f02b8fb`.
+
+The primary score averages test success at L over checkpoints within seed.
+Each cell below counts positive / negative marginal paired 95% t(19)
+intervals / eligible mazes. A final point drops out if both means reach
+0.99. A directional verdict requires at least half the eligible mazes
+and no intervals in the opposite direction. Both signs give a mixed result.
+
+| Difference | No aliasing, primary | No aliasing, final | Aliasing, primary | Aliasing, final |
+|---|---|---|---|---|
+| Q(0.05) − ACS2 | 9/0/9 | 9/0/9 | 19/0/19 | 19/0/19 |
+| ACS2 r(g) − Q(0.05) | 1/8/9 | 1/1/2 | 2/13/19 | 2/10/18 |
+| ACS2 r(g) − tuned Q | 1/8/9 | 1/1/2 | 2/13/19 | 2/10/18 |
+| S+1 − tuned all-goals Q | 0/9/9 | 0/1/1 | 3/13/19 | 4/8/19 |
+| ACS-SVL − ACS2 | 9/0/9 | 9/0/9 | 14/3/19 | 12/3/19 |
+| ACS2 r(g) − ACS-SVL | 0/9/9 | 0/1/1 | 11/5/19 | 18/0/19 |
+
+Validation at L on seeds 42–46 selected α = 0.9 for Q without aliasing
+(0.768401 versus 0.768233 at 0.05). The remaining choices were 0.05,
+so comparisons 2 and 3 coincide with aliasing. Q(0.05) improves over
+ACS2 in both groups. Comparisons against r(g) are mixed. S+1 loses to
+all-goals Q without aliasing, with only MazeMA eligible at the final point.
+Mean value updates per step for S+1 and all-goals Q are 9.306 and 22.000
+without aliasing, 24.518 and 23.842 with aliasing and 9.213 and 14.000
+on MazeMA. The counts measure classifier–goal updates and table entries
+respectively.
+
+Without aliasing, state values outside the rules also resolve the conflict
+between goals under the registered criterion. ACS2 r(g) loses to ACS-SVL
+in both measures, with the final verdict resting on MazeMA alone. With
+aliasing, ACS-SVL versus ACS2 is mixed. ACS2 r(g) versus ACS-SVL is mixed
+on the primary score and favors r(g) at the final point. The one remaining
+interval includes zero on Cassandra4x4.
+
+All four MazeMA predictions hold. Final success is 100% for Q(0.05) and
+ACS-SVL, 67.22% for ACS2 r(g) and 27.22% for ACS2. Both r(g) contrasts
+are −32.78 percentage points [−33.60, −31.96]. Across the two designated
+cells and eleven goals, ACS-SVL and Q(0.05) each solve 220/220 cases.
+On the five shared seeds they solve 55/55 versus 20/55 for both archived
+agents. These whole-agent comparisons leave the causal role of sharing
+values across cells open.
+
+For the early r(g) advantage prediction, 4 of 18 maze–checkpoint
+intervals support it, 6 contradict it and 8 are inconclusive. For the
+later Q advantage the counts are 14, 2 and 2. Holm adjustment over all
+336 tests, including repeats and ceiling rows, retains 139 positive
+and 93 negative contrasts. All eleven constant differences equal zero.
+
+On MazeMA at the final checkpoint, the list has a mean of 224 values,
+309 rules and knowledge 1.0000. The corresponding ACS2 r(g) means are
+4,236.75 classifier–goal entries, 282.45 rules and knowledge 0.9998.
+The list achieves 100% success with a mean 4.0444 steps in the
+100-step test, equal to the mean shortest distance. Only the new
+agents have the second test cap.
+
+The [execution and checks](../experiments/goal-value-baselines/README.md)
+cover paired scores, time, first actions, the 100-step test, costs and
+plots. Under `goal-value-baselines/` in `~/tu_runs/` on WCSS and
+`~/Desktop/tu-runs/` locally, the original inputs and list grid are
+preserved in verified archives. The complete results are in
+`stage2/report/tables/` with `figures/index.html`. Two runs of the same
+generator produced byte-identical files. The cumulative charge
+of 36.444444 CPU-hours includes all attempts and analysis.
+
 ## Clippy — the determinism invariants, checked by machine
 
 `clippy.toml` at the workspace root turns two claims this document makes into lints:
