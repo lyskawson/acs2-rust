@@ -11,8 +11,8 @@ pub struct Parameters {
 }
 
 #[derive(Default, Debug, PartialEq)]
-struct Row {
-    q: [f64; 8],
+pub(crate) struct Row {
+    pub(crate) q: [f64; 8],
     updated: u8,
 }
 
@@ -39,8 +39,8 @@ pub struct Agent<const S: usize, const G: usize, const M: usize, R> {
     parameters: Parameters,
     rng: R,
     goals: Vec<Goal<G>>,
-    observations: BTreeMap<[Symbol; S], usize>,
-    rows: Vec<Row>,
+    pub(crate) observations: BTreeMap<[Symbol; S], usize>,
+    pub(crate) rows: Vec<Row>,
     updates: u64,
 }
 
@@ -91,7 +91,7 @@ impl<const S: usize, const G: usize, const M: usize, R: RandomSource> Agent<S, G
             + self.observations.len() * (size_of::<[Symbol; S]>() + size_of::<usize>())
             + self.goals.len() * size_of::<Goal<G>>()
     }
-    fn offset(&mut self, obs: Perception<S>) -> usize {
+    pub(crate) fn offset(&mut self, obs: Perception<S>) -> usize {
         *self.observations.entry(obs.symbols).or_insert_with(|| {
             let begin = self.rows.len();
             self.rows
@@ -109,7 +109,7 @@ impl<const S: usize, const G: usize, const M: usize, R: RandomSource> Agent<S, G
             _ => Row::default().greedy(rng),
         }
     }
-    fn learn(
+    pub(crate) fn learn(
         &mut self,
         from: usize,
         to: Option<usize>,

@@ -47,7 +47,7 @@ pub struct RewardUpdates {
 #[derive(Clone, Debug, PartialEq)]
 pub struct PerGoalRewards<const G: usize> {
     goals: Vec<Goal<G>>,
-    entries: Vec<Vec<GoalValue>>,
+    pub(crate) entries: Vec<Vec<GoalValue>>,
     updates: RewardUpdates,
 }
 
@@ -115,7 +115,7 @@ impl<const G: usize> PerGoalRewards<G> {
         self.entries = vec![self.start_values(config.initial_r, config.initial_ir); classifiers];
     }
 
-    fn start_values(&self, r: f64, ir: f64) -> Vec<GoalValue> {
+    pub(crate) fn start_values(&self, r: f64, ir: f64) -> Vec<GoalValue> {
         vec![
             GoalValue {
                 r,

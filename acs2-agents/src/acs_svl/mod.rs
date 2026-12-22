@@ -10,7 +10,7 @@ fn maximum(values: &Predictions) -> Option<f64> {
     values.iter().flatten().copied().reduce(f64::max)
 }
 
-fn greedy(values: &Predictions, rng: &mut dyn RandomSource) -> (usize, f64) {
+pub(crate) fn greedy(values: &Predictions, rng: &mut dyn RandomSource) -> (usize, f64) {
     let Some(best) = maximum(values) else {
         return (rng.gen_range(8), 0.);
     };
