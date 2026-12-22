@@ -214,8 +214,10 @@ class DistanceBoundary(unittest.TestCase):
         ds = {(0, i): i for i in [3, 4, 5]}
         rows = [dict(start=s, success=(d == 4)) for s, d in ds.items()]
         data = {v: {"L": {"starts": rows}} for v in VALUES}
-        with patch("protocols.distances", return_value=ds), patch(
-            "control.distances", return_value=ds
-        ), patch("protocols.accessible", return_value=(set(ds), set(ds))):
+        with (
+            patch("protocols.distances", return_value=ds),
+            patch("control.distances", return_value=ds),
+            patch("protocols.accessible", return_value=(set(ds), set(ds))),
+        ):
             self.assertEqual(eligibility("test", g, 4, "all"), {(0, 3), (0, 4)})
             self.assertEqual(scores("test", g, 4, "all", data)["shared"], 0.5)

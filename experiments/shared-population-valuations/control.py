@@ -8,6 +8,7 @@ from protocols import (
     SEEDS,
     VALUES,
     accessible,
+    check_identity,
     digest,
     distances,
     exclusions,
@@ -148,13 +149,7 @@ def generate(root, ledger, outdir):
         if r["goal"] is None:
             pilot_costs[task, arm] = cost
             evidence = read(folder / "identity.json")
-            require(
-                not evidence["differences"]
-                and not evidence["unshared"]
-                and evidence["rows"] == len(r["targets"])
-                and evidence["pairs"] > 0,
-                "archive identity",
-            )
+            check_identity(evidence, r)
             out["identity"].append(dict(**labels, **evidence, decisions=receipt["decisions"]))
         with source.open("rb") as stream:
             for step in r["targets"]:

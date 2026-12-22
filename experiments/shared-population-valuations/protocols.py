@@ -15,6 +15,7 @@ from design import (
     CONFIG,
     NAMES as NAMES,
     SEEDS,
+    PAIR,
     archive_commit,
     digest,
     identity,
@@ -127,18 +128,39 @@ def compare_archive(rows, r, commit):
     t, a, seed = r["task"], ARMS[r["arm"]], r["seed"]
     ref = references()[t, a, seed]
     expected = archived(t, a, seed)
-    validate(rows, run(t, a, None, seed), commit, diagnostics=True)
+    paired = seed in PAIR
+    for series in (rows, expected):
+        for row in series:
+            for block in row["evaluation_blocks"].values():
+                records = block["starts"]
+                require(isinstance(records, list) if paired else records is None, "archive pair coverage")
+    validate(rows, run(t, a, None, seed), commit, diagnostics=paired)
     evidence = identity(rows, expected, commit, archive_commit(t, a), len(r["targets"]))
     require(not evidence["unshared"], "unexpected archive columns")
     supplement = None
-    if a == A and old(t):
+    if paired and a == A and old(t):
         supplement = diagnostic_sources()[CONFIG[t]["id"], seed]
     return dict(
         evidence,
         source=ref["source"],
         sha256=ref["sha256"],
         supplement=supplement,
-        pairs=sum(len(b["starts"]) for row in rows for b in row["evaluation_blocks"].values()),
+        pairs=sum(len(b["starts"]) for row in rows for b in row["evaluation_blocks"].values())
+        if paired
+        else 0,
+    )
+
+
+def check_identity(evidence, r):
+    expected = len(r["targets"]) * sum(
+        len(universe(r["task"], b)) for b in CONFIG[r["task"]]["evaluation_blocks"]
+    )
+    require(
+        not evidence["differences"]
+        and not evidence["unshared"]
+        and evidence["rows"] == len(r["targets"])
+        and evidence["pairs"] == (expected if r["seed"] in PAIR else 0),
+        "archive identity",
     )
 
 
