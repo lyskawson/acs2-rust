@@ -6536,6 +6536,8 @@ groups and both measures under both training policies. At 30k steps
 without aliasing under G, the nine-maze mean Q advantage over r(g)
 was 27.83 percentage points. The terms in order 2, 3 and 5 were +32.95,
 −3.86 and −1.26 points, or 118.41%, −13.87% and −4.54% of the gap.
+The split follows the registered order of changes, from goal to
+observation_goal, the table and Q. Another order could give other shares.
 The paired interval for 2 minus 3 was +36.81 [36.11, 37.51] points.
 Cell sharing therefore accounts for most of this gap. The other two
 terms offset part of it.
@@ -6547,6 +6549,13 @@ the state values and the other components of the policy unresolved.
 The decision view substitutes true successors while keeping the same set
 of available predictions. It weights ties by the choice rule and excludes
 242 unreachable ordered pairs on Woods101_5 and 392 on Woods102.
+At the final checkpoint with aliasing, on seeds 42–46, reading V at the
+true next perception raises the list's mean share of optimal best moves
+over the 19 mazes from 67.40% to 68.60% under S and from 66.98% to
+68.16% under G, against 83.33% and 84.34% for the table. It lowers the
+share on 6 mazes under S and on 7 under G. Wrong predictions at the
+moment of choice therefore explain a small part of this gap. This does
+not cover predictions during learning, because V is updated through them.
 
 In the 1,920 single-goal controls, shared and goal agree at every checkpoint.
 At 300k on all eligible starts at L, shared reaches 100% on each of the
