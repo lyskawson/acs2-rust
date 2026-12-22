@@ -6470,6 +6470,100 @@ preserved in verified archives. The complete results are in
 generator produced byte-identical files. The cumulative charge
 of 36.444444 CPU-hours includes all attempts and analysis.
 
+## Value sharing on a common ACS2 population
+
+On MazeMA, separating values by observation as well as goal raised final
+test success to 100% in both training arms. A value per goal reached
+66.67% under ACS2 moves and 67.22% under ACS2 r(g) moves. The respective
+paired gains were 33.33 [32.58, 34.09] and 32.78 [31.96, 33.60] percentage
+points. For the two cells (3, 2) and (3, 6), the separated policy chose
+optimal first moves at both cells in 220/220 conflicting goal–seed cases
+in each arm. The goal-only policy did so in 80/220 in each. This supports
+the registered explanation that sharing over cells accounts for the
+remaining MazeMA gap.
+
+The [registration](../experiments/shared-population-valuations/registration.md)
+and [rulings](../experiments/shared-population-valuations/addendum.md) fix
+the scope of the readings. Each of 1,120 runs on 28 mazes, seeds 42–61,
+uses one population. Only the arm's own policy chooses training actions.
+After ALP, the same transition updates a scalar per rule, a value per
+rule and goal, a value per rule and entire perception, a state list and
+an action table. The sparse perception key contains the eight sensors and
+goal. Children inherit entries before deletions shift indices. Frozen
+evaluations use separate streams. The two active policies reproduce
+the archived columns over 9,000 checkpoints, including 1,765,180
+pair records for seeds 42–46. Later seeds have no archive pair records.
+The Q(0.05) and ACS-SVL agent scores come from goal-value-baselines.
+
+### Paired success differences
+
+The primary measure averages checkpoints within seed. The final measure
+uses the last checkpoint. Counts give positive / negative / eligible mazes
+from marginal two-sided 95% paired t intervals across 20 seeds. Only the
+final measure excludes a maze when both means reach 0.99. S denotes
+moves_by_shared and G denotes moves_by_goal. Rows 1–5 use the protocol
+cap L. Rows 6–9 compare whole agents at 100 steps. Q denotes the archived
+Q agent and table denotes the passive Q valuation.
+
+| Difference | Training | No aliasing, primary | No aliasing, final | Aliasing, primary | Aliasing, final |
+|---|---|---|---|---|---|
+| 1. goal − shared | S | 9/0/9 improves | 9/0/9 improves | 19/0/19 improves | 19/0/19 improves |
+| 1. goal − shared | G | 9/0/9 improves | 9/0/9 improves | 19/0/19 improves | 19/0/19 improves |
+| 2. observation_goal − goal | S | 9/0/9 improves | 1/0/1 improves | 19/0/19 improves | 3/1/18 mixed |
+| 2. observation_goal − goal | G | 9/0/9 improves | 1/0/1 improves | 19/0/19 improves | 3/0/18 no clear effect |
+| 3. table − observation_goal | S | 0/8/9 worsens | 0/1/1 worsens | 3/12/19 mixed | 8/3/19 mixed |
+| 3. table − observation_goal | G | 0/8/9 worsens | 0/1/1 worsens | 6/10/19 mixed | 9/3/19 mixed |
+| 4. state_list − table | S | 9/0/9 improves | 1/0/1 improves | 0/18/19 worsens | 0/19/19 worsens |
+| 4. state_list − table | G | 9/0/9 improves | 1/0/1 improves | 1/17/19 mixed | 0/19/19 worsens |
+| 5. Q − table | S | 1/6/9 mixed | 1/0/1 improves | 3/9/19 mixed | 6/2/19 mixed |
+| 5. Q − table | G | 0/3/9 no clear effect | 1/0/1 improves | 0/14/19 worsens | 6/5/19 mixed |
+| 6. r(g) − ACS2 | own | 9/0/9 improves | 9/0/9 improves | 19/0/19 improves | 19/0/19 improves |
+| 7. r(g) − Q | own | 0/9/9 worsens | 0/1/1 worsens | 0/17/19 worsens | 4/8/18 mixed |
+| 8. r(g) − ACS-SVL | own | 0/9/9 worsens | 0/1/1 worsens | 9/7/19 mixed | 17/0/19 improves |
+| 9. ACS-SVL − ACS2 | own | 9/0/9 improves | 9/0/9 improves | 18/0/19 improves | 14/2/19 mixed |
+
+The single eligible maze in the final column without aliasing is MazeMA
+for 2, 7 and 8, and MazeF2 for 3–5. Removing the nine test pairs with untrainable
+perceptions leaves no eligible final maze for 3–5 in that group. A lack
+of clear evidence leaves a directional effect unestablished. Holm over
+all 784 intervals retains 345 positive and 174 negative differences.
+All 53 zero-variance differences have raw mean zero.
+
+### Scope of the results
+
+Separating goals improves success with the same rules and moves in both
+groups and both measures under both training policies. At 30k steps
+without aliasing under G, the nine-maze mean Q advantage over r(g)
+was 27.83 percentage points. The terms in order 2, 3 and 5 were +32.95,
+−3.86 and −1.26 points, or 118.41%, −13.87% and −4.54% of the gap.
+The paired interval for 2 minus 3 was +36.81 [36.11, 37.51] points.
+Cell sharing therefore accounts for most of this gap. The other two
+terms offset part of it.
+
+At the final checkpoint with aliasing, the state list loses to the table
+on all 19 mazes under each training policy. The loss persists with training
+moves held fixed, which implicates valuation. This test leaves prediction,
+the state values and the other components of the policy unresolved.
+The decision view substitutes true successors while keeping the same set
+of available predictions. It weights ties by the choice rule and excludes
+242 unreachable ordered pairs on Woods101_5 and 392 on Woods102.
+
+In the 1,920 single-goal controls, shared and goal agree at every checkpoint.
+At 300k on all eligible starts at L, shared reaches 100% on each of the
+eight specified mazes without aliasing outside MazeMA. This is the scope
+of the one-goal versus many-goal reading. On MazeMA the gain from separating
+observations is 28.09 [27.14, 29.03] points. The registered 100-step means
+retain the 20 eligible pairs without a path. A separate post hoc table
+excludes them.
+
+The [driver and analysis](../experiments/shared-population-valuations/README.md)
+use the [frozen packing plan](../experiments/shared-population-valuations/plan.json).
+Under shared-population-valuations in the WCSS and local result trees,
+`tables/` holds the controls and `stage2/tables/` holds the paired results
+and `figures/index.html`. Two generations matched byte for byte.
+Both packed deliveries have verified copies. The cumulative charge was
+71.770278 CPU-hours including the initial failed export and all analysis.
+
 ## Clippy — the determinism invariants, checked by machine
 
 `clippy.toml` at the workspace root turns two claims this document makes into lints:
