@@ -390,3 +390,83 @@ fn self_transition_uses_quality_after_alp_and_no_change_prediction() {
     assert_eq!(m.shared(1), 90. + 0.05 * (0.95 * (quality * 10.) - 90.));
     assert_eq!(m.value(&s.state), 80. + 0.05 * (0.95 * 80. - 80.));
 }
+
+#[test]
+fn positive_observation_bootstrap_on_self_transition() {
+    for arm in [Arm::Goal, Arm::Shared] {
+        let mut m = model(arm);
+        add(&mut m, 2, 10.);
+        add(&mut m, 2, 90.);
+        let c = m.population.get_mut(0);
+        c.effect.set(0, Token(1));
+        c.q = 0.75;
+        c.num = 3;
+        let s = Step {
+            next_state: p(0, 1),
+            reward: 0.,
+            ..step(false)
+        };
+        m.update(&s, &[0, 1], &[0, 1]);
+        for (i, x) in [13., 93.].into_iter().enumerate() {
+            assert_eq!(entries(&m, i)[3], x + 0.05 * (0.95 * (0.75 * 13.) - x));
+        }
+    }
+}
+
+#[test]
+fn first_sibling_inherits_before_two_lower_indices_shift() {
+    for arm in [Arm::Goal, Arm::Shared] {
+        let mut m = model(arm);
+        for (i, a) in [2, 3, 2, 2, 2, 4].into_iter().enumerate() {
+            add(&mut m, a, 10. * (i + 1) as f64);
+        }
+        for i in [0, 2] {
+            let c = m.population.get_mut(i);
+            c.effect.set(0, Token(9));
+            c.q = 0.101;
+        }
+        m.population.get_mut(4).condition.set(0, Token(0));
+        let before = [1, 3, 4, 5, 3].map(|i| entries(&m, i));
+        let mut set = vec![0, 2, 3, 4];
+        m.alp(&step(false), &mut set, 1);
+        assert_eq!(set, [1, 2, 4]);
+        assert_eq!(m.population.len(), 5);
+        assert_eq!(m.population.get(4).effect.get(0), Token(1));
+        assert!(m.population.get(4).q > 0.525);
+        assert_eq!([0, 1, 2, 3, 4].map(|i| entries(&m, i)), before);
+    }
+}
+
+#[test]
+fn passive_shared_and_observation_ties_follow_rule_shuffle() {
+    let mut m = model(Arm::Goal);
+    for (i, a) in [4, 2, 7, 5, 1].into_iter().enumerate() {
+        add(&mut m, a, [12., 6., 3., 1., 999.][i]);
+        let c = m.population.get_mut(i);
+        c.q = 0.5;
+        c.num = [1, 2, 4, 1, 1][i];
+        if i != 4 {
+            c.effect.set(0, Token(1));
+        }
+        *m.extra[i].entry(0) = [1., 10., 5., 20., 999.][i];
+    }
+    let d = m.decision(&p(0, 1));
+    for (v, winners, score) in [(0, [4, 2, 7], 6.), (2, [2, 7, 5], 10.)] {
+        for a in winners {
+            assert_eq!(d.scores[v][a], Some(score));
+        }
+        for seed in 0..64 {
+            let mut reference = Rng::from_seed(seed);
+            let mut actual = Rng::from_seed(seed);
+            let mut order = [4, 2, 7, 5];
+            acs2_core::support::rng::shuffle(&mut order, &mut reference);
+            let expected = order
+                .into_iter()
+                .rev()
+                .find(|a| winners.contains(a))
+                .unwrap();
+            assert_eq!(d.choose(v, &mut actual), expected);
+            assert_eq!(actual.capture_state(), reference.capture_state());
+        }
+    }
+}

@@ -204,3 +204,18 @@ class Comparisons(unittest.TestCase):
         self.assertEqual(
             group_verdict([dict(row, left_mean=0.99 - 2e-12), dict(row, left_mean=0.4, sign=1)]), "mixed"
         )
+
+
+class DistanceBoundary(unittest.TestCase):
+    def test_inclusive_cap_in_control_mean(self):
+        from unittest.mock import patch
+
+        g = (0, 0)
+        ds = {(0, i): i for i in [3, 4, 5]}
+        rows = [dict(start=s, success=(d == 4)) for s, d in ds.items()]
+        data = {v: {"L": {"starts": rows}} for v in VALUES}
+        with patch("protocols.distances", return_value=ds), patch(
+            "control.distances", return_value=ds
+        ), patch("protocols.accessible", return_value=(set(ds), set(ds))):
+            self.assertEqual(eligibility("test", g, 4, "all"), {(0, 3), (0, 4)})
+            self.assertEqual(scores("test", g, 4, "all", data)["shared"], 0.5)

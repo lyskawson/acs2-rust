@@ -176,3 +176,49 @@ fn missing_predictions_are_not_zero_predictions() {
         .iter()
         .any(|r| r["q"].is_number() && r["predicted"].is_array() && r["scores"][3].is_number()));
 }
+
+#[test]
+fn true_value_uses_actual_successor_even_when_prediction_is_wrong() {
+    let d = distributions(&assignment("mazema", "moves_by_goal"));
+    let rng = |i| ChaChaRandomSource::from_seed_and_stream(42, i);
+    let mut m = Model::new(
+        Arm::Goal,
+        Preset::thesis().config(8),
+        d.training.maze.template.goal_pool(),
+        rng(1),
+    );
+    let mut env = Env::new(
+        &d.training,
+        Task::<8, 2, 10>::environment(&d.training, rng(2)),
+        rng(4),
+    );
+    let mut distinct = false;
+    for episode in 1..=600 {
+        let t = env.steps;
+        env.begin_episode();
+        m.train_episode(&mut env, t);
+        env.end_episode();
+        if episode % 100 != 0 {
+            continue;
+        }
+        let mut bytes = vec![];
+        Frozen::new(&m, &d.test, 42, false).decisions(t, &mut bytes);
+        let maze = &d.test.maze.template;
+        let topology = maze.topology();
+        for row in serde_json::Deserializer::from_slice(&bytes).into_iter::<Value>() {
+            let x = row.unwrap();
+            let start: Cell = serde_json::from_value(x["start"].clone()).unwrap();
+            let goal = maze.goal_at(serde_json::from_value(x["goal"].clone()).unwrap());
+            let next = topology.next_cell(start, x["action"].as_u64().unwrap() as usize);
+            let value = |cell| m.value(&Layout::join(&topology.perception_at(cell), &goal));
+            let expected = value(next);
+            let got = x["v_true"].as_f64().unwrap();
+            assert!((got - expected).abs() < 1e-10);
+            distinct |= expected > 0.
+                && expected != value(start)
+                && x["v_predicted"].is_number()
+                && x["v_predicted"] != x["v_true"];
+        }
+    }
+    assert!(distinct);
+}
