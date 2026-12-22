@@ -61,6 +61,13 @@ class Stops(unittest.TestCase):
                             ("SUBMIT_STOP", self.root / "SUBMIT-STOP.json"), ("ROOT", Path("/lustre/pd03/test"))):
             self.enterContext(patch.object(dispatch, name, value))
 
+    def test_worker_submission_stop_does_not_create_measurement_stop(self):
+        dispatch.SUBMIT_STOP.write_text("{}")
+        with self.assertRaises(dispatch.SubmissionStopped):
+            dispatch.main(["worker", "path", "sha"])
+        self.assertFalse(dispatch.STOP.exists())
+        self.assertEqual(dispatch.SUBMIT_STOP.read_text(), "{}")
+
     def test_failure_origin(self):
         for worker in (False, True):
             with patch.object(dispatch, "worker" if worker else "dispatch", side_effect=OSError("failure")):

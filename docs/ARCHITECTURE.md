@@ -6423,10 +6423,22 @@ respectively.
 
 Without aliasing, state values outside the rules also resolve the conflict
 between goals under the registered criterion. ACS2 r(g) loses to ACS-SVL
-in both measures, with the final verdict resting on MazeMA alone. With
-aliasing, ACS-SVL versus ACS2 is mixed. ACS2 r(g) versus ACS-SVL is mixed
-on the primary score and favors r(g) at the final point. The one remaining
-interval includes zero on Cassandra4x4.
+in both measures, with the final verdict resting on MazeMA alone.
+
+Across the 19 mazes with aliasing, mean final test success is 0.482 for
+ACS-SVL, 0.689 for ACS2 r(g) and 0.732 for Q(0.05). ACS-SVL versus ACS2
+is mixed in both measures. At the final point, ACS-SVL finishes below
+ACS2 on Maze10, MazeE3 and Woods101_5. The paired intervals include zero
+on Littman57, MazeE2, Woods100 and Woods101. ACS2 r(g) versus ACS-SVL
+is mixed on the primary score and favors r(g) at the final point, where
+only the interval for Cassandra4x4 includes zero.
+
+**Post hoc.** On MazeF2, the positive final intervals for ACS2 r(g) minus
+Q(0.05) and tuned Q rest on one test pair, start (1,3) and goal (1,2).
+Training with that goal never starts at (1,3). The only way into (1,3)
+passes through (1,2), where the episode ends. Ordinary Q-learning therefore
+never updates that row at any of the four rates. The all-goals variant
+can update it during episodes with other goals.
 
 All four MazeMA predictions hold. Final success is 100% for Q(0.05) and
 ACS-SVL, 67.22% for ACS2 r(g) and 27.22% for ACS2. Both r(g) contrasts
