@@ -1,8 +1,8 @@
 # Shared population valuations
 
 The [registration](registration.md) fixes the pair protocols, contrasts, predictions
-and stopping point. The execution entry point only accepts the pilot and single-goal
-control. The [replication plan](plan.json) has no authorization or execution path here.
+and stopping point. The execute.py entry point only accepts the pilot and single-goal
+control. The separate grid driver applies the authorization to the [frozen plan](plan.json).
 
 ## Learning and evaluation
 
@@ -87,3 +87,73 @@ field covers the failed export and its records include both submissions.
 python3 -B "$d/reduction.py" start "$revision"
 python3 -B "$d/reduction.py" status "$revision"
 ```
+
+## Multi-goal grid
+
+Apply the [interpretive rulings](addendum.md) with the registration. The plan
+retains its pre-approval status and digest. The stage2 manifests carry the
+approval for 1,064 additional measurements within 220 cumulative CPU-hours.
+The original STOP records, the 119-allocation ledger with one failed export
+and the retained build from 7cda459 are pinned independently. Keep them intact.
+
+The commands below document a single submission. Run only on the clean detached
+TU clone. A second measurement attempt requires explicit authorization.
+
+```sh
+d=experiments/shared-population-valuations
+revision=$(/usr/bin/git -C "$PWD" rev-parse HEAD)
+python3 -B "$d/grid_run.py" start "$revision"
+python3 -B "$d/grid_run.py" status "$revision"
+```
+
+The held two-element scout array covers Maze4 seeds 43 through 47 in each arm.
+All other arrays depend on success of the entire scout array. The analysis
+depends on all measurement arrays. Release the scout only after recording the
+last submission. Group packs with identical time limits and divide 190 slots
+between these groups. Use the stage2 directory for assignments, submissions,
+runs, logs, STOP.json and SUBMIT-STOP.json. Only STOP.json interrupts a running
+process. Charge the old ledger plus the new allocations and reservations.
+
+Check archive identity including all starts for seeds 42 through 46, using
+the older ACS2 supplement where required. For later seeds both archive columns
+must be null. The independent rollout records under values remain available.
+The archive_excerpt.json.gz fixture contains checkpoint 1000 from eight
+archives and one supplement. Each source is relative to tu_runs with its
+original SHA-256. Regenerate on WCSS with archive_excerpt.py on standard output.
+The gate uses the committed excerpt without network access.
+
+## Analysis and delivery
+
+The analysis reads the two verified goal-value-baselines deliveries and the
+pilot manifest on Lustre. Keep multi-goal successes blinded through completion
+of all measurement packs. Use the two own valuations at 100 and the archived
+Q and list policies for comparisons 6 through 9. Use the new rollout records
+and the archived Q records to renormalize test weights for the trainable view.
+Average the available mazes equally within each seed at each checkpoint.
+The time table gives descriptive paired intervals. The paired and intervals
+tables contain the primary and final values, with the full family identified
+by view=all. The groups table names every maze contributing either sign.
+The parts, predictions, separating-goals and decomposition tables implement
+the wording limits. The last table reports ratios of means.
+
+Use moves for tie-weighted optimality among reachable pairs and two-cells
+for first actions on the 11 conflicting MazeMA goals over all blocks.
+The post-hoc-control-100 table alone removes unreachable starts from the
+100-step single-goal means. The figures/index.html gallery links 28 SVG files.
+Each shows both caps and both training policies on the same vertical scale.
+
+Run the study tests from the repository root with the release test binary
+available. Check any streamed tables directory with the one-argument form.
+The three-argument form regenerates into a fresh directory on a compute node
+and compares every output byte with the delivered tables.
+
+```sh
+python3 -B -m unittest discover -s "$d"
+python3 -B "$d/grid_analysis.py" "$tables"
+python3 -B "$d/grid_analysis.py" "$root" "$root/stage2" "$fresh"
+python3 -B experiments/goal-value-baselines/delivery.py "$delivery" "$sha256" "$destination"
+```
+
+Seal after two matching generations. Stream each archive member through the
+verifier and retain the compact tables and identity receipts alongside the
+packed delivery. Verify the final accounting separately after the job ends.
