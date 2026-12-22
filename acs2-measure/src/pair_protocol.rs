@@ -120,7 +120,7 @@ pub fn validate_partition(geometry: &MazeGeometry, configuration: &Value) {
 
 pub struct MazePairTask<E, const G: usize> {
     pub maze: MazeTask<E, G>,
-    starts_by_goal: Vec<Vec<Cell>>,
+    pub(crate) starts_by_goal: Vec<Vec<Cell>>,
     random_floor: f64,
     ceiling: f64,
 }
