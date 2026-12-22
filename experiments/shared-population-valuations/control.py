@@ -134,7 +134,7 @@ def generate(root, ledger, outdir):
         job = int(receipt["job"])
         cost = allocations[job]
         usage = receipt["usage"]
-        labels = dict(**metadata(task), arm=arm, seed=seed, goal=r["goal"])
+        labels = dict(**metadata(task), arm=arm, seed=seed, fixed_goal=r["goal"])
         out["costs"].append(
             dict(
                 **labels,
