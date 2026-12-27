@@ -581,8 +581,9 @@ counts input attributes only; the archived `diag:` lines also count the validati
 - **The composition did not move over 22.8 M trials.** Attributes are chosen almost blindly.
   That is a reading of one run, not a ceiling: at k=135 under `flip` with `u_max` 10 the
   address enrichment stayed near 1 for about 100 M trials and then rose.
-- **Rules are replaced before they are tested.** 61% have been applied at most twice. The
-  action set holds about 19 rules and at least four or five new ones enter per trial.
+- **Rules are replaced before they are tested.** Experience starts at 1 for a copied rule, so
+  a mean of 2.64 is 1.6 applications; 35% of the rules have had none and 61% at most one. The
+  action set holds about 18-19 rules and at least four or five new ones enter per trial.
 - **`u_max` does not bind children.** The `pyalcs` variant generalizes the parent and leaves
   the child with every attribute the parent had. 70% of the rules are above the limit; those
   with 14 or more attributes are 57% of the population and 4% of action-set membership.
