@@ -496,13 +496,13 @@ Three things that cost days before:
 Verified live on 2026-09-11. `./slurm/mpx_status.sh`; logs in `~/mpx_runs/`. **Pull them
 into the repo with `./tools/sync_runs.sh --commit`** — nothing does it automatically.
 
-**Grant: 10,146 h of 20,000 spent on 2026-12-01, so ~9,850 h are available.** The k=264
-chain commits up to 3,000 h of that; the trajectory-utility line now also runs here.
-the blocker on 2026-09-11 but it does not stretch to three k=264 seeds.
+**Grant: 12,284 h of 20,000 spent on 2026-12-28, so ~7,700 h are left.** The k=264 chain
+commits up to about 2,440 h of that (four pending segments and the rest of the running one);
+the trajectory-utility line also runs here.
 
 | Job | State, 2026-09-11 | Why it matters |
 |---|---|---|
-| `k264` (5872532 + 5872872-80) | **segment 5 of 10** (5872875, since 2026-12-04), 89,105,000 trials at 2026-12-12, knowledge 0.0000, reliable 0 since 75.97 M, pop 132,255, 10.5 trials/s, checkpoint 237 MB, 12 d 16 h of segment left. Mean pop over 80-90 M is 131,856 against 130,290 over 70-80 M; the highest so far is 135,389 at 87.86 M. Grant 11,416 h of 20,000 spent. | **The 264-bit run.** `outcome`, `u_max=12`, `EVAL_INTERVAL=5000`, `ACCURACY_EVERY=20`, `RSS_CAP_GB=13`, `CHECKPOINT_EVERY=100000`. Four segments have run clean, each resuming from its checkpoint. Read it by the population and by `reliable`, not by knowledge — see below. |
+| `k264` (5872532 + 5872872-80) | **segment 6 of 10** (5872876, since 2026-12-25 on r22c01b02), 103,475,000 trials at 2026-12-28, knowledge 0.0000, reliable 0 since 75.97 M, pop 133,780, about 12 trials/s, checkpoint 241 MB, 18 d 6 h of segment left. Mean pop is 131,929 over 80-90 M and 132,518 over 90-100 M; the highest measured is 136,158 at 95.58 M. The grid is continuous at 5,000 across all six segments. | **The 264-bit run.** `outcome`, `u_max=12`, `EVAL_INTERVAL=5000`, `ACCURACY_EVERY=20`, `RSS_CAP_GB=13`, `CHECKPOINT_EVERY=100000`. Five segments have run clean, each resuming from its checkpoint. Read it by what its rules are made of, then by the population and `reliable`, not by knowledge — see below. |
 
 It is not checkpointed — it predates the feature, and restarting it to gain resumability
 would throw away a month of trials. The first chained run is k=264.
@@ -560,6 +560,47 @@ Both numbers rest on a peak nobody has observed, so **neither is a forecast**. W
 chain's hard end is **about 2027-04-07** and its reach at current throughput is **~198 M trials**. The
 thesis is due March 2027, so the thesis cannot depend on this run — which is why it is additional
 research. Report the measured boundary if that is what it turns out to be.
+
+### What the k=264 rules are made of, read from two checkpoints (2026-12-28)
+
+The chain logs no diagnostics, so the population itself was read, at 80,618,000 and at
+103,370,000 trials. The reading was done once, outside the repository, and has not been
+reviewed. For a multiplexer the probability that a rule is right when it matches follows
+exactly from its condition, so "true accuracy" below is computed, not sampled. Specificity
+counts input attributes only; the archived `diag:` lines also count the validation attribute.
+
+| | 80.6 M trials | 103.4 M trials |
+|---|---|---|
+| rules | 131,237 | 134,506 |
+| specificity, mean (ideal 9, `u_max` 12) | 15.02 | 15.15, maximum 33 |
+| address bits per rule, against blind choice | 0.471 against 0.455 | 0.476 against 0.459 |
+| experience, mean | 2.65 | 2.64 |
+| correlation of quality with true accuracy | 0.086 | 0.088 |
+| rules with true accuracy of at least 0.6 | 1 | 5, best 0.75 |
+
+- **The composition did not move over 22.8 M trials.** Attributes are chosen almost blindly.
+  That is a reading of one run, not a ceiling: at k=135 under `flip` with `u_max` 10 the
+  address enrichment stayed near 1 for about 100 M trials and then rose.
+- **Rules are replaced before they are tested.** 61% have been applied at most twice. The
+  action set holds about 19 rules and at least four or five new ones enter per trial.
+- **`u_max` does not bind children.** The `pyalcs` variant generalizes the parent and leaves
+  the child with every attribute the parent had. 70% of the rules are above the limit; those
+  with 14 or more attributes are 57% of the population and 4% of action-set membership.
+
+**Address enrichment is an earlier indicator than the population.** In the archived `diag:`
+lines at k=135 it reaches 2 (three points in a row) at 2.0-2.9 M trials in all five `outcome`
+seeds with `u_max` 11, while knowledge reaches 0.99 at 18.7-25.7 M in the four that finished.
+Under `flip` the same moment depends strongly on `u_max`: 200 M trials at 10, 9-28 M at 11,
+3.7-4.9 M at 12, 4.1 M at 13, 12 M at 14, 15 M at 16, and not at all within 9.5 M at 9. So
+`u_max` 12 may be too tight for k=264. That is a hypothesis, and no k=264 run has tested it.
+
+**Throughput is bound by moving rules, not by learning.** A k=264 rule is 7,504 bytes inline
+and each removal shifts every later one. On an M1 with 40,000 such rules one removal takes
+6.3 ms and one scan for matching rules 6.9 ms.
+
+Both checkpoints are kept in `/lustre/pd03/hpc-alelys2099-1784823245/mpx_snapshots/`, outside
+`~/mpx_runs` so that the sync does not pull them. They are for reading only and must never be
+resumed into the chain's path.
 
 ### `eps135_s42b` was killed by the node too, at 518.64 M trials
 
