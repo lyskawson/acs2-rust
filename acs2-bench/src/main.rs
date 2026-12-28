@@ -1,16 +1,17 @@
 use std::time::Instant;
 
 use acs2_bench::{AgentChoice, AgentOptions};
-use acs2_core::acs2er::Acs2ErAgent;
-use acs2_core::action_selection::EpsilonGreedy;
-use acs2_core::agent::Agent;
-use acs2_core::config::Configuration;
-use acs2_core::environment::Environment;
-use acs2_core::rl::MaxFitnessBootstrap;
-use acs2_core::rng::ChaChaRandomSource;
-use acs2_core::trial::LearningAgent;
+use acs2_agents::acs2er::Agent as Acs2ErAgent;
+use acs2_core::learning::action_selection::EpsilonGreedy;
+use acs2_agents::acs2::Agent;
+use acs2_core::support::config::Configuration;
+use acs2_core::ports::environment::Environment;
+use acs2_core::learning::rl::MaxFitnessBootstrap;
+use acs2_core::support::rng::ChaChaRandomSource;
+use acs2_core::trial::{LearningAgent, TruncationMode};
 use acs2_envs::maze::{Maze, MAZE_PERCEPTION_LEN};
-use acs2_envs::maze_data::{geometry_by_id, MazeGeometry, MAZE_GEOMETRIES};
+use acs2_envs::maze::geometries::{geometry_by_id, MazeGeometry};
+use acs2_envs::roles::VALIDATION_MAZES;
 
 const EXPLORE_EPSILON: f64 = 0.8;
 
@@ -29,7 +30,7 @@ struct Options {
 impl Options {
     fn parse() -> Self {
         let mut options = Options {
-            mazes: MAZE_GEOMETRIES.iter().map(|g| g.id.to_string()).collect(),
+            mazes: VALIDATION_MAZES.iter().map(|g| g.id.to_string()).collect(),
             n_exp: 10,
             seed: 42,
             do_ga: false,
@@ -162,7 +163,8 @@ fn run_repeat(geometry: &MazeGeometry, options: &Options, seed: u64) -> RepeatRe
             let mut agent = Agent::<MAZE_PERCEPTION_LEN, _>::new(
                 config,
                 ChaChaRandomSource::from_seed(seed),
-            );
+            )
+            .with_truncation_mode(TruncationMode::Pyalcs);
             run_protocol(&mut agent, &mut env, &selector, options)
         }
         AgentChoice::Acs2Er => {
@@ -170,7 +172,8 @@ fn run_repeat(geometry: &MazeGeometry, options: &Options, seed: u64) -> RepeatRe
                 config,
                 options.agent.replay,
                 ChaChaRandomSource::from_seed(seed),
-            );
+            )
+            .with_truncation_mode(TruncationMode::Pyalcs);
             run_protocol(&mut agent, &mut env, &selector, options)
         }
     }

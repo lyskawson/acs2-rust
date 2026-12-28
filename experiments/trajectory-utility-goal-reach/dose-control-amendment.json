@@ -1,0 +1,272 @@
+{
+  "study": "trajectory-utility-goal-reach",
+  "stage": "registered_before_dose_control_pilot",
+  "draft_sha256": "a08720843bef971b57e3b0a61565317e76eaa7932b1095017524bd980a855216",
+  "earlier_final_plan_sha256": "e7f7f44dcf4e45fdc07a04b60f25d32547385c6ecc5ad653dc0f125f71efa807",
+  "rationale": "Reached goals are admissible only on the stored prefix ending at first reach. The reached arm realizes about 0.19\u20130.26 TU share at the end versus about 0.50 in the unreached arm; shares are stable in magnitude from 10k. In the earlier study both early loss and later gain varied with the TU share. Unreached versus reached therefore mixes goal type and dose. Add a thinned unreached arm.",
+  "prior_seed_42_reads": [
+    "Full rows were checked mechanically for validity, cumulative counts and identities with original archives, including first-decision records and both caps where archived. No new learning-effect, distance-bin, or prediction analysis was computed from those fields.",
+    "Allocation and process costs, utility and extended-evaluation CPU, and peak memory were read for the cost forecast.",
+    "Realized/requested TU shares, fallback totals and route write counts were inspected by the review, including reconciliation of writes per goal and zero reward-carrying TU updates for unreached goals.",
+    "For this amendment only realized TU shares and nominal checkpoint identities were extracted. The largest projected 1k gap was about 0.077; the largest absolute projected gap from 10k was about 0.019. These are extrapolations from thinning the old unreached arm, computed before any matched-arm run."
+  ],
+  "arm": {
+    "agent": "acs2tuher_random_goal_unreached_matched",
+    "label": "acs2tuher_random_goal_unreached_matched_p3of4",
+    "reach_filter": "unreached",
+    "tu_share": "3/4",
+    "archive_identity": null,
+    "counters": true
+  },
+  "dose_control": {
+    "rule": "After TU goal lookup and refresh, force fallback to the original goal with probability q_m only if a goal is assigned. Use a separate seed-derived ChaCha stream, 14. At q_m = 0 do not draw from it. Goal assignment, refresh and the other draw laws are inherited from unreached.",
+    "checkpoint": 100000,
+    "seed": 42,
+    "formula": "q_m = 1 - s_m / u_m",
+    "source_paths": "Relative to the trajectory-utility-goal-reach run root. Each archive digest covers the full row file.",
+    "mazes": {
+      "maze4": {
+        "q_m": 0.48128439426011127,
+        "reached_share": 0.25893333333333335,
+        "unreached_share": 0.4991816912159302,
+        "reached": {
+          "path": "retry/attempts/maze4_acs2tuher_random_goal_reached_p3of4_s42/maze4_c5_pairs_acs2tuher_random_goal_reached_s42/rows.jsonl",
+          "sha256": "04500dc083f6540ec159d69db3b8a87c1005d8052aca4680cb776f6eae6cb5f2"
+        },
+        "unreached": {
+          "path": "retry/attempts/maze4_acs2tuher_random_goal_unreached_p3of4_s42/maze4_c5_pairs_acs2tuher_random_goal_unreached_s42/rows.jsonl",
+          "sha256": "e477d89c00fb2ff331825c3f616547eb81461cccfe098a22c5e7b95f4bd606df"
+        }
+      },
+      "maze5": {
+        "q_m": 0.5136248123862415,
+        "reached_share": 0.24278633828965307,
+        "unreached_share": 0.4991750082499175,
+        "reached": {
+          "path": "retry/attempts/maze5_acs2tuher_random_goal_reached_p3of4_s42/maze5_c8_pairs_acs2tuher_random_goal_reached_s42/rows.jsonl",
+          "sha256": "d20a47d5a5f0068f484cf76b1ffd944ad7dd46c14a23c53dd6eb3030439cb6aa"
+        },
+        "unreached": {
+          "path": "retry/attempts/maze5_acs2tuher_random_goal_unreached_p3of4_s42/maze5_c8_pairs_acs2tuher_random_goal_unreached_s42/rows.jsonl",
+          "sha256": "80cb98b0606f7b497881eaf748b8ea41479376093008c9ef8836293bd2a1b822"
+        }
+      },
+      "maze6": {
+        "q_m": 0.529141610447846,
+        "reached_share": 0.23509961367825633,
+        "unreached_share": 0.4993000419974801,
+        "reached": {
+          "path": "retry/attempts/maze6_acs2tuher_random_goal_reached_p3of4_s42/maze6_c10_pairs_acs2tuher_random_goal_reached_s42/rows.jsonl",
+          "sha256": "b6a1a40092364dcd95319cdd06f5cb718fa97de5abb016b2ffbd7e60d40adb00"
+        },
+        "unreached": {
+          "path": "retry/attempts/maze6_acs2tuher_random_goal_unreached_p3of4_s42/maze6_c10_pairs_acs2tuher_random_goal_unreached_s42/rows.jsonl",
+          "sha256": "9846c9eb56a553c55fa36e4d56f87652bb0331d6cb037971aa4d1eb6a243d8a2"
+        }
+      },
+      "maze7": {
+        "q_m": 0.5313033306780315,
+        "reached_share": 0.2337203062452295,
+        "unreached_share": 0.4986600535978561,
+        "reached": {
+          "path": "retry/attempts/maze7_acs2tuher_random_goal_reached_p3of4_s42/maze7_c10_pairs_acs2tuher_random_goal_reached_s42/rows.jsonl",
+          "sha256": "a36fabdedb9b6e256a6acdce23e1b4a79e2afb5bb8d616f9957be6e6eaf4200c"
+        },
+        "unreached": {
+          "path": "retry/attempts/maze7_acs2tuher_random_goal_unreached_p3of4_s42/maze7_c10_pairs_acs2tuher_random_goal_unreached_s42/rows.jsonl",
+          "sha256": "377718eb7e2100d79b3b0708c34df3acbac0fddc7578cdcbbfccda0f5280b24f"
+        }
+      },
+      "woods14": {
+        "q_m": 0.5974217598931374,
+        "reached_share": 0.2009,
+        "unreached_share": 0.4990334299903343,
+        "reached": {
+          "path": "retry/attempts/woods14_acs2tuher_random_goal_reached_p3of4_s42/woods14_c18_pairs_acs2tuher_random_goal_reached_s42/rows.jsonl",
+          "sha256": "1a5ee0e7f644f50c963cc7085635114a9c6da3e541d2d39d21ec917ec85e10ea"
+        },
+        "unreached": {
+          "path": "retry/attempts/woods14_acs2tuher_random_goal_unreached_p3of4_s42/woods14_c18_pairs_acs2tuher_random_goal_unreached_s42/rows.jsonl",
+          "sha256": "789a34e42019ca971e880500ab7f72da8c084b61357255147069df1cd4d1f612"
+        }
+      },
+      "mazema": {
+        "q_m": 0.5550813556452288,
+        "reached_share": 0.22204556438844725,
+        "unreached_share": 0.49907003719851206,
+        "reached": {
+          "path": "retry/attempts/mazema_acs2tuher_random_goal_reached_p3of4_s42/mazema_c9_pairs_acs2tuher_random_goal_reached_s42/rows.jsonl",
+          "sha256": "b7981fd61aa9ba414fcd23f0fb70f6bd9344ac18446ddf8ce0c8375f7504106c"
+        },
+        "unreached": {
+          "path": "retry/attempts/mazema_acs2tuher_random_goal_unreached_p3of4_s42/mazema_c9_pairs_acs2tuher_random_goal_unreached_s42/rows.jsonl",
+          "sha256": "86379db7b0b4b525b33863f52ddd88f38a9197384cb8413992a227266df70b69"
+        }
+      },
+      "mazea_alcs": {
+        "q_m": 0.4928132314153886,
+        "reached_share": 0.25317666666666666,
+        "unreached_share": 0.4991783744146126,
+        "reached": {
+          "path": "retry/attempts/mazea_alcs_acs2tuher_random_goal_reached_p3of4_s42/mazea_alcs_c6_pairs_acs2tuher_random_goal_reached_s42/rows.jsonl",
+          "sha256": "479660123dc14eb2b53e01bb212394b8fc9eb303f31e32f4c92503d15c5d9a10"
+        },
+        "unreached": {
+          "path": "retry/attempts/mazea_alcs_acs2tuher_random_goal_unreached_p3of4_s42/mazea_alcs_c6_pairs_acs2tuher_random_goal_unreached_s42/rows.jsonl",
+          "sha256": "ea70d66ca41f3117f3c7cdf43c60bd9eec386166ebc02f524fef76d7719333cb"
+        }
+      },
+      "mazef1_alcs": {
+        "q_m": 0.6152333585994803,
+        "reached_share": 0.19209474571920948,
+        "unreached_share": 0.49925,
+        "reached": {
+          "path": "retry/attempts/mazef1_alcs_acs2tuher_random_goal_reached_p3of4_s42/mazef1_alcs_c3_pairs_acs2tuher_random_goal_reached_s42/rows.jsonl",
+          "sha256": "2b0e234b463afe5e48c99cbd04800fc437229d770cfb4454ddb3388e41e6c8f1"
+        },
+        "unreached": {
+          "path": "retry/attempts/mazef1_alcs_acs2tuher_random_goal_unreached_p3of4_s42/mazef1_alcs_c3_pairs_acs2tuher_random_goal_unreached_s42/rows.jsonl",
+          "sha256": "5855055864b2a70900952d725558d7ee6b00fc137e134219f6e90602189f07a5"
+        }
+      },
+      "mazef2_alcs": {
+        "q_m": 0.5774098690994577,
+        "reached_share": 0.21091333333333334,
+        "unreached_share": 0.49909668473297203,
+        "reached": {
+          "path": "retry/attempts/mazef2_alcs_acs2tuher_random_goal_reached_p3of4_s42/mazef2_alcs_c4_pairs_acs2tuher_random_goal_reached_s42/rows.jsonl",
+          "sha256": "0e907d16f3d4d9e1a405fbbc5d6b5624793dfb4d9b4828138f4a29eeda0390d1"
+        },
+        "unreached": {
+          "path": "retry/attempts/mazef2_alcs_acs2tuher_random_goal_unreached_p3of4_s42/mazef2_alcs_c4_pairs_acs2tuher_random_goal_unreached_s42/rows.jsonl",
+          "sha256": "288efefc3671c00900cc1231bfbda1054baa725a3ca1925eaecc88efe96b8ce8"
+        }
+      }
+    }
+  },
+  "counters": {
+    "rename": {
+      "old": "goal_reach.reward_updates",
+      "new": "goal_reach.reward_carrying_updates"
+    },
+    "reward_carrying_updates": "Per-classifier goal-value writes on transitions entering the update goal. The legacy trajectory_utility.diagnostics.reward_updates still counts all reward-estimate writes by realized route.",
+    "forced_tu_fallbacks": "Count forced fallbacks separately, include them in TU fallback totals, and count their updates on the realized original route. Earlier rows have zero forced fallbacks by construction."
+  },
+  "analysis": {
+    "contrasts": [
+      [
+        "acs2tuher_random_goal_unreached_matched_p3of4",
+        "acs2tuher_random_goal_reached_p3of4"
+      ],
+      [
+        "acs2tuher_random_goal_unreached_p3of4",
+        "acs2tuher_random_goal_unreached_matched_p3of4"
+      ]
+    ],
+    "contrast_scope": "Paired over 20 seeds, two-sided marginal 95 percent t(19), per maze, for the primary measure and the final point at the registered cap. Use the original labels and verdicts.",
+    "distance": {
+      "contrasts": [
+        [
+          "acs2tuher_random_goal_unreached_matched_p3of4",
+          "acs2tuher_random_goal_reached_p3of4"
+        ],
+        [
+          "acs2tuher_random_goal_unreached_p3of4",
+          "acs2tuher_random_goal_unreached_matched_p3of4"
+        ]
+      ],
+      "seeds": [
+        42,
+        43,
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50,
+        51,
+        52,
+        53,
+        54,
+        55,
+        56,
+        57,
+        58,
+        59,
+        60,
+        61
+      ],
+      "df": 19,
+      "archived_comparison": [
+        "acs2tuher_random_goal_unreached_matched_p3of4",
+        "acs2er_episodic_per_goal_reward"
+      ],
+      "archived_seeds": [
+        42,
+        43,
+        44,
+        45,
+        46
+      ],
+      "archived_df": 4
+    },
+    "predictions": {
+      "G5": {
+        "contrast": [
+          "acs2tuher_random_goal_unreached_matched_p3of4",
+          "acs2tuher_random_goal_reached_p3of4"
+        ],
+        "measure": "success",
+        "checkpoints": [
+          100000
+        ],
+        "bins": [
+          "5-6",
+          "7+"
+        ],
+        "sign": "positive"
+      },
+      "G6": {
+        "contrast": [
+          "acs2tuher_random_goal_reached_p3of4",
+          "acs2tuher_random_goal_unreached_matched_p3of4"
+        ],
+        "measure": "F",
+        "checkpoints": [
+          3000,
+          10000
+        ],
+        "bins": [
+          "1-2"
+        ],
+        "sign": "positive"
+      }
+    },
+    "reporting": "Keep G1\u2013G4. Report G5 with G1 and G6 with G3, with realized shares beside them. Report the 1k distance contrast descriptively. Keep all prior descriptive measures and add forced fallbacks and the matched minus reached realized share at every checkpoint."
+  },
+  "pilot": {
+    "seed": 42,
+    "cells": 45,
+    "full_budget": true,
+    "max_running_jobs": 40,
+    "cpu_hour_limit_including_reservations": 10,
+    "historical_spent_seconds": 4642,
+    "historical_accounting_sha256": {
+      "retry/accounting.psv": "a3bf494e5a2dbe99a95af7f6e44c98a41e78313982fbdbd0a4c4bf86d788ec07",
+      "retry/earlier-accounting.psv": "7b1ec501f5cc618384e2dc9e9a1831011333da19e2674e56b2d00be5952f80c3"
+    },
+    "reservation_seconds": 17100,
+    "limits": "Use the original per-maze wall limits for all five arms, including matched.",
+    "measure": "Build once for the 45 pilot and 855 remaining cells. Require identity of the four original arms at all checkpoints, including all counters after the rename; compare forced fallbacks to zero. Repeat both original archive identities. Require absolute matched minus reached share at most 0.03 at every checkpoint at or beyond 10k on every maze; stop on any violation."
+  },
+  "forecast": {
+    "runs": 900,
+    "remaining_runs": 855,
+    "attempt_spread": 1.8,
+    "overhead_seconds": 120,
+    "cumulative_stage_2_cpu_hour_limit": 150,
+    "rule": "Keep the registered model and base the matched arm on its own pilot process and allocation costs."
+  },
+  "authorization": "Register the amended final plan after the pilot. Stage 2 requires explicit approval even if the forecast fits the stated cumulative cap."
+}

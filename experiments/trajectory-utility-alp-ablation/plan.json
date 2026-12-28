@@ -1,0 +1,239 @@
+{
+  "study": "trajectory-utility-alp-ablation",
+  "stage": "draft_before_pilot",
+  "sources_sha256": {
+    "per-goal-reward-ablation/plan.json": "7d9606634a9b114922c84c77d9acea358964ebe5e0e3ff27b590b3713684ac66",
+    "per-goal-reward-ablation/maze-names.json": "0a671a76ced00a7982d82098270f9f5c9d75b73db7df05efc89b019cd3670a69",
+    "per-goal-reward-ablation/pair-protocol.json": "752475b6b7da145dd6e2f644ec857693491576726facf65979ad068f21412b3f",
+    "trajectory-utility-measures/plan.json": "b1a174ed1b875c076decf177acadecae53a228ad5707011e425ec42db96be29d",
+    "trajectory-utility-proportions/final-plan.json": "db5c71750b28996460996d832c98cb2b8c26ff9ac6b9ca36862c2a44a3a1bdcc",
+    "trajectory-utility-adaptive-share/plan.json": "30529a9a39babe271cfb20d8e7c26c3af2c0921c8aa1c595a6bac0965801b26e",
+    "trajectory-utility-pair-decisions/plan.json": "0284fef61fae016c74866e227a7be146cb8af366380298ec59132b6457b63de4"
+  },
+  "archive_metadata_sha256": {
+    "trajectory-utility-measures/registered-analysis/full-index.json": "cbb4d25c8dda0b505306811452fd7cb7b5daa88e1fe026495be531c19242d1de",
+    "trajectory-utility-measures/registered-analysis/run-costs.csv": "4b98277e243466e730bb7b3d0e0538fb4408874d684c7641ecace42d4063aeab"
+  },
+  "base": {
+    "agent": "acs2her_shortened_per_goal_reward",
+    "measure": "acs2tuher_random_goal",
+    "tu_share_among_copy_requests": 0.5,
+    "route_probabilities": [
+      "original 1/3",
+      "hindsight 1/3",
+      "TU 1/3"
+    ],
+    "fallback": "Use the original goal on an inadmissible copy.",
+    "draws_per_environment_step_after_warmup": 3,
+    "candidates": 8,
+    "refresh_steps": 2000
+  },
+  "learning": {
+    "all_draws": "One per-goal RL step, including an empty action set. On the realized goal use reward and gamma times the maximum q*r over next-state matches anticipating change, with zero bootstrap when terminal. Update r, ir and the update flag in the action set.",
+    "original_hindsight_and_fallbacks": "S+1 full ALP followed by RL in every arm.",
+    "realized_TU_copies": {
+      "acs2tuher_random_goal": "Full ALP and then RL on the TU goal, using the existing S+1 learning path.",
+      "acs2tuher_random_goal_values_only": "RL only using the current population with the TU goal in both perceptions. Change only TU-goal r, ir and update flags in the action set. Count an empty action set.",
+      "acs2tuher_random_goal_episode_goal_alp": "Run the same ALP as an original draw of the stored transition with its episode goal in both perceptions. Then form the action and next-state match sets on the resulting population for the TU goal and perform its RL."
+    }
+  },
+  "arms": [
+    "acs2tuher_random_goal_values_only",
+    "acs2tuher_random_goal_episode_goal_alp"
+  ],
+  "references": {
+    "acs2tuher_random_goal": "trajectory-utility-measures, lambda 1/2, both groups",
+    "acs2her_shortened_per_goal_reward": "per-goal-reward-ablation, both groups"
+  },
+  "protocol": {
+    "mazes": 28,
+    "definition": "Inherit 6b and adaptive-share maze names, aliasing groups, pair splits, caps, budgets, checkpoints and knowledge.",
+    "training_cap": "registered",
+    "evaluation": "read-only",
+    "test_caps": [
+      "registered",
+      100
+    ],
+    "seeds": [
+      42,
+      43,
+      44,
+      45,
+      46,
+      47,
+      48,
+      49,
+      50,
+      51,
+      52,
+      53,
+      54,
+      55,
+      56,
+      57,
+      58,
+      59,
+      60,
+      61
+    ],
+    "per_pair_test_seeds": [
+      42,
+      43,
+      44,
+      45,
+      46,
+      47,
+      48,
+      49,
+      50,
+      51,
+      52,
+      53,
+      54,
+      55,
+      56,
+      57,
+      58,
+      59,
+      60,
+      61
+    ],
+    "new_runs": 1120,
+    "remaining_runs": 1064
+  },
+  "diagnostics": {
+    "cumulative": [
+      "requested and realized route shares beside one another",
+      "fallbacks by requested route",
+      "RL steps by kind including empty values-only sets",
+      "ALP steps, expected and unexpected cases, inserted children and covering classifiers, added numerosity on existing classifiers, and removals by realized route",
+      "unchanged goal-reach and write-distance counters"
+    ],
+    "checkpoint_population": "Classifier count and numerosity, total and for conditions specifying at least one goal attribute.",
+    "identity": "Toggling diagnostics preserves all learning fields, registered outputs and streams.",
+    "numerosity": "The current ALP insertion helper handles subsumption and duplicates by increasing quality. It adds zero numerosity to existing classifiers."
+  },
+  "analysis": {
+    "registered_cap": {
+      "contrasts": [
+        [
+          "acs2tuher_random_goal",
+          "acs2tuher_random_goal_values_only"
+        ],
+        [
+          "acs2tuher_random_goal",
+          "acs2tuher_random_goal_episode_goal_alp"
+        ],
+        [
+          "acs2tuher_random_goal_episode_goal_alp",
+          "acs2tuher_random_goal_values_only"
+        ],
+        [
+          "acs2tuher_random_goal_values_only",
+          "acs2her_shortened_per_goal_reward"
+        ]
+      ],
+      "pairing": "Per maze, over 20 paired seeds, marginal two-sided 95% t(19).",
+      "primary": "Equal-weight mean test success over registered checkpoints within seed.",
+      "final": "Last checkpoint test success.",
+      "verdicts": "Use the ablation labels and verdicts applied in 6b and adaptive share.",
+      "decomposition": "Check that contrast 1 equals contrasts 2 plus 3 in each seed."
+    },
+    "cap_100": "Only contrast 3, both groups, same rules. Full step pilot seeds 42–46 only as a descriptive t(4) summary.",
+    "dose": "At every checkpoint show requested and realized shares. From 10k, compare each new arm's mean realized TU share over the 20 seeds with archived full step per maze and checkpoint. If absolute difference exceeds 0.03, include the difference and mark every contrast involving that arm and maze as confounded by dose. A dose-matched control requires author approval.",
+    "time_view": "Descriptive. Four contrasts in test success and knowledge by group and checkpoint. Average within seed across group mazes, then use t(19).",
+    "distance_view": {
+      "definitions": "trajectory-utility-pair-decisions F, signed value error and success",
+      "bins": [
+        "1–2",
+        "3–4",
+        "5–6",
+        "7+"
+      ],
+      "contrast_3": "20 seeds, t(19)",
+      "contrasts_1_2_4": "42–46, t(4), where archive pair records exist"
+    },
+    "readings": [
+      "ALP helps or hurts only when contrast 1 improves or worsens, respectively.",
+      "Attribute an effect to the goal ALP sees only when contrast 2 improves or worsens.",
+      "Attribute an effect to the amount of ALP only when contrast 3 improves or worsens.",
+      "Say the gain over S+1 does not need TU-copy ALP only when contrast 4 improves.",
+      "Use counts for mixed and single-maze verdicts. For no clear effect, say not shown.",
+      "Statements from views and diagnostics are descriptions or hypotheses."
+    ],
+    "descriptive": [
+      "success at each cap",
+      "mean steps against the shortest path",
+      "speed to 0.95 and to S+1 final mean",
+      "median process CPU ratio to S+1, including full-step pilot seeds 42–46",
+      "peak memory",
+      "diagnostics for both new arms and full-step pilot"
+    ],
+    "figures": "Success and knowledge with S+1 and archived full step.",
+    "post_hoc": "Label all other analyses post hoc."
+  },
+  "pilot": {
+    "new_arm_seeds": [
+      42
+    ],
+    "full_arm_seeds": [
+      42,
+      43,
+      44,
+      45,
+      46
+    ],
+    "runs": 196,
+    "identity": "Compare all shared registered fields and per-pair records directly with the original 6a archives in binary64. Any difference stops the study.",
+    "report": [
+      "cost",
+      "identity",
+      "realized shares",
+      "learning-step counts",
+      "diagnostics"
+    ],
+    "cpu_hour_limit_including_reservations": 250,
+    "partition": "lem-cpu-normal",
+    "max_running_jobs": 40,
+    "max_submitted_jobs_including_mpx": 500,
+    "time_limit_rule": "Ceiling to a minute of 1.80 times maximum 6a full-step measurement allocation seconds per maze plus 120 seconds.",
+    "full_budget_limit_seconds": {
+      "cassandra4x4_alcs": 3840,
+      "littman57_alcs": 240,
+      "littman89_alcs": 480,
+      "maze10_alcs": 360,
+      "maze4": 420,
+      "maze5": 600,
+      "maze6": 660,
+      "maze7": 660,
+      "maze7_alcs": 300,
+      "mazea_alcs": 300,
+      "mazeb_alcs": 1020,
+      "mazed_alcs": 600,
+      "mazee1_alcs": 9360,
+      "mazee2_alcs": 23040,
+      "mazee3_alcs": 25920,
+      "mazef1_alcs": 240,
+      "mazef2_alcs": 240,
+      "mazef3_alcs": 240,
+      "mazef4_alcs": 300,
+      "mazema": 240,
+      "miyazakia_alcs": 3480,
+      "miyazakib_alcs": 2160,
+      "woods100_alcs": 180,
+      "woods101_5_alcs": 540,
+      "woods101_alcs": 300,
+      "woods102_alcs": 660,
+      "woods14": 300,
+      "woods1_alcs": 960
+    },
+    "build_limit_seconds": 1200,
+    "memory_mib": 2048,
+    "submission": "Use a pinned TU clone and one x86_64-unknown-linux-musl binary through the pilot and grid. Place runs on Lustre. Record storage before each wave, check grant and run sbatch --test-only before each submission."
+  },
+  "forecast": {
+    "attempt_spread": 1.8,
+    "wave_dependency": "Create each afterok link before SLURM forgets its predecessor. Use a held gate where needed to fit the 500-position account limit including MPX."
+  },
+  "stage_2": "Register the final plan and obtain explicit approval with a CPU-hour limit before any further runs. Commit and test the execution, recovery, identity, accounting, analysis, views, figures and output verification in this study before reporting. Regenerate tables byte for byte from the committed code."
+}

@@ -6,7 +6,7 @@ anything else**, because the cluster rules below belong to one of them:
 | line | what it is | branch | its live state |
 |---|---|---|---|
 | **MPX scaling** | multiplexer sizes past the literature's 135 bits, on WCSS | `feature/mpx264` | `docs/AGENT_HANDOFF.md` |
-| **Trajectory utility** | the thesis core: goal and experience selection, ACS2HER/TU | `feature/trajectory-utility` | its own notes, outside the checkout |
+| **Trajectory utility** | the thesis core: goal and experience selection, ACS2HER/TU | `feature/trajectory-utility` | `~/Desktop/acs2-notatki/tu-stan.md`, outside the checkout |
 
 MPX scaling is additional research, not the thesis. If nobody told you which line you are
 on, ask before touching anything.
@@ -26,6 +26,10 @@ built, `reports/MPX_final.md` the scientific narrative.
 English. Personal study notes, one-off reports and anything written for the user rather
 than for the work are kept outside the checkout. Do not add a document here that only a
 human learner would read.
+
+`AGENTS.md` is a symlink to this file, so Codex and Claude read the same rules. Edit
+`CLAUDE.md` only; a tool that writes through `AGENTS.md` can replace the link with a copy
+that then drifts.
 
 ## Sync the cluster runs — MPX line only, and do it without being asked
 
@@ -52,18 +56,42 @@ and are worth archiving.
 ## Gates — before any change to the core
 
 ```bash
-cargo test --workspace --release          # 102 tests, including reach regressions
+cargo test --workspace --release          # 102 on feature/mpx264, 465 on feature/trajectory-utility
 uv run --project tools python -B -m unittest discover -s tools -p 'test_*.py'  # 47 tests
 cargo build --release --bin acs2-bench
 ./target/release/acs2-bench               # P9 maze: learning columns byte-identical
+cargo clean --release -p acs2-core -p acs2-envs -p acs2-bench
+cargo clippy --workspace --all-targets --release
 ```
 
 Compare columns 1-7 of `reports/bench_rust.csv` against the committed version. The
 last three are wall-clock and are expected to differ between machines; restore the
 file afterwards so timing noise is not committed.
 
-Anything touching the measured path goes behind a flag whose default preserves
-current behaviour.
+Clippy runs where `clippy.toml` exists. It forbids `HashMap`/`HashSet` and the float
+functions Rust documents as non-deterministic. Clean first: cargo replays cached
+diagnostics and does not treat `clippy.toml` as an input. The baseline is 22 warnings in
+files older than `clippy.toml`; new code adds none.
+
+**Defaults give the corrected behaviour.** pyalcs is the validation oracle, not the
+definition of this implementation. Where pyalcs is wrong, the default here is right, and
+pyalcs behaviour exists only as a mode that the validation tools select explicitly:
+P8, P11, the maze-parity tests and `acs2-bench` (P9). Those stay byte-identical without
+any change to how they are invoked. Truncated episodes bootstrap from the next state by
+default (`acs2-agents/src/acs2/mod.rs`, `acs2-core/src/trial.rs`, `acs2-agents/src/acs2er/mod.rs`); terminated episodes bootstrap 0.
+`TruncationMode::Pyalcs` explicitly preserves bootstrap 0 on truncation for validation.
+
+Parameters are not behaviours. `Configuration` defaults stay as they are, because the
+checkpoint identity embeds them, and every experiment states its parameters explicitly.
+
+A default change in the shared core must meet two conditions:
+
+- it is inert for the MPX line (show why) or agreed with that line;
+- it leaves `Configuration`, `ReplaySample` and the checkpoint codec unchanged.
+
+This replaces the older rule, "behind a flag whose default preserves current
+behaviour", which `docs/AGENT_HANDOFF.md` §11 still quotes. The §2 P9 invariant is met
+through the validation mode.
 
 One-off reports — code reviews, fix summaries, handover notes for a single task — are
 not committed. `reports/` holds measurements; a document *about* the repository is not
@@ -76,15 +104,22 @@ the file. The commits and the docs they corrected are the durable record.
 - No comments in code.
 - Idiomatic Rust, SOLID, injected RNG, determinism from the seed.
 - Commit and push after each completed group, to your own line's branch.
+- Name new directories, files, modules and documentation sections by what they contain or
+  measure, never by a work plan's phase numbers; phase labels belong in commit messages and in
+  notes outside the checkout.
+- Each new learning agent lives in its own module directory, with its variants inside it;
+  mechanisms used by several agents stay in the shared crates.
 - **An agent's own parameters belong in its own type, never in `Configuration`.**
   `checkpoint_identity` embeds the whole `Configuration` and a resume asserts on it, so a
   new field there invalidates every existing checkpoint and would end the running k=264
-  chain. `ReplayConfiguration` in `acs2-core/src/acs2er/replay.rs` is the pattern to copy;
+  chain. `ReplayConfiguration` in `acs2-agents/src/acs2er/replay.rs` is the pattern to copy;
   §5 of the handoff has the live identity string to compare against.
 - **Only the MPX line submits to the cluster** unless the user opens it to the other line.
   Do not submit, cancel or rebuild there on a line that was not opened — a rebuild reaches
   every pending segment that has not started yet. The job limits are per account and shared:
   **500 submitted, 250 running.** A line submitting in waves has to leave the other room.
+  Each authorised line works from its own clone, leaves the chain's build untouched
+  and checks the shared grant before submitting.
 - Experiments run on the cluster, never on the user's laptop — it overheats. Test
   gates locally are fine.
 - **Check the grant before submitting anything.** `sshare -U -u alelys2099 -o

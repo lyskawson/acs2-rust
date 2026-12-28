@@ -101,7 +101,7 @@ uv run python run_pyalcs_maze.py Maze4-v0 2>/dev/null | grep -E "===|summary|###
 `dump_acs2er_differential.py` is the oracle for the ACS2ER (experience replay)
 agent. It runs the unmodified pyalcs `ACS2ER` explore loop on a deterministic
 environment and emits `fixtures/acs2er_differential.json`, consumed by
-`acs2-core/tests/p11_acs2er_differential.rs`.
+`acs2-agents/tests/acs2er_differential.rs`.
 
 ```bash
 uv run python dump_acs2er_differential.py
@@ -127,3 +127,35 @@ the gate configuration uses `theta_i = 0` so the count must stay at 0.
   port (P7).
 - gym 0.23 prints a NumPy-2.0 deprecation banner and "Overriding environment"
   registration warnings on stderr. Both are harmless.
+
+## Goal-maze parity and knowledge fixtures
+
+After `uv sync --locked`, run `uv run python -B dump_goal_maze_references.py`.
+This writes only the additive `fixtures/goal_maze_probes.json` (Maze6, MazeF3, MazeB)
+and `fixtures/maze_knowledge.json` (all geometry variants, pyalcs knowledge multisets
+and networkx shortest distances). It leaves the original maze and episode fixtures
+unchanged. Geometry source comparisons, native caps and uninitializable native
+classes are explicit in the fixture; see ARCHITECTURE.md's GoalMaze sections.
+
+## HandEye parity and knowledge fixture
+
+Run `uv run python -B dump_hand_eye_references.py` after the locked baseline sync.
+`fixtures/hand_eye.json` exhausts reachable states and six actions at grids 3, 4 and 5,
+with `note_in_hand=True`, plus the original knowledge multisets and BFS distances.
+
+## Taxi parity fixture
+
+The baseline additionally pins `pygame==2.6.1`, required by gym 0.23's toy-text imports
+without rendering. Run `uv run python -B dump_taxi_references.py` after sync.
+`fixtures/taxi.json` contains all 3000 transition-table probes, 300 equally probable
+initial tuples and shortest distances for the 125 physical states and four goals.
+
+## Exact random-policy success
+
+`uv run python -B compute_random_policy.py --out /tmp/tu-random-policy.json` counts
+absorbing-state action sequences with integers and outputs exact fractions plus decimal
+views for the research mazes, BitFlipping 4–16, HandEye 3–5 and Taxi. It uses the committed
+reference kernels and each task's exact start distribution, including half-held HandEye.
+Output must be outside the checkout. From the repository root, run
+`baseline/.venv/bin/python -B -m unittest baseline/test_random_policy.py` for its four
+independent analytical oracles. See ARCHITECTURE.md for the table and recurrence.

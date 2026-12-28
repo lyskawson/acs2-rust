@@ -1,14 +1,14 @@
 use std::collections::BTreeSet;
 
-use acs2_core::alp::expected_case;
-use acs2_core::classifier::Classifier;
-use acs2_core::condition::Condition;
-use acs2_core::config::{AlpGenVariant, Configuration};
-use acs2_core::effect::Effect;
-use acs2_core::mark::Mark;
-use acs2_core::perception::Perception;
-use acs2_core::rng::{ChaChaRandomSource, RandomSource};
-use acs2_core::symbol::Symbol;
+use acs2_core::learning::alp::expected_case;
+use acs2_core::representation::classifier::Classifier;
+use acs2_core::representation::condition::Condition;
+use acs2_core::support::config::{AlpGenVariant, Configuration};
+use acs2_core::representation::effect::Effect;
+use acs2_core::representation::mark::Mark;
+use acs2_core::representation::perception::Perception;
+use acs2_core::support::rng::{ChaChaRandomSource, RandomSource};
+use acs2_core::representation::symbol::Symbol;
 
 const W: Symbol = Symbol::Wildcard;
 
@@ -71,6 +71,27 @@ fn pyalcs_variant_generalizes_parent_and_leaves_child_specialized() {
         child.condition.specificity() >= 3,
         "pyalcs child must remain fully specialized (never generalized by the branch)"
     );
+}
+
+#[test]
+fn pyalcs_finite_u_max_changes_only_the_parent_before_child_specialization() {
+    let p0 = Perception::new([token(1), token(1), token(1), token(1)]);
+    for limit in 1..=4 {
+        for seed in 0..64 {
+            let mut parent = over_specialized_classifier();
+            let child = expected_case(
+                &mut parent,
+                &p0,
+                10,
+                &config_with(AlpGenVariant::Pyalcs, limit),
+                &mut ChaChaRandomSource::from_seed(seed),
+            )
+            .unwrap();
+            assert_eq!(parent.condition.specificity(), 3.min((limit - 1) as usize));
+            assert_eq!(child.condition.specificity(), 4);
+            assert_eq!(child.condition.symbols[3], token(1));
+        }
+    }
 }
 
 #[test]
