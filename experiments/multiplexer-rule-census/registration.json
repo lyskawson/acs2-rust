@@ -1,0 +1,19 @@
+{
+  "study": "multiplexer-rule-census",
+  "experiment_cpu_hours": 300,
+  "sample_inputs": 50000,
+  "sample_seed": 1836087345,
+  "learning": {"epsilon": 0.8, "ga": true, "variant": "pyalcs", "base": "Configuration::mpx()"},
+  "snapshots": [120000, 250000, 500000, 1000000, 1500000, 2000000, 2500000, 3000000, 4000000, 6000000, 10000000, 20000000],
+  "groups": [
+    {"k":37, "encodings":["flip","outcome"], "seeds":[42,43,44,45,46,47,48,49,50,51], "u":7, "grid":6000, "max_trials":null, "lineage":[42,43,44], "save":[], "pack":5, "hours":3},
+    {"k":70, "encodings":["flip","outcome"], "seeds":[42,43,44,45,46,47,48,49,50,51], "u":8, "grid":60000, "max_trials":100000000, "lineage":[42,43,44], "save":[42,43,44], "pack":1, "hours":7},
+    {"k":135, "encodings":["outcome"], "seeds":[42,43,45,46], "u":11, "grid":120000, "max_trials":null, "lineage":[], "save":[42,43,45,46], "pack":1, "hours":30}
+  ],
+  "archived_TK": {
+    "37_flip":[678000,1116000,882000],
+    "70_flip":[17880000,17820000,44580000,21300000,66420000],
+    "70_outcome":[4680000,62340000,10260000],
+    "135_outcome":[43200000,46800000,55560000,30240000]
+  }
+}
