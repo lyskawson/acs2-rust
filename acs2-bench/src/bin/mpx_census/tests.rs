@@ -27,11 +27,14 @@ fn compare<const N: usize, const W: usize>(seed: u64, enc: Encoding, steps: u64,
     let env = || Multiplexer::<N>::with_encoding(Box::new(rng()), enc);
     let (mut env1, mut env2) = (env(), env());
     let mut oracle = Agent::<N, _>::new(c.clone(), rng());
+    let temp = std::env::temp_dir().join(format!("mpx-log-{}-{N}-{seed}", std::process::id()));
+    std::fs::create_dir(&temp).unwrap();
+    let mut sample = super::measure::Sample::new::<N>(enc, 503);
     let mut engine = Engine::<W>::new(
         c,
         N - 1,
         rng(),
-        Events::new(control_bits_for(N), None, false),
+        Events::new(control_bits_for(N), Some(&temp), true),
     );
     let selector = EpsilonGreedy {
         number_of_possible_actions: 2,
@@ -42,6 +45,17 @@ fn compare<const N: usize, const W: usize>(seed: u64, enc: Encoding, steps: u64,
         engine.trial(&mut env2, t);
         assert_eq!(engine.pop.len(), oracle.population().len(), "at {t}");
         if t < 15 || t % 997 == 0 || t == steps {
+            let row = super::measure::census(
+                &engine.pop,
+                t,
+                control_bits_for(N),
+                N - 1,
+                u as usize,
+                true,
+            );
+            assert_eq!(row["rules"], oracle.population().len());
+            let _ = sample.evaluate(&engine.pop, true);
+            let _ = engine.log.interval();
             let original = RunState {
                 identity: "test".into(),
                 eval_interval: 6000,
@@ -100,6 +114,19 @@ fn compare<const N: usize, const W: usize>(seed: u64, enc: Encoding, steps: u64,
             }
         }
     }
+    engine.log.finish();
+    for file in ["lineage.zst", "turnover.zst"] {
+        let path = temp.join(file);
+        assert!(std::process::Command::new("zstd")
+            .arg("-qt")
+            .arg(&path)
+            .status()
+            .unwrap()
+            .success());
+        assert!(std::fs::metadata(&path).unwrap().len() > 50);
+        std::fs::remove_file(path).unwrap();
+    }
+    std::fs::remove_dir(temp).unwrap();
 }
 
 #[test]

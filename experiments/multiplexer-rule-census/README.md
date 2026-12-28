@@ -33,3 +33,62 @@ to T99, and thereafter, retaining event order if T99 comes first. The interval e
 at an event belongs to the preceding period. Report the first three-point stretch
 with Pearson r >= .2 as a descriptive reference together with raw r and band counts.
 No significance test or decision on a later stopping rule.
+
+## Reproduction
+
+Build the pinned clone with `cargo build --locked --release --target x86_64-unknown-linux-musl --bin mpx_census`.
+Run `python3 -B experiments/multiplexer-rule-census/batch.py submit ROOT` only for an
+authorized first submission with a fresh result root. The code checks the full initial
+reservation, shared queue and grant and uses the grid command builder. The checks
+bracket the arrays. The first reads both reference snapshots under ROOT/../../mpx_snapshots.
+The second reads the 1.5 M checkpoint of the 135-bit seed 42. A failed real task
+records STOP, invalid dependencies leave the queue. Never repeat the first submission
+to recover work. Reconcile all allocated and reserved seconds first.
+
+The binary takes a single JSON argument as in the task's allocation.json or options.json.
+Use `mode=inspect` with k, seed, encoding, input, grid and u for a read-only sealed
+checkpoint, or `mode=resume` with an absolute max_trials for the comparison. Resume
+is restricted to unfinished MPX learning checks with no evaluation debt. It never
+publishes origin-dependent statistics. Checkpoints lack lineage and the initial
+experience of each resident. Run in an empty output directory. Original full-state
+serialization is applied in batches of 256 with a whole-stream checksum. The binary
+rejects inputs outside the MPX alphabet and relies on its constant initial validation.
+A condition uses two masks (specified and one) and a mark one per symbol. Position k
+represents the fixed validation symbol separately from input statistics. Physical
+slots are reused. The matching index rejects conflicts by literal, and the survivors
+are sorted by monotonically increasing proposal ID. All evaluation uses separate RNGs.
+
+## Output dictionary
+
+Each census.jsonl line has absolute trial, exact post-trial peak so far and first time
+of 50 simultaneously reliable rules. Knowledge and accuracy are null off their grid.
+Histograms are indexed by count, by floor(100 x) for probability, and by experience
+bands 0, 1, 2, 3–5, 6–20, 21–100, 101+. Stats put the whole population before the
+bands and preserve null correlations. Each turnover array covers (previous trial, trial].
+The last death histogram bin is 100 or more. Applications retain the uncapped sum.
+An inserted macro can die in its birth trial. Micro decrements are recorded separately.
+
+Both zstd streams store unsigned base-128 little-endian varints. Each turnover trial
+starts with cover, expected, unexpected, genetic proposals, subsumed, identical,
+quality death, deletion death, micro decrement, empty and duplicate GA proposals.
+For each macro death read 2 × applications plus 1 for action-set deletion, 0 for quality.
+To recover insertions subtract absorptions and the two GA filters from proposals.
+Every lineage event starts with tag, trial, ID. Tags 0–3 are proposals with first
+parent, second parent (0 for absent), address before copying, after mutation, and at
+birth. Address state stores the specified mask in the low byte, values in the high
+byte, bit 0 for the first address input. Tags 4–5 carry the recipient ID, 6–7
+applications at death, 9–10 zero or the duplicate target, 11 old and new address on
+parent generalization, 12 address at first reliability for the first 50, 13 insertion
+without a payload. An identical GA target can be marked and gain no numerosity.
+An absorption links to a recipient, without changing its structural parents. Genetic
+births record a second parent only when crossed. Report changes relative to the copied
+parent, splitting mutation and crossover. Lifetimes of survivors are lower bounds.
+
+Compile history.rs with rustc --edition 2021 -O. For each lineage run pipe its output
+with the compressed history as the sole argument into ROOT/../families/RUN.csv. The
+first pass identifies the complete structural ancestry. The next checks every event
+and retains family, sibling and incoming absorption records. Then run
+`python3 -B experiments/multiplexer-rule-census/analyze.py ROOT TABLE_DIRECTORY`.
+Run history.rs tests with rustc --edition 2021 --test. The Python suite is discoverable
+by unittest. Rebuilds of the packed engine should repeat the old-agent differential
+tests, full sealed comparisons, and archive checks.
