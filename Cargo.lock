@@ -21,6 +21,8 @@ dependencies = [
  "acs2-core",
  "acs2-envs",
  "libc",
+ "serde_json",
+ "sha2",
 ]
 
 [[package]]

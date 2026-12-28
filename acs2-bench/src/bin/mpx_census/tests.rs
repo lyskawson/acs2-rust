@@ -1,0 +1,314 @@
+use super::{checkpoint, engine::*, events::*, storage::*};
+use acs2_agents::acs2::Agent;
+use acs2_core::{
+    checkpoint::{
+        codec::{self, RunState},
+        Checkpointed,
+    },
+    learning::{action_selection::EpsilonGreedy, rl::MaxFitnessBootstrap},
+    representation::{classifier::Classifier, symbol::Symbol},
+    support::{
+        config::Configuration,
+        rng::{ChaChaRandomSource, RandomSource},
+    },
+    trial::LearningAgent,
+};
+use acs2_envs::multiplexer::{control_bits_for, Encoding, Multiplexer};
+
+fn compare<const N: usize, const W: usize>(seed: u64, enc: Encoding, steps: u64, u: u32) {
+    let initial = if enc == Encoding::Flip { b'0' } else { b'2' };
+    let c = Configuration {
+        epsilon: 0.8,
+        do_ga: true,
+        u_max: u,
+        ..Configuration::mpx()
+    };
+    let rng = || ChaChaRandomSource::from_seed(seed);
+    let env = || Multiplexer::<N>::with_encoding(Box::new(rng()), enc);
+    let (mut env1, mut env2) = (env(), env());
+    let mut oracle = Agent::<N, _>::new(c.clone(), rng());
+    let mut engine = Engine::<W>::new(
+        c,
+        N - 1,
+        rng(),
+        Events::new(control_bits_for(N), None, false),
+    );
+    let selector = EpsilonGreedy {
+        number_of_possible_actions: 2,
+        epsilon: 0.8,
+    };
+    for t in 1..=steps {
+        oracle.run_explore_trial(&mut env1, &selector, &MaxFitnessBootstrap, t - 1);
+        engine.trial(&mut env2, t);
+        assert_eq!(engine.pop.len(), oracle.population().len(), "at {t}");
+        if t < 15 || t % 997 == 0 || t == steps {
+            let original = RunState {
+                identity: "test".into(),
+                eval_interval: 6000,
+                trials_used: t,
+                time: t,
+                trials_since_eval: t % 6000,
+                peak_macro_population: 0,
+                peak_rss_bytes: 0,
+                wall_seconds: 0.,
+                final_knowledge: 0.,
+                knowledge_trials: None,
+                verdict: None,
+                env_rng: env1.rng().capture_state().unwrap(),
+                agent: oracle.capture(),
+            };
+            let expected = codec::render(&original);
+            let mut packed = original;
+            packed.env_rng = env2.rng().capture_state().unwrap();
+            packed.agent.rng = engine.rng.capture_state().unwrap();
+            packed.agent.population = engine
+                .pop
+                .ordered()
+                .iter()
+                .map(|r| r.expand(initial))
+                .collect();
+            assert_eq!(
+                engine.log.reliable as usize,
+                oracle.population().reliable_count(0.9)
+            );
+            let actual = codec::render(&packed);
+            if actual != expected {
+                let (i, (a, b)) = actual
+                    .lines()
+                    .zip(expected.lines())
+                    .enumerate()
+                    .find(|(_, (a, b))| a != b)
+                    .unwrap();
+                panic!("at {t}, line {i}: {a} versus {b}")
+            }
+            if t == steps {
+                let path = std::env::temp_dir()
+                    .join(format!("oracle-{}-{N}-{seed}.ckpt", std::process::id()));
+                packed.agent.population.clear();
+                checkpoint::save(&path, &packed, &engine, initial);
+                assert!(std::fs::read_to_string(&path).unwrap() == expected);
+                let mut other = Engine::<W>::new(
+                    engine.c.clone(),
+                    N - 1,
+                    rng(),
+                    Events::new(control_bits_for(N), None, false),
+                );
+                let head = checkpoint::load::<N, W>(&path, &mut other, initial);
+                checkpoint::save(&path, &head, &other, initial);
+                assert!(std::fs::read_to_string(&path).unwrap() == expected);
+                std::fs::remove_file(path).unwrap();
+            }
+        }
+    }
+}
+
+#[test]
+fn same_full_checkpoints() {
+    for enc in [Encoding::Flip, Encoding::Outcome] {
+        compare::<7, 1>(19, enc, 8000, 3);
+        compare::<38, 1>(42, enc, 3000, 7);
+        compare::<71, 2>(43, enc, 1500, 8);
+        compare::<136, 3>(42, enc, 700, 11);
+    }
+}
+#[test]
+fn holes_keep_birth_order() {
+    let mut pop = Store::<1>::new(6);
+    for id in 1..=69 {
+        let mut r = Rule::cover(0, None, 6, 1, &Configuration::mpx());
+        r.id = id;
+        pop.insert(r);
+    }
+    pop.remove(3);
+    pop.remove(1);
+    let mut r = pop.rules[0];
+    r.id = 70;
+    pop.insert(r);
+    let mut hits = vec![];
+    pop.matches(Bits::EMPTY, &mut hits);
+    let ids: Vec<_> = (1..=70).filter(|i| ![2, 4].contains(i)).collect();
+    assert_eq!(
+        hits.iter().map(|&i| pop.rules[i].id).collect::<Vec<_>>(),
+        ids
+    );
+    assert_eq!(pop.ordered().iter().map(|r| r.id).collect::<Vec<_>>(), ids);
+}
+#[test]
+fn mark_keeps_both_values_and_validation() {
+    let mut cl = Classifier::<71>::covering(0, 7, &Configuration::mpx());
+    cl.effect.set(70, Symbol::Token(b'0'));
+    for i in [0, 63, 64, 69] {
+        cl.mark.attributes[i].extend([Symbol::Token(b'0'), Symbol::Token(b'1')]);
+    }
+    cl.mark.attributes[70].insert(Symbol::Token(b'2'));
+    assert_eq!(Rule::<2>::pack(&cl, b'2').expand::<71>(b'2').mark, cl.mark);
+}
+#[test]
+#[should_panic(expected = "non-binary MPX input")]
+fn reject_maze_symbols() {
+    let mut cl = Classifier::<7>::covering(0, 1, &Configuration::mpx());
+    cl.condition.set(2, Symbol::Token(b'F'));
+    Rule::<1>::pack(&cl, b'0');
+}
+
+#[test]
+fn addressed_contradiction_and_validation() {
+    use super::measure::{census, exact};
+    let mut r = Rule::<1>::cover(0, Some(b'1'), 6, 1, &Configuration::mpx());
+    r.id = 1;
+    r.cond.mask.set(0);
+    r.cond.ones.set(0);
+    r.cond.mask.set(4);
+    r.cond.ones.set(4);
+    assert_eq!(exact(&r, 2), 0.25);
+    r.cond.mask.set(5);
+    assert_eq!(exact(&r, 2), 0.5);
+    r.cond.ones.set(5);
+    r.effect = None;
+    assert_eq!(exact(&r, 2), 1.);
+    let mut p = Store::new(6);
+    p.insert(r);
+    let row = census(&p, 100002, 2, 6, 3, true);
+    for (key, x) in [
+        ("specificity", 3.),
+        ("address", 1.),
+        ("E", 1.),
+        ("validation", 1.),
+        ("idle", 1.),
+        ("over_u", 0.),
+    ] {
+        assert_eq!(row[key], x)
+    }
+    assert!(row["stats"][0]["r"].is_null());
+}
+
+#[test]
+fn proper_subset_tiers_and_no_double_count() {
+    use super::measure::removable;
+    let mut r = Rule::<1>::cover(0, Some(b'1'), 6, 1, &Configuration::mpx());
+    r.cond.mask.set(0);
+    r.cond.mask.set(2);
+    let mut s = r;
+    s.cond.forget(2);
+    s.exp = 21;
+    s.q = 0.91;
+    let counts = |r, s| {
+        removable(&[&r, &s, &s], 2, 6)
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|x| x["n"].as_u64().unwrap())
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(counts(r, s), [1, 1, 1, 1]);
+    assert_eq!(counts(s, s), [0; 4]);
+    s.q = 0.9;
+    assert_eq!(counts(r, s), [1, 1, 1, 0]);
+    s.mark[0].set(1);
+    assert_eq!(counts(r, s), [1, 1, 0, 0]);
+    s.exp = 20;
+    assert_eq!(counts(r, s), [1, 0, 0, 0]);
+    let mut other = r;
+    other.cond.forget(6);
+    other.cond.mask.set(1);
+    assert_eq!(counts(other, s), [0; 4]);
+    other = r;
+    other.action = 1;
+    assert_eq!(counts(other, s), [0; 4]);
+    other = r;
+    other.effect = Some(b'0');
+    assert_eq!(counts(other, s), [0; 4]);
+    other = r;
+    other.cond.ones.set(0);
+    assert_eq!(counts(other, s), [0; 4]);
+    s.cond.forget(0);
+    s.cond.mask.set(3);
+    assert_eq!(counts(r, s), [0; 4]);
+}
+
+#[test]
+fn independent_evaluation_matches_transition_walk() {
+    use super::measure::{Sample, SEED};
+    use acs2_core::{
+        learning::action_selection::{ActionSelector, BestAction},
+        representation::population::Population,
+        support::knowledge::anticipation_fraction,
+    };
+    use acs2_envs::multiplexer::{sampled_transitions, transition_is_correct};
+    for enc in [Encoding::Flip, Encoding::Outcome] {
+        let mut p = Store::<1>::new(6);
+        for id in 1..=7 {
+            let mut r = Rule::cover(
+                id as usize % 2,
+                if id < 5 {
+                    Some(b'1')
+                } else if enc == Encoding::Flip {
+                    None
+                } else {
+                    Some(b'0')
+                },
+                6,
+                1,
+                &Configuration::mpx(),
+            );
+            r.id = id;
+            r.q = if id == 1 { 0.9 } else { 0.95 };
+            r.r = 1.;
+            r.cond.mask.set(id as usize % 6);
+            p.insert(r);
+        }
+        let plain = Population::<7>::from_classifiers(
+            p.ordered()
+                .iter()
+                .map(|r| r.expand(if enc == Encoding::Flip { b'0' } else { b'2' }))
+                .collect(),
+        );
+        let transitions = || sampled_transitions::<7>(503, SEED, enc);
+        let knowledge = anticipation_fraction(&plain, 0.9, transitions());
+        let mut rng = ChaChaRandomSource::from_seed(SEED);
+        let greedy = BestAction {
+            number_of_possible_actions: 2,
+        };
+        let correct = transitions()
+            .iter()
+            .step_by(2)
+            .filter(|tr| {
+                let matched = plain.form_match_set(&tr.p0);
+                greedy.select(&plain, &matched, &mut rng) == usize::from(!transition_is_correct(tr))
+            })
+            .count();
+        let mut sample = Sample::new::<7>(enc, 503);
+        assert!(knowledge > 0. && knowledge < 1.);
+        assert_eq!(sample.evaluate(&p, false), (knowledge, None));
+        for _ in 0..2 {
+            assert_eq!(
+                sample.evaluate(&p, true),
+                (knowledge, Some(correct as f64 / 503.))
+            )
+        }
+    }
+}
+#[test]
+fn death_clock_and_pearson_variance() {
+    let mut ev = Events::new(2, None, false);
+    let mut r = Rule::<1>::cover(0, None, 6, 1, &Configuration::mpx());
+    r.id = 1;
+    r.exp = 2;
+    ev.died(r, QUALITY);
+    let mut s = r.copy(5);
+    s.exp = 2;
+    s.id = 2;
+    s.q = 0.8;
+    s.effect = Some(b'1');
+    ev.died(s, DELETED);
+    assert_eq!(ev.applications, [2, 1]);
+    r.cond.mask.set(0);
+    r.cond.mask.set(1);
+    r.cond.mask.set(2);
+    s.cond = r.cond;
+    let mut pop = Store::new(6);
+    pop.insert(r);
+    pop.insert(s);
+    let row = super::measure::census(&pop, 6, 2, 6, 4, false);
+    assert!((row["stats"][0]["r"].as_f64().unwrap() - 1.).abs() < 1e-12);
+}

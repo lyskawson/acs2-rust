@@ -8,6 +8,8 @@ acs2-agents = { path = "../acs2-agents" }
 acs2-core = { path = "../acs2-core" }
 acs2-envs = { path = "../acs2-envs" }
 libc = "0.2"
+sha2 = "0.10.9"
+serde_json = "1"
 
 [[test]]
 name = "reach_regressions"
