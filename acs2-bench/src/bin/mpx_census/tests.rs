@@ -339,3 +339,73 @@ fn death_clock_and_pearson_variance() {
     let row = super::measure::census(&pop, 6, 2, 6, 4, false);
     assert!((row["stats"][0]["r"].as_f64().unwrap() - 1.).abs() < 1e-12);
 }
+
+#[test]
+fn shared_index_key_does_not_imply_literal_coverage() {
+    use super::measure::removable;
+    let mut s = Rule::<1>::cover(0, Some(b'1'), 6, 1, &Configuration::mpx());
+    s.cond.mask.set(0);
+    let mut r = s;
+    r.cond.forget(6);
+    r.cond.mask.set(1);
+    r.cond.mask.set(2);
+    let filler = Rule::<1>::cover(1, Some(b'1'), 6, 1, &Configuration::mpx());
+    let result = removable(&[&s, &r, &filler, &filler], 2, 6);
+    assert_eq!(result[0]["n"], 0);
+}
+
+#[test]
+fn indexed_counts_equal_pairwise_literal_test() {
+    use super::measure::removable;
+    let mut rng = ChaChaRandomSource::from_seed(72);
+    let mut rules = vec![];
+    for _ in 0..350 {
+        let mut r = Rule::<1>::cover(
+            rng.gen_range(2),
+            Some(b'0' + rng.gen_range(2) as u8),
+            6,
+            1,
+            &Configuration::mpx(),
+        );
+        if rng.gen_bool(0.5) {
+            r.cond.forget(6)
+        }
+        for i in 0..6 {
+            if rng.gen_bool(0.65) {
+                r.cond.mask.set(i);
+                if rng.gen_bool(0.5) {
+                    r.cond.ones.set(i)
+                }
+            }
+        }
+        r.exp = rng.gen_range(46) as u32;
+        r.q = if rng.gen_bool(0.5) { 0.91 } else { 0.9 };
+        if rng.gen_bool(0.4) {
+            r.mark[0].set(1)
+        }
+        rules.push(r);
+    }
+    let plain: Vec<Classifier<7>> = rules.iter().map(|r| r.expand(b'2')).collect();
+    let result = removable(&rules.iter().collect::<Vec<_>>(), 2, 6);
+    for tier in 0..4 {
+        let n = plain
+            .iter()
+            .filter(|r| {
+                plain.iter().any(|s| {
+                    s.effect == r.effect
+                        && s.action == r.action
+                        && s.condition != r.condition
+                        && (0..7).all(|i| {
+                            s.condition.get(i).is_wildcard()
+                                || s.condition.get(i) == r.condition.get(i)
+                        })
+                        && (tier < 1 || s.exp > 20)
+                        && (tier < 2 || !s.is_marked())
+                        && (tier < 3 || s.q > 0.9)
+                })
+            })
+            .count();
+        assert!(n > 0 && n < plain.len());
+        assert_eq!(result[tier]["n"], n);
+    }
+}
