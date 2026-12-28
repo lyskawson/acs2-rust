@@ -101,6 +101,32 @@ fn trace<R: Read>(bytes: &mut Bytes<R>, wanted: &BTreeSet<u64>, mut out: impl Wr
     counts
 }
 
+fn turnover<R: Read>(bytes: &mut Bytes<R>, points: &[u64]) {
+    let mut previous = 0;
+    for &end in points {
+        assert!(end > previous);
+        let mut counts = [0u64; 11];
+        let mut applications = [0u64; 2];
+        for _ in previous..end {
+            let trial: [u64; 11] = std::array::from_fn(|_| number(bytes));
+            for (c, n) in counts.iter_mut().zip(trial) {
+                *c += n
+            }
+            let mut deaths = [0u64; 2];
+            for _ in 0..trial[6] + trial[7] {
+                let x = number(bytes);
+                let j = (x & 1) as usize;
+                applications[j] += x / 2;
+                deaths[j] += 1;
+            }
+            assert_eq!(deaths, trial[6..8]);
+        }
+        println!("[{end},{counts:?},{applications:?}]");
+        previous = end;
+    }
+    assert!(bytes.next().is_none());
+}
+
 fn main() {
     let path = std::env::args().nth(1).unwrap();
     let open = || {
@@ -113,6 +139,12 @@ fn main() {
         (child, data)
     };
     let (mut child, mut bytes) = open();
+    if let Some(grid) = std::env::args().nth(2) {
+        let points: Vec<u64> = grid.split(',').map(|x| x.parse().unwrap()).collect();
+        turnover(&mut bytes, &points);
+        assert!(child.wait().unwrap().success());
+        return;
+    }
     let mut roots = vec![];
     let mut parents = vec![[0, 0]];
     while let Some((tag, _, id, data)) = event(&mut bytes) {

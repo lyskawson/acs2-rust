@@ -92,3 +92,8 @@ and retains family, sibling and incoming absorption records. Then run
 Run history.rs tests with rustc --edition 2021 --test. The Python suite is discoverable
 by unittest. Rebuilds of the packed engine should repeat the old-agent differential
 tests, full sealed comparisons, and archive checks.
+
+History also accepts a turnover.zst path and a comma-separated grid. In that mode
+it checks both death counts on every trial and emits independent interval counts
+and sums of applications. audit.py runs both checks, verifies the input digests
+and extracts the families in one array task per registered pack.
