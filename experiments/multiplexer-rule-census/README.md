@@ -97,3 +97,18 @@ History also accepts a turnover.zst path and a comma-separated grid. In that mod
 it checks both death counts on every trial and emits independent interval counts
 and sums of applications. audit.py runs both checks, verifies the input digests
 and extracts the families in one array task per registered pack.
+
+## Forecast assumptions
+
+forecast.py takes TABLE_DIRECTORY and ROOT. It applies separate reference distributions
+to each size and encoding. The per-run time scenario uses the largest measured elapsed
+cost in the stratum, including observations and saves. The memory scenario starts at
+maximum measured RSS. Hold population fixed for unmeasured settings except when raising
+the action-set threshold or specificity cap. For capacity planning allow twice the
+population at twice theta_as and twice per additional unit of u_max. Scale time and
+memory linearly with that factor. These are explicit stress assumptions, with no
+measured response of the population or stopping time to a change. At 264 extrapolate
+the 20,000-trial compact training rate at the observed population to 20 M trials.
+The 264 reference peak column denotes the starting count. This extrapolation excludes
+additional census and evaluation costs. Confirm T(2) at the third point before stopping,
+then date it back to the first. No treatment was run.
