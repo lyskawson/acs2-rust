@@ -1650,6 +1650,106 @@ correct and was caught only by running a real chain through the parser.
 changes it without `--checkpoint-allow-eval-change` — or the stitched series carries two
 sampling rates and trials-to-success stops meaning anything.
 
+## Compact multiplexer learning and rule census
+
+The separate [mpx_census binary](../acs2-bench/src/bin/mpx_census/main.rs)
+implements single-step ACS2 for MPX with the pyalcs variant. The ordinary agents
+still use the original classifier slice. A slot in the packed store holds the
+condition mask, its values and a mark mask per input symbol. Validation has its
+own position and its initial value is fixed by the encoding. Each literal indexes
+a rejection bitset over slots. Reusing slots and occasionally compacting the store
+preserve learning order because the agent sorts matches by proposal ID. In-place
+parent generalization updates the index. The sampled evaluator transposes the
+same 50,000 inputs, preserving both the ordered tie candidates and the private
+selection stream. External IDs track both parents of a crossover, filtered proposals,
+absorption targets, edits and deaths. Checkpoints use the original codec in chunks.
+A checkpoint alone lacks birth origins and ancestry.
+
+### Resume and archive controls
+
+The [study](../experiments/multiplexer-rule-census/README.md) measured commit
+`ced39f1` on Lem, using musl. On a single AMD EPYC 9554 node we ran the pinned
+`mpx_reach_9c737da` and the packed binary sequentially. Both 20,000-trial comparisons
+verified the seals and matched the rendered bytes after excluding only peak RSS,
+wall and checksum. This includes every mark, population order, RNG state and clock.
+The timings include loading and saving. The reference process was stopped at its
+first completed save. RSS denotes process peak, independent of the inherited peak
+recorded in the checkpoint.
+
+| k | Start trial | Rules | Reference / compact s | Speedup | Reference / compact MB |
+|---|---:|---:|---:|---:|---:|
+| 264 | 103,370,000 | 134,506 | 1121.14 / 10.84 | 103.4× | 3497.6 / 63.1 |
+| 135 | 1,500,000 | 72,515 | 492.93 / 3.19 | 154.6× | 979.1 / 27.0 |
+
+The second starting state comes from outcome seed 42. The archived runs retained
+logs only. All 15 specified end trials and final reliable counts matched, as did
+population size, reliable count and knowledge at the printed precision on 5,553
+trajectory points at 70 and 135. The three 37-bit log entries have no explicit
+grid. Their repeats used 6,000. Differential tests also exercise both encodings
+with active measurements and compressed histories against the ordinary agent.
+
+### Timing of enrichment and sampled success
+
+Each macro contributes once. E divides total specified address bits by total
+input specificity times a/k. Historical diag population specificity includes the
+validation symbol. This census excludes it and measures it separately. The exact
+rule accuracy averages over compatible addresses, counting a specified contradiction
+as zero and unknown data as one half. T2 and T99 date the first of three consecutive
+observations with E ≥ 2 and sampled greedy accuracy ≥ .99 respectively. TK dates
+the first sample with knowledge 1. The clocks use different grids and reflect
+observations, with no interpolation. Outcome is diagnostic. Only flip supports
+comparison with conventional MPX.
+
+All 44 runs reached TK. The table gives medians in millions of trials. Pair counts
+compare T2 with the indicated clock within each group. They give concordant,
+reversed and tied pairs, counting any tie once.
+
+| k | Encoding | Seeds | T2 | T99 | TK | TK range | vs T99 | vs TK |
+|---|---|---|---:|---:|---:|---|---|---|
+| 37 | flip | 42–51 | .174 | .570 | .912 | .678–1.116 | 36/4/5 | 29/14/2 |
+| 37 | outcome | 42–51 | .060 | .261 | .558 | .384–.732 | 17/13/15 | 17/15/13 |
+| 70 | flip | 42–51 | 1.17 | 17.25 | 22.23 | 14.04–66.42 | 19/23/3 | 22/20/3 |
+| 70 | outcome | 42–51 | .300 | 2.67 | 5.16 | 4.02–62.34 | 17/23/5 | 19/22/4 |
+| 135 | outcome | 42,43,45,46 | 2.22 | 15.12 | 45.00 | 30.24–55.56 | 0/5/1 | 3/2/1 |
+
+Among T2, the post-trial population peak, 50 simultaneously reliable rules,
+accuracy above .55 and positive knowledge, the first observed event differed
+by group. At 37 flip the peak came first six times and accuracy three times,
+with one accuracy/knowledge tie. At 37 outcome accuracy came first nine times
+with one such tie. At 70 flip knowledge was first eight times and the peak twice.
+Knowledge was first in every 70 and 135 outcome run. For 135, 50 reliable rules
+preceded T2 only for seed 42. Dropping extra checkpoint-only points at 70 changes
+one T2, outcome seed 43 from .25 M to .27 M. It turns one reversed pair into a tie
+against each clock.
+
+Across all three intervals split at T2 and T99, expected-case proposals were
+the most frequent origin in each run. Action-set deletion accounted for over
+99.99% of macro deaths in each interval. At 135 the median across seeds of mean
+applications at death was 3.00, 3.00 and 2.92 in order. The first three-point
+stretch of quality versus exact accuracy with Pearson r ≥ .2 began at .84–1.32 M
+there. This threshold is descriptive. Among seeds 42–44 the median longest path
+from covering to the first 50 distinct reliable IDs was 13 generations in each
+37-bit encoding, 33 at 70 flip and 49 at 70 outcome. The history includes address
+losses on the surviving parent, even when the child retained those bits.
+
+### Strict coverage at saved populations
+
+A cover must agree on action and effect and have a strict subset of the literals
+including validation. At 70 flip seed 43, 2 M trials, covers with experience above
+20 reached 1,137 of 3,394 rules (33.50%). One marked rule specifying only validation
+covered 1,132 of them. The 1,137 rules averaged 1.415 address bits and .538 exact
+accuracy. Requiring unmarked covers left zero at that point. The largest shares
+with experience above 20 were 2.01% for 70 outcome and 1.71% for 135 outcome.
+Through 3 M the maximum at 135 was .32%. Requiring unmarked covers kept every
+saved 70 and 135 share below .72%. These statements concern saved points alone.
+
+For the 264-bit snapshots at 80,618,000 and 103,370,000 trials the respective
+E values were 1.0334 and 1.0363, with correlations .0861 and .0880. Strict coverage
+counts were 15,562 and 15,815, then 92 and 153 with experience above 20, and zero
+in both stricter tiers. Neither reading establishes a limit on future learning.
+The study charged 2.117222 CPU-hours for the registered runs. Verification and
+gates are accounted separately. The branch does not install this binary for the chain.
+
 ## Goal port
 
 Added on `feature/trajectory-utility`. HER, trajectory utility and every agent compared with
