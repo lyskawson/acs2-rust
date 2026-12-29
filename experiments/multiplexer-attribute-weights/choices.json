@@ -1,0 +1,118 @@
+{
+  "A": {
+    "37_flip": {
+      "arm": "beta_0.1",
+      "u": 7,
+      "metric": "TK",
+      "median": 544500.0,
+      "TK": 10,
+      "n": 10
+    },
+    "70_flip": {
+      "arm": "epsilon_1.0",
+      "u": 8,
+      "metric": "TK",
+      "median": 8600000.0,
+      "TK": 10,
+      "n": 10
+    },
+    "135_flip": {
+      "arm": "eps1_u13",
+      "u": 13,
+      "metric": "TK",
+      "median": 125900000,
+      "TK": 5,
+      "n": 5
+    },
+    "37_outcome": {
+      "arm": "beta_0.1",
+      "u": 7,
+      "metric": "TK",
+      "median": 355500.0,
+      "TK": 10,
+      "n": 10
+    },
+    "70_outcome": {
+      "arm": "beta_0.1",
+      "u": 8,
+      "metric": "TK",
+      "median": 2930000.0,
+      "TK": 10,
+      "n": 10
+    },
+    "135_outcome": {
+      "arm": "u12",
+      "u": 12,
+      "metric": "TK",
+      "median": 34550000.0,
+      "TK": 10,
+      "n": 10
+    }
+  },
+  "B": {
+    "37_flip": {
+      "arm": "full_u6",
+      "u": 6,
+      "metric": "TK",
+      "median": 31500.0,
+      "TK": 10,
+      "n": 10
+    },
+    "70_flip": {
+      "arm": "full_u7",
+      "u": 7,
+      "metric": "TK",
+      "median": 110000.0,
+      "TK": 10,
+      "n": 10
+    },
+    "135_flip": {
+      "arm": "full_u9",
+      "u": 9,
+      "metric": "TK",
+      "median": 410000.0,
+      "TK": 10,
+      "n": 10
+    },
+    "264_flip": {
+      "arm": "full_u10",
+      "u": 10,
+      "metric": "TK",
+      "median": 1800000,
+      "TK": 5,
+      "n": 5
+    },
+    "37_outcome": {
+      "arm": "full_u6",
+      "u": 6,
+      "metric": "TK",
+      "median": 31500.0,
+      "TK": 10,
+      "n": 10
+    },
+    "70_outcome": {
+      "arm": "full_u7",
+      "u": 7,
+      "metric": "TK",
+      "median": 95000.0,
+      "TK": 10,
+      "n": 10
+    },
+    "135_outcome": {
+      "arm": "full_u10",
+      "u": 10,
+      "metric": "TK",
+      "median": 310000.0,
+      "TK": 10,
+      "n": 10
+    },
+    "264_outcome": {
+      "arm": "full_u11",
+      "u": 11,
+      "metric": "TK",
+      "median": 1050000,
+      "TK": 5,
+      "n": 5
+    }
+  }
+}
