@@ -57,6 +57,18 @@ def pilot_groups():
     return groups
 
 
+def registered_groups(choices):
+    rows=list(registered(choices))
+    def gate(r):
+        return r['k']==264 and r['encoding']=='flip' and r['arm']=='full'
+    groups={'criterion':allocate([r for r in rows if gate(r)],3,15),
+            'comparison':allocate([r for r in rows if r['part']=='registered' and not gate(r)],10,390)}
+    for k in REG['registered']['if_C2']:
+        groups[f'large{k}']=allocate([r for r in rows if r['k']==k],5,605,['criterion'])
+    check_assignments(groups,rows)
+    return groups
+
+
 def check_assignments(groups,runs):
     rows=[r for g in groups.values() for task in g['tasks'] for r in task]
     if Counter(map(key,rows))!=Counter(map(key,runs)) or len(set(map(key,rows)))!=len(runs):
@@ -73,6 +85,8 @@ def manifest(stage):
         groups=pilot_groups()
     elif stage=='registered':
         choices=read(HERE/'choices.json')
+        if sha(BIN)!=read(HERE/'implementation.json')['musl_sha256']:
+            raise ValueError('learning executable differs from pilot')
         if not proceed(choices) or list(registered(choices))!=read(HERE/'runs.json'):
             raise ValueError('unregistered runs')
         groups=registered_groups(choices)
@@ -108,6 +122,10 @@ def balance(base):
 
 def submit(root,stage,prior=()):
     plan=manifest(stage)
+    if stage=='registered':
+        rows=collect(root.parent/'pilot',[r for r in pilot() if r['part'] in ('A','B')])
+        if select(rows)!=read(HERE/'choices.json'):
+            raise ValueError('selection differs from pilot')
     bound=balance(root.parent)
     reserve=sum(g['minutes']*60*len(g['tasks']) for g in plan['groups'].values())
     require_budget(bound,dict(spent_seconds=0,reserved_seconds=0),reserve,REG['experiment_cpu_hours'])
@@ -122,7 +140,8 @@ def submit(root,stage,prior=()):
             raise ValueError('plan changed or STOP')
         count=len(g['tasks'])
         deps=[ids[d] for d in g['after']] or list(prior)
-        command=submission_command(root,name,g['minutes'],count,count,4096,deps,'mpx-w-'+name)[:-4]
+        memory=8192 if name.startswith('large') else 4096
+        command=submission_command(root,name,g['minutes'],count,count,memory,deps,'mpx-w-'+name)[:-4]
         command.extend(['--kill-on-invalid-dep=yes','--chdir='+str(REPO),str(HERE/'job.sh'),str(root),name,digest])
         user=getpass.getuser()
         queue=execute(['squeue','--array','-h','-u',user,'-o','%i|%j|%t|%L|%C'])
@@ -184,6 +203,12 @@ def measured(directory,r):
     atomic_json(directory/'row.json',dict(r,**stats,**times,E=final['E'],last_grid=last))
 
 
+def gate_passed(rows):
+    if len(rows)!=30 or {r['seed'] for r in rows}!=set(range(100,130)):
+        raise ValueError('incomplete C2')
+    return sum(r['TK'] is not None and r['TK']<=20000000 for r in rows)>=27
+
+
 def node(root,name,digest):
     env=os.environ
     try:
@@ -195,9 +220,7 @@ def node(root,name,digest):
             raise ValueError('allocation or code mismatch')
         if p['stage']=='registered' and name.startswith('large'):
             rows=list(collect(root,[r for r in read(HERE/'runs.json') if r['k']==264 and r['encoding']=='flip' and r['arm']=='full']))
-            if len(rows)!=30:
-                raise ValueError('incomplete C2')
-            if sum(r['TK'] is not None for r in rows)<27:
+            if not gate_passed(rows):
                 atomic_json(root/f'{name}-{task}-skipped.json',{'C2':False})
                 return
         if name=='interventions':

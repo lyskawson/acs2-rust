@@ -39,8 +39,8 @@ def load(base, expected):
         yield row
 
 
-def verify_pilot(root):
-    rows=list(load(root,pilot()))
+def verify_pilot(root,include_d=True):
+    rows=list(load(root,(r for r in pilot() if include_d or r['part']!='D')))
     chosen=select([r for r in rows if r['part'] in ('A','B')])
     for r in rows:
         if r['part'] in ('C','E') and r['u']!=chosen['B'][cell(r['k'],r['encoding'])]['u']:
@@ -152,10 +152,11 @@ def export(rows,dest):
 
 def main(raw,dest,mode):
     dest.mkdir(exist_ok=True)
-    pilot_rows,choices=verify_pilot(raw/'pilot')
+    pilot_rows,choices=verify_pilot(raw/'pilot',mode!='freeze')
     if mode=='freeze':
         save(HERE/'choices.json',choices)
-        save(HERE/'runs.json',list(registered(choices)))
+        expanded=[json.dumps(r,separators=(',',':')) for r in registered(choices)]
+        (HERE/'runs.json').write_text('[\n'+',\n'.join(expanded)+'\n]\n')
         plan=read(raw/'pilot/plan.json')
         save(HERE/'implementation.json',dict(pilot_commit=plan['commit'],musl_sha256=plan['binary'],
              rustflags='-C target-cpu=x86-64-v3',target='x86_64-unknown-linux-musl'))

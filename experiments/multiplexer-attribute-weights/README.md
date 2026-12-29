@@ -49,3 +49,15 @@ on the pinned musl checkout, with a new study subdirectory ROOT. The registry,
 source commit and binary digest bind each allocation. Keep all raw outputs
 outside version control. The budget counts allocation CPU seconds and full
 time limits for outstanding jobs. A failed task writes STOP.
+
+Run `analysis.py RAW TABLES freeze` only with complete A, B, C and E.
+D is independent and can continue. Commit the generated choices, implementation
+and list of runs. The registered driver recomputes the A/B choices from the
+pilot, checks the executable against the pilot hash and regenerates the list.
+The registered grid uses the same submission command with `registered` in
+place of `pilot` and a separate ROOT in the same RAW directory. The 30 C2
+runs form their own array. Both larger sizes depend on its success and check
+the count of TK events before invoking the learner. Run
+`analysis.py RAW TABLES report` once D and all authorised comparisons have
+finished. Report paired ratios as arm divided by tuned plain. A missing ratio
+can have a one-sided bound. The range columns give observed events only.

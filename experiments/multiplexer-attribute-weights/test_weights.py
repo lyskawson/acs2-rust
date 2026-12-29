@@ -97,3 +97,18 @@ class WeightTests(unittest.TestCase):
         got=list(paired(pair))
         self.assertEqual(len(got),1)
         self.assertEqual((got[0]['TK_relation'],got[0]['TK_bound']),('<',.1))
+
+    def test_registered_allocation_and_large_size_gate(self):
+        rows=[dict(x,TK=100,T99=10) for x in pilot() if x['part'] in ('A','B')]
+        groups=grid.registered_groups(select(rows))
+        for k in (521,1034):
+            self.assertEqual(groups[f'large{k}']['after'],['criterion'])
+            self.assertEqual(len(groups[f'large{k}']['tasks']),5)
+        tasks=groups['criterion']['tasks']
+        control=[dict(x,TK=20000000 if x['seed']<127 else None) for t in tasks for x in t]
+        self.assertTrue(grid.gate_passed(control))
+        control[0]['TK']=20000001
+        self.assertFalse(grid.gate_passed(control))
+        with self.assertRaises(ValueError):
+            grid.gate_passed(control[1:])
+        self.assertEqual([len(t) for t in groups['comparison']['tasks']],[76]*10)
