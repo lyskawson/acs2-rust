@@ -1,0 +1,37 @@
+{
+  "study": "multiplexer-attribute-weights",
+  "experiment_cpu_hours": 300,
+  "prior_observations": "Thresholds were set after exploratory results with seeds 901 to 904 on sizes 37 to 521. Seeds 100 to 129 are new.",
+  "defaults": {"base": "Configuration::mpx()", "ga": true, "variant": "pyalcs", "epsilon": 0.8, "theta_as": 20, "theta_ga": 100, "beta": 0.05, "refresh": 1000, "threshold": 5, "exponent": 2},
+  "encodings": ["flip", "outcome"],
+  "places": ["choice", "cut", "mutation", "covering"],
+  "sample": [50000, 1836087345],
+  "grid_change": 5000000,
+  "sizes": {
+    "37":   {"a":5, "u":7, "grid":3000, "late_grid":3000, "plain_m":5, "weighted_m":5},
+    "70":   {"a":6, "u":8, "grid":10000, "late_grid":50000, "plain_m":100, "weighted_m":30},
+    "135":  {"a":7, "u":11, "grid":20000, "late_grid":100000, "plain_m":200, "weighted_m":50},
+    "264":  {"a":8, "u":12, "grid":50000, "late_grid":50000, "plain_m":30, "weighted_m":20},
+    "521":  {"a":9, "grid":100000, "late_grid":100000, "weighted_m":50},
+    "1034": {"a":10, "grid":250000, "late_grid":250000, "weighted_m":100}
+  },
+  "pilot": {
+    "seeds": [42,51],
+    "A": {"small_u_offsets":[1,2,3,4], "one_change":{"theta_ga":[50,200],"theta_as":[10,40],"beta":[0.025,0.1],"epsilon":[1.0]}, "outcome135":[10,11,12,13], "flip135":{"u":[11,12,13],"epsilon":1.0,"end_seed":46,"cap_m":500}},
+    "B": {"u_offsets":[1,2,3,4],"end_seed264":46},
+    "C": {"k":135,"subsets":["choice","choice cut","choice cut mutation","covering","cut mutation covering","choice mutation covering","choice cut covering","shuffled"]},
+    "D": {"seeds264":[42,43],"flip":[12,13,14,15],"outcome":[13,14],"other264":["quota","shuffled_choice"],"continuation":{"seed":42,"encoding":"outcome","u":12,"grid":5000,"cap_m":300,"snapshot":"k264_s42_103370000.ckpt"},"quota70":true},
+    "E": {"k":135,"encoding":"flip","changes":{"exponent":[1],"refresh":[100,10000],"threshold":[3,8]}}
+  },
+  "registered": {
+    "seeds":[100,129],"flip135_tuned_last":109,"gated_last":104,"cpu_cap":36000,
+    "plain":[37,70,135],"plain_skip":["135_flip"],"tuned":[37,70,135],
+    "choice":[37,70,135,264],"full":[37,70,135,264],"if_C2":[521,1034]
+  },
+  "success": {
+    "C1":"flip 70 and 135 each have at least 27/30 full TK events and median TK at most one tenth of tuned plain",
+    "C2":"flip 264 has at least 27/30 full TK events by 20 M",
+    "C3":"each 264 encoding has at least 27/30 choice T99 events by 20 M at u=12, and no plain D run at 264 reaches W",
+    "C4":"in both encodings at 135, pilot shuffled median T99 at least ten times the paired full pilot median"
+  }
+}
