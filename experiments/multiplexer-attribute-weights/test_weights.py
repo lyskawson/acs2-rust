@@ -69,3 +69,31 @@ class WeightTests(unittest.TestCase):
             setup([10,30])
             with self.assertRaisesRegex(ValueError,'grid'):
                 grid.measured(root,r)
+
+    def test_verdict_boundaries_and_same_seed_pairs(self):
+        from analysis import criterion, paired, summary
+        p=[dict(x,TK=100,T99=50,W=None,trials=100) for x in pilot()]
+        choices=select([r for r in p if r['part'] in ('A','B')])
+        rows=p+[dict(x,TK=100,T99=50,W=None,trials=100) for x in registered(choices)]
+        for r in rows:
+            if r['arm']=='tuned':
+                r.update(TK=1000,T99=500,trials=1000)
+            if r['arm']=='shuffled':
+                r.update(TK=None,T99=None,trials=500)
+            if r['part']=='registered' and r['seed']>126 and r['arm'] in ('choice','full'):
+                r.update(TK=None,T99=None,trials=300)
+        self.assertTrue(all(v['met'] for v in criterion(rows,choices).values()))
+        for r in rows:
+            if r['arm']=='plain_continued':
+                r['W']=120000000
+            if r['part']=='registered' and r['seed']==126 and r['arm']=='full' and r['encoding']=='flip':
+                r['TK']=None
+            if r['arm']=='shuffled' and r['encoding']=='outcome':
+                r['trials']=499
+        self.assertFalse(any(v['met'] for v in criterion(rows,choices).values()))
+        pair=[dict(k=70,encoding='flip',seed=s,arm=a,T99=t,TK=t,trials=t or 1000,train_cpu=1,peak_rules=10,rules=5)
+              for a,s,t in [('full',102,100),('tuned',101,500),('tuned',102,None)]]
+        self.assertIsNone(summary(pair[1:],'TK')['median'])
+        got=list(paired(pair))
+        self.assertEqual(len(got),1)
+        self.assertEqual((got[0]['TK_relation'],got[0]['TK_bound']),('<',.1))
