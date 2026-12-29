@@ -1,4 +1,4 @@
-use super::{events::*, storage::*};
+use super::{events::*, quota, storage::*, weights::Weights};
 use acs2_core::{
     ports::environment::Environment,
     support::{
@@ -14,6 +14,7 @@ pub struct Engine<const W: usize> {
     pub pop: Store<W>,
     pub rng: ChaChaRandomSource,
     pub log: Events,
+    pub attributes: Weights,
     matches: Vec<usize>,
     set: Vec<usize>,
     pending: Vec<Rule<W>>,
@@ -38,22 +39,28 @@ fn expected<const W: usize>(
     parent: &mut Rule<W>,
     input: Bits<W>,
     cfg: &Configuration,
-    k: usize,
+    policy: (usize, &Weights),
     rng: &mut dyn RandomSource,
     t: u64,
 ) -> Option<Rule<W>> {
+    let (k, attributes) = policy;
+    if attributes.options.quota && !quota::right(parent, cfg.beta) {
+        return None;
+    }
     let [zeros, ones] = parent.mark;
     let both = zeros.and(ones);
     let novel = zeros.and(input).or(ones.minus(input)).minus(both);
     let mut diff = if novel != Bits::EMPTY {
         let mut b = Bits::EMPTY;
-        b.set(novel.pick(rng));
+        b.set(attributes.choose(novel, rng));
         b
     } else {
         both
     };
     if diff == Bits::EMPTY {
-        parent.q += cfg.beta * (1. - parent.q);
+        if !attributes.options.quota {
+            parent.q += cfg.beta * (1. - parent.q);
+        }
         return None;
     }
     let mut child = parent.copy(t);
@@ -64,13 +71,13 @@ fn expected<const W: usize>(
     let limit = cfg.u_max as usize;
     if eligible.len() >= limit {
         while eligible.len() >= limit {
-            eligible.clear(eligible.pick(rng))
+            eligible.clear(attributes.cut(eligible, rng))
         }
         while eligible.len() + diff.len() > limit {
             if rng.gen_unit() < 0.5 {
-                diff.clear(diff.pick(rng))
+                diff.clear(attributes.cut(diff, rng))
             } else if eligible != Bits::EMPTY {
-                eligible.clear(eligible.pick(rng))
+                eligible.clear(attributes.cut(eligible, rng))
             }
         }
         if parent.effect.is_some() && parent.cond.mask.get(k) {
@@ -79,7 +86,7 @@ fn expected<const W: usize>(
         parent.cond.restrict(eligible);
     } else {
         while eligible.len() + diff.len() > limit {
-            diff.clear(diff.pick(rng))
+            diff.clear(attributes.cut(diff, rng))
         }
     }
     child.cond.mask = child.cond.mask.or(diff);
@@ -92,10 +99,11 @@ fn update<const W: usize>(
     input: Bits<W>,
     effect: Option<u8>,
     cfg: &Configuration,
-    k: usize,
+    policy: (usize, &Weights),
     rng: &mut dyn RandomSource,
     t: u64,
 ) -> Option<Rule<W>> {
+    let (k, attributes) = policy;
     r.exp += 1;
     let lag = t as f64 - r.talp as f64 - r.tav;
     r.tav += if (r.exp as f64) < 1. / cfg.beta {
@@ -105,7 +113,7 @@ fn update<const W: usize>(
     };
     r.talp = t;
     if effect == r.effect {
-        return expected(r, input, cfg, k, rng, t);
+        return expected(r, input, cfg, policy, rng, t);
     }
     r.q -= cfg.beta * r.q;
     let active = if r.marked() {
@@ -115,7 +123,8 @@ fn update<const W: usize>(
     };
     r.mark[0] = r.mark[0].or(active.minus(input));
     r.mark[1] = r.mark[1].or(active.and(input));
-    if r.effect.is_some() {
+    let blocked = attributes.options.quota && !quota::wrong(r);
+    if r.effect.is_some() || blocked {
         return None;
     }
     let mut child = r.copy(t);
@@ -138,6 +147,7 @@ impl<const W: usize> Engine<W> {
             pop: Store::new(k),
             rng,
             log,
+            attributes: Weights::default(),
             matches: vec![],
             set: vec![],
             pending: vec![],
@@ -156,7 +166,8 @@ impl<const W: usize> Engine<W> {
         }
         self.pop.matches(input, &mut self.matches);
         self.set.clear();
-        let action = if self.rng.gen_bool(self.c.epsilon) {
+        let random = self.rng.gen_bool(self.c.epsilon);
+        let action = if random {
             self.rng.gen_range(2)
         } else {
             self.set.extend(
@@ -185,6 +196,9 @@ impl<const W: usize> Engine<W> {
         }
         self.ga(t);
         self.log.end_trial();
+        self.attributes
+            .observe(input, action, random, v.token() == Some(b'1'));
+        self.attributes.refresh(t);
     }
     fn offer(&mut self, mut child: Rule<W>, ga: bool) {
         let mut best = child.cond.mask.len();
@@ -250,7 +264,15 @@ impl<const W: usize> Engine<W> {
             let old = r.cond;
             let before = r.q > self.c.theta_r;
             let id = r.id;
-            let candidate = update(r, input, effect, &self.c, self.k, &mut self.rng, t);
+            let candidate = update(
+                r,
+                input,
+                effect,
+                &self.c,
+                (self.k, &self.attributes),
+                &mut self.rng,
+                t,
+            );
             self.log.change(r, before);
             if !correct && r.q < self.c.theta_i {
                 self.victims.push(j)
@@ -279,6 +301,7 @@ impl<const W: usize> Engine<W> {
         }
         if !any {
             let mut r = Rule::cover(action, effect, self.k, t, &self.c);
+            self.attributes.specify(&mut r.cond, input, self.c.u_max);
             self.log
                 .issue(&mut r, COVER, [0, 0], Pattern::EMPTY, Pattern::EMPTY);
             self.offer(r, false);
@@ -327,7 +350,7 @@ impl<const W: usize> Engine<W> {
         let mut children = parents.map(|r| r.copy(t));
         for child in &mut children {
             for i in child.cond.mask.indices() {
-                if self.rng.gen_bool(self.c.mu) {
+                if self.rng.gen_bool(self.attributes.mu(i, self.c.mu)) {
                     child.cond.forget(i)
                 }
             }
@@ -454,5 +477,52 @@ fn genetic_events_record_the_other_parent_only_when_crossed() {
             );
         }
         std::fs::remove_dir_all(dir).unwrap();
+    }
+}
+
+#[test]
+fn quota_counts_only_own_misses_and_credits_marked_hits() {
+    let c = crate::configuration(&serde_json::Value::Null, 3);
+    let w = Weights::new(
+        6,
+        17,
+        crate::weights::Options::parse(&serde_json::json!({"quota":true})),
+    );
+    let mut rng = ChaChaRandomSource::from_seed(17);
+    let mut parent = Rule::<1>::cover(0, Some(b'1'), 6, 1, &c);
+    for t in 1..=4 {
+        assert!(update(&mut parent, Bits::EMPTY, None, &c, (6, &w), &mut rng, t * 2).is_none());
+        let q = parent.q;
+        let child = update(
+            &mut parent,
+            Bits([1]),
+            Some(b'1'),
+            &c,
+            (6, &w),
+            &mut rng,
+            t * 2 + 1,
+        );
+        assert_eq!(parent.q, q + c.beta * (1. - q));
+        assert_eq!(child.is_some(), t == 4);
+        if let Some(r) = child {
+            assert_eq!(r.wrong, 0);
+            assert!(!r.marked())
+        }
+    }
+    let mut zero = Rule::<1>::cover(0, None, 6, 1, &c);
+    for t in 1..=4 {
+        assert_eq!(
+            update(
+                &mut zero,
+                Bits::EMPTY,
+                Some(b'1'),
+                &c,
+                (6, &w),
+                &mut rng,
+                t + 1
+            )
+            .is_some(),
+            t == 4
+        );
     }
 }

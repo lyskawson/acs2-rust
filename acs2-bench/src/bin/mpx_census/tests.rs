@@ -15,14 +15,16 @@ use acs2_core::{
 };
 use acs2_envs::multiplexer::{control_bits_for, Encoding, Multiplexer};
 
-fn compare<const N: usize, const W: usize>(seed: u64, enc: Encoding, steps: u64, u: u32) {
+fn compare<const N: usize, const W: usize>(
+    seed: u64,
+    enc: Encoding,
+    steps: u64,
+    u: u32,
+    params: serde_json::Value,
+) {
     let initial = if enc == Encoding::Flip { b'0' } else { b'2' };
-    let c = Configuration {
-        epsilon: 0.8,
-        do_ga: true,
-        u_max: u,
-        ..Configuration::mpx()
-    };
+    let c = super::configuration(&params, u);
+    let epsilon = c.epsilon;
     let rng = || ChaChaRandomSource::from_seed(seed);
     let env = || Multiplexer::<N>::with_encoding(Box::new(rng()), enc);
     let (mut env1, mut env2) = (env(), env());
@@ -38,7 +40,7 @@ fn compare<const N: usize, const W: usize>(seed: u64, enc: Encoding, steps: u64,
     );
     let selector = EpsilonGreedy {
         number_of_possible_actions: 2,
-        epsilon: 0.8,
+        epsilon,
     };
     for t in 1..=steps {
         oracle.run_explore_trial(&mut env1, &selector, &MaxFitnessBootstrap, t - 1);
@@ -132,10 +134,10 @@ fn compare<const N: usize, const W: usize>(seed: u64, enc: Encoding, steps: u64,
 #[test]
 fn same_full_checkpoints() {
     for enc in [Encoding::Flip, Encoding::Outcome] {
-        compare::<7, 1>(19, enc, 8000, 3);
-        compare::<38, 1>(42, enc, 3000, 7);
-        compare::<71, 2>(43, enc, 1500, 8);
-        compare::<136, 3>(42, enc, 700, 11);
+        compare::<7, 1>(19, enc, 8000, 3, serde_json::Value::Null);
+        compare::<38, 1>(42, enc, 3000, 7, serde_json::Value::Null);
+        compare::<71, 2>(43, enc, 1500, 8, serde_json::Value::Null);
+        compare::<136, 3>(42, enc, 700, 11, serde_json::Value::Null);
     }
 }
 #[test]
@@ -449,4 +451,101 @@ fn reject_tampered_seal_on_an_otherwise_parseable_state() {
     }));
     std::fs::remove_file(path).unwrap();
     assert!(failed.is_err());
+}
+
+#[test]
+fn tuning_grid_matches_original_agent() {
+    use serde_json::json;
+    for enc in [Encoding::Flip, Encoding::Outcome] {
+        let changes = [
+            json!({"theta_ga":50}),
+            json!({"theta_ga":200}),
+            json!({"theta_as":10}),
+            json!({"theta_as":40}),
+            json!({"beta":0.025}),
+            json!({"beta":0.1}),
+            json!({"epsilon":1.0}),
+        ];
+        for u in 6..=9 {
+            compare::<38, 1>(59, enc, 350, u, json!({}));
+        }
+        for u in 7..=10 {
+            compare::<71, 2>(59, enc, 350, u, json!({}));
+        }
+        for params in changes {
+            compare::<38, 1>(59, enc, 350, 7, params.clone());
+            compare::<71, 2>(59, enc, 350, 8, params);
+        }
+    }
+    for u in 10..=13 {
+        compare::<136, 3>(59, Encoding::Outcome, 320, u, json!({}));
+        if u > 10 {
+            compare::<136, 3>(59, Encoding::Flip, 320, u, json!({"epsilon":1.}));
+        }
+    }
+}
+
+#[test]
+fn wide_addresses_and_refresh_streaks() {
+    for a in [9, 10] {
+        let k = a + (1 << a);
+        let mut r = Rule::<17>::cover(1, Some(b'1'), k, 1, &Configuration::mpx());
+        for i in 0..a {
+            r.cond.mask.set(i);
+            r.cond.ones.set(i)
+        }
+        r.cond.mask.set(k - 1);
+        assert_eq!(super::measure::exact(&r, a), 0.);
+        r.cond.ones.set(k - 1);
+        assert_eq!(super::measure::exact(&r, a), 1.);
+        assert_eq!(r.cond.address(a), (1 << (2 * a)) - 1);
+    }
+    let mut rank = super::study::Ranking::default();
+    for (i, v) in [5., 6., 0., 5., 8., 9., 0.].into_iter().enumerate() {
+        rank.record(&[v, 8., 3., 1.], 2, 100 * (i as u64 + 1), 100);
+    }
+    assert_eq!(rank.first, Some(400));
+}
+
+#[test]
+fn intervention_archives_cannot_resume_even_as_plain() {
+    for options in [
+        serde_json::json!({"quota":true}),
+        serde_json::json!({"places":["choice"]}),
+    ] {
+        let path = std::env::temp_dir().join(format!("archive-{}.ckpt", std::process::id()));
+        let rng = || ChaChaRandomSource::from_seed(23);
+        let mut engine = Engine::<1>::new(
+            super::configuration(&options, 3),
+            6,
+            rng(),
+            Events::new(2, None, false),
+        );
+        let state = RunState::<7> {
+            identity: "test".into(),
+            eval_interval: 1,
+            trials_used: 0,
+            time: 0,
+            trials_since_eval: 0,
+            peak_macro_population: 0,
+            peak_rss_bytes: 0,
+            wall_seconds: 0.,
+            final_knowledge: 0.,
+            knowledge_trials: None,
+            verdict: None,
+            env_rng: rng().capture_state().unwrap(),
+            agent: Agent::<7, _>::new(engine.c.clone(), rng()).capture(),
+        };
+        engine.attributes =
+            super::weights::Weights::new(6, 23, super::weights::Options::parse(&options));
+        checkpoint::save(&path, &state, &engine, b'0');
+        for _ in 0..2 {
+            let failed = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                checkpoint::load::<7, 1>(&path, &mut engine, b'0')
+            }));
+            assert!(failed.is_err());
+            engine.attributes = Default::default();
+        }
+        std::fs::remove_file(path).unwrap();
+    }
 }

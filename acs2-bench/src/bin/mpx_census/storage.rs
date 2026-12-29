@@ -70,9 +70,9 @@ impl<const W: usize> Pattern<W> {
         self.mask = self.mask.and(mask);
         self.ones = self.ones.and(mask)
     }
-    pub fn address(self, a: usize) -> u16 {
+    pub fn address(self, a: usize) -> u32 {
         let mask = (1u64 << a) - 1;
-        ((self.mask.0[0] & mask) | ((self.ones.0[0] & mask) << 8)) as u16
+        ((self.mask.0[0] & mask) | ((self.ones.0[0] & mask) << a.max(8))) as u32
     }
     pub fn compatible(self, other: Self) -> bool {
         (0..W).all(|i| (self.ones.0[i] ^ other.ones.0[i]) & self.mask.0[i] & other.mask.0[i] == 0)
@@ -96,6 +96,7 @@ pub struct Rule<const W: usize> {
     pub id: u64,
     pub covered: bool,
     pub first: bool,
+    pub wrong: u32,
 }
 impl<const W: usize> Rule<W> {
     pub fn cover(
@@ -125,6 +126,7 @@ impl<const W: usize> Rule<W> {
             id: 0,
             covered: true,
             first: false,
+            wrong: 0,
         }
     }
     pub fn copy(self, t: u64) -> Self {
@@ -132,6 +134,7 @@ impl<const W: usize> Rule<W> {
             id: 0,
             covered: false,
             first: false,
+            wrong: 0,
             mark: [Bits::EMPTY; 2],
             num: 1,
             exp: 1,
@@ -193,6 +196,7 @@ impl<const W: usize> Rule<W> {
             id: 0,
             covered: false,
             first: false,
+            wrong: 0,
         }
     }
     pub fn expand<const N: usize>(&self, initial: u8) -> Classifier<N> {

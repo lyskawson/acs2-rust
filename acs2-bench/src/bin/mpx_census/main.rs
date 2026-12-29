@@ -2,9 +2,12 @@ mod checkpoint;
 mod engine;
 mod events;
 mod measure;
+mod quota;
 mod storage;
+mod study;
 #[cfg(test)]
 mod tests;
+mod weights;
 
 use acs2_core::{
     checkpoint::{codec::RunState, AgentState},
@@ -23,6 +26,18 @@ use std::io::Write;
 use std::path::Path;
 use std::time::Instant;
 
+fn configuration(opts: &Value, u: u32) -> Configuration {
+    Configuration {
+        u_max: u,
+        do_ga: true,
+        epsilon: opts["epsilon"].as_f64().unwrap_or(0.8),
+        theta_as: opts["theta_as"].as_u64().unwrap_or(20) as u32,
+        theta_ga: opts["theta_ga"].as_u64().unwrap_or(100) as u32,
+        beta: opts["beta"].as_f64().unwrap_or(0.05),
+        ..Configuration::mpx()
+    }
+}
+
 fn rss() -> u64 {
     let mut usage: libc::rusage = unsafe { std::mem::zeroed() };
     assert_eq!(unsafe { libc::getrusage(libc::RUSAGE_SELF, &mut usage) }, 0);
@@ -30,6 +45,7 @@ fn rss() -> u64 {
 }
 
 fn run<const N: usize, const W: usize>(opts: Value) {
+    let cpu_start = study::cpu();
     let k = N - 1;
     let a = control_bits_for(N);
     let seed = opts["seed"].as_u64().unwrap();
@@ -42,12 +58,7 @@ fn run<const N: usize, const W: usize>(opts: Value) {
     };
     let u = opts["u"].as_u64().unwrap();
     let grid = opts["grid"].as_u64().unwrap();
-    let c = Configuration {
-        u_max: u as u32,
-        do_ga: true,
-        epsilon: 0.8,
-        ..Configuration::mpx()
-    };
+    let c = configuration(&opts, u as u32);
     let identity = format!(
         "size={k} seed={seed} {} encoding={enc} eval_sample={SAMPLE}/{SEED} config={}",
         acs2_bench::AgentOptions::default().describe(),
@@ -56,7 +67,11 @@ fn run<const N: usize, const W: usize>(opts: Value) {
     let mode = opts["mode"].as_str().unwrap();
     let measuring = mode == "baseline";
     let inspect = mode == "inspect";
-    assert!(measuring || inspect || mode == "resume");
+    let study = mode == "study";
+    let options = weights::Options::parse(&opts);
+    assert!(study || !(options.weighted() || options.quota));
+    assert!(k <= 264 || study);
+    assert!(study || measuring || inspect || mode == "resume");
     let start = Instant::now();
     let mut env =
         Multiplexer::<N>::with_encoding(Box::new(ChaChaRandomSource::from_seed(seed)), encoding);
@@ -70,7 +85,8 @@ fn run<const N: usize, const W: usize>(opts: Value) {
             opts["lineage"] == true,
         ),
     );
-    let mut head = if measuring {
+    engine.attributes = weights::Weights::new(k, seed, options);
+    let mut head = if measuring || (study && opts["input"].is_null()) {
         assert!(opts["input"].is_null());
         RunState::<N> {
             identity: identity.clone(),
@@ -121,6 +137,7 @@ fn run<const N: usize, const W: usize>(opts: Value) {
     let mut peak = (engine.pop.len(), begin);
     let carried = head.wall_seconds;
     let loaded = start.elapsed().as_secs_f64();
+    let mut panel = study.then(|| study::Panel::new(&opts, cpu_start));
     let mut mark = Instant::now();
     let mut train = 0.;
     let mut evaluation = 0.;
@@ -134,22 +151,43 @@ fn run<const N: usize, const W: usize>(opts: Value) {
             head.peak_macro_population = head.peak_macro_population.max(count)
         }
         head.trials_since_eval += 1;
-        let due = head.trials_since_eval == grid;
+        let mut timed_out = false;
+        let mut interval = grid;
+        if let Some(p) = &mut panel {
+            if options.weighted() && t.is_multiple_of(options.refresh) {
+                p.ranking
+                    .record(&engine.attributes.z, a, t, options.refresh);
+            }
+            if t > 5_000_000 {
+                interval = p.stride
+            }
+            timed_out =
+                p.deadline.is_finite() && t.is_multiple_of(500) && study::cpu() >= p.deadline;
+        }
+        let due = head.trials_since_eval == interval;
         let save = measuring && snapshots.iter().any(|v| v == t);
         let dense = measuring && k == 70 && t <= 1_020_000 && t % 30000 == 0;
-        if !(due || save || dense || t == end) {
+        if !(due || save || dense || t == end || timed_out) {
             continue;
+        }
+        if let Some(p) = &mut panel {
+            p.pause()
         }
         train += mark.elapsed().as_secs_f64();
         let eval = Instant::now();
         let mut acc = None;
         if due {
             head.trials_since_eval = 0;
-            (head.final_knowledge, acc) = sample.evaluate(&engine.pop, measuring);
+            if let Some(p) = &mut panel {
+                head.final_knowledge = p.point(&engine.pop, &mut sample, t, a, k);
+                timed_out |= p.deadline.is_finite() && study::cpu() >= p.deadline;
+            } else {
+                (head.final_knowledge, acc) = sample.evaluate(&engine.pop, measuring);
+            }
             head.knowledge_trials = Some(t);
         }
         let solved = due && head.final_knowledge == 1.;
-        let done = solved || t == end;
+        let done = solved || t == end || timed_out;
         evaluation += eval.elapsed().as_secs_f64();
         if let Some(f) = &mut output {
             let mut row = census(&engine.pop, t, a, k, u as usize, save || done);
@@ -173,14 +211,21 @@ fn run<const N: usize, const W: usize>(opts: Value) {
             head.peak_rss_bytes = head.peak_rss_bytes.max(rss());
             head.verdict = if solved {
                 Some("SUCCESS".into())
-            } else if done && measuring {
-                Some("TRIALS-LIMITED".into())
+            } else if done && (measuring || study) {
+                Some(
+                    if timed_out {
+                        "TIME-LIMITED"
+                    } else {
+                        "TRIALS-LIMITED"
+                    }
+                    .into(),
+                )
             } else {
                 None
             };
             let file = format!("{t}.ckpt");
             checkpoint::save(Path::new(&file), &head, &engine, initial);
-            if measuring {
+            if measuring || study {
                 assert!(std::process::Command::new("zstd")
                     .args(["--single-thread", "-q", "-3", "--rm", &file])
                     .status()
@@ -191,7 +236,24 @@ fn run<const N: usize, const W: usize>(opts: Value) {
         if done {
             break;
         }
+        if let Some(p) = &mut panel {
+            p.resume()
+        }
         mark = Instant::now();
+    }
+    if let Some(p) = panel {
+        let wrong = engine
+            .pop
+            .rules
+            .iter()
+            .filter(|r| r.id != 0 && r.q > 0.9 && measure::exact(r, a) < 1.)
+            .count();
+        println!(
+            "{}",
+            json!({"trials":head.time,"peak":peak,"rules":engine.pop.len(),"success":head.verdict.as_deref()==Some("SUCCESS"),
+        "verdict":head.verdict,"train_cpu":p.train,"eval_cpu":p.eval,"rank":p.ranking.first,"rss":rss(),"reliable":engine.log.reliable,"imperfect_reliable":wrong,"begin":begin})
+        );
+        return;
     }
     engine.log.finish();
     println!(
@@ -207,6 +269,8 @@ fn main() {
         70 => run::<71, 2>(opts),
         135 => run::<136, 3>(opts),
         264 => run::<265, 5>(opts),
+        521 => run::<522, 9>(opts),
+        1034 => run::<1035, 17>(opts),
         _ => panic!("unsupported MPX size"),
     }
 }

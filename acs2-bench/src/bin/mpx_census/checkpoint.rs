@@ -13,6 +13,11 @@ pub fn load<const N: usize, const W: usize>(
     eng: &mut Engine<W>,
     initial: u8,
 ) -> RunState<N> {
+    let opt = eng.attributes.options;
+    assert!(
+        !opt.weighted() && !opt.quota,
+        "cannot restore missing attribute or quota state"
+    );
     let mut file = std::io::BufReader::new(File::open(path).unwrap());
     let mut digest = Sha256::new();
     let mut read = |s: &mut String| {
@@ -24,6 +29,10 @@ pub fn load<const N: usize, const W: usize>(
     for _ in 0..5 {
         read(&mut head)
     }
+    assert!(
+        !head.starts_with("MPX population archive"),
+        "population archive cannot be resumed"
+    );
     let mut pop = String::new();
     read(&mut pop);
     let count: usize = pop
@@ -77,6 +86,10 @@ pub fn save<const N: usize, const W: usize>(
     assert!(header.agent.population.is_empty());
     let tmp = path.with_extension("partial");
     let mut file = BufWriter::new(File::create_new(&tmp).unwrap());
+    let opt = eng.attributes.options;
+    if opt.weighted() || opt.quota {
+        writeln!(file, "MPX population archive only, no learning state").unwrap();
+    }
     let mut digest = Sha256::new();
     let mut emit = |s: &str| {
         file.write_all(s.as_bytes()).unwrap();

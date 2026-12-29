@@ -101,10 +101,10 @@ impl Sample {
 pub fn exact<const W: usize>(r: &Rule<W>, a: usize) -> f64 {
     let mut total = 0;
     let mut twice = 0;
-    let mask = (r.cond.mask.0[0] as u8).reverse_bits() >> (8 - a);
-    let value = (r.cond.ones.0[0] as u8).reverse_bits() >> (8 - a);
+    let mask = r.cond.mask.0[0].reverse_bits() >> (64 - a);
+    let value = r.cond.ones.0[0].reverse_bits() >> (64 - a);
     for addr in 0..1usize << a {
-        if (addr as u8) & mask == value {
+        if (addr as u64) & mask == value {
             let i = a + addr;
             total += 1;
             twice += if r.cond.mask.get(i) {
