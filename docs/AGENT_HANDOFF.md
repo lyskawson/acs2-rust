@@ -6,10 +6,10 @@ project is, `docs/ARCHITECTURE.md` how it is built, `reports/MPX_final.md` is th
 scientific narrative, `reports/MPX<k>_runs.md` every run at a size in one table. This
 file carries only the **live state**.
 
-**The 264-bit chain of §8 step 3 no longer sets the pace.** `mpx_census` learns identically
-to the program that runs it and replayed all of its trials in under five hours (§6, "The
-chain was replayed from zero"). Plan k=264 work with that program; the time and cost
-estimates in §5, §6 and §8 describe the old one.
+**The 264-bit chain of §8 step 3 was stopped on 2026-12-29** at 105,245,000 trials with
+knowledge 0. `mpx_census` learns identically, replayed all of its trials in under five hours
+(§6, "The chain was replayed from zero") and carries the same run on. Plan k=264 work with
+that program; the time and cost estimates in §5, §6 and §8 describe the old one.
 
 **Branch: `feature/mpx264`**, cut from `main` on 2026-09-11 — checkpointing is merged and
 `main` is level with it. `feature/checkpointing`, `feature/mpx`, `feature/mpx264` (the
@@ -422,7 +422,11 @@ still satisfy the gate. The cost is that **adding any field to `Configuration` c
 identity of every existing checkpoint**, and the nine pending k=264 segments each resume
 from one.
 
-The live chain's identity, for comparison before any rebuild:
+**The chain was stopped on 2026-12-29 (§6), so no pending segment can be hit by a rebuild any
+more.** The identity still binds the saved k=264 states: `mpx_census` resumes from them and
+asserts on it.
+
+The chain's identity, for comparison before any rebuild:
 
 ```
 size=264 seed=42 agent=acs2 encoding=outcome eval_sample=50000/1836087345
@@ -496,13 +500,13 @@ Three things that cost days before:
 Verified live on 2026-09-11. `./slurm/mpx_status.sh`; logs in `~/mpx_runs/`. **Pull them
 into the repo with `./tools/sync_runs.sh --commit`** — nothing does it automatically.
 
-**Grant: 12,284 h of 20,000 spent on 2026-12-28, so ~7,700 h are left.** The k=264 chain
-commits up to about 2,440 h of that (four pending segments and the rest of the running one);
-the trajectory-utility line also runs here.
+**Grant: 12,490 h of 20,000 spent on 2026-12-29.** Stopping the k=264 chain that day released
+the roughly 2,400 h its remaining segments could still have used; the trajectory-utility line
+also runs here.
 
 | Job | State, 2026-09-11 | Why it matters |
 |---|---|---|
-| `k264` (5872532 + 5872872-80) | **segment 6 of 10** (5872876, since 2026-12-25 on r22c01b02), 103,475,000 trials at 2026-12-28, knowledge 0.0000, reliable 0 since 75.97 M, pop 133,780, about 12 trials/s, checkpoint 241 MB, 18 d 6 h of segment left. Mean pop is 131,929 over 80-90 M and 132,518 over 90-100 M; the highest measured is 136,158 at 95.58 M. The grid is continuous at 5,000 across all six segments. | **The 264-bit run.** `outcome`, `u_max=12`, `EVAL_INTERVAL=5000`, `ACCURACY_EVERY=20`, `RSS_CAP_GB=13`, `CHECKPOINT_EVERY=100000`. Five segments have run clean, each resuming from its checkpoint. Read it by what its rules are made of, then by the population and `reliable`, not by knowledge — see below. |
+| `k264` (5872532 + 5872872-80) | **stopped 2026-12-29** in segment 6 of 10 (5872876; 5872877-80 cancelled while pending), 105,245,000 trials, knowledge 0.0000, reliable 0 since 75.97 M, pop 132,889. Mean pop is 131,929 over 80-90 M and 132,518 over 90-100 M; the highest measured is 136,158 at 95.58 M. The grid is continuous at 5,000 across all six segments. The last checkpoint, 105,170,000 trials, stays in `~/mpx_runs/checkpoints/`. | **The 264-bit run of the original program.** `outcome`, `u_max=12`, `EVAL_INTERVAL=5000`, `ACCURACY_EVERY=20`, `RSS_CAP_GB=13`, `CHECKPOINT_EVERY=100000`. Every segment ran clean, each resuming from its checkpoint. `mpx_census` carries the same run on, see below. Read it by what its rules are made of, then by the population and `reliable`, not by knowledge. |
 
 It is not checkpointed — it predates the feature, and restarting it to gain resumability
 would throw away a month of trials. The first chained run is k=264.
@@ -522,6 +526,16 @@ learning at k=135: address enrichment stays between 1.03 and 1.08, the correlati
 with true accuracy between 0.07 and 0.09, no rule is reliable at any of these points, and one
 to five rules have a true accuracy of at least 0.6. Mean specificity creeps from 13.9 to
 15.2. One run, one seed, not a ceiling.
+
+**The chain was then stopped, on 2026-12-29 with the user's approval**, because the new program
+repeats its work in hours. The same run goes on from the state at 103,370,000 trials to at most
+300 M as the `plain_continued` arm of `experiments/multiplexer-attribute-weights` (job 6739695,
+started 2026-12-29 13:50, grid 5,000). Past the saved state the two programs still agree: at all
+375 points both measured, from 103,375,000 to 105,245,000 trials, the rule counts are
+identical. At 192,940,000 trials its knowledge was 0 and had never passed 0.0001. A mid-run
+reading, not a ceiling. The job's time limit falls on 2026-12-30 at 09:50, at the present pace
+near 296 M trials, and the program saves its state only at the end: a run cut there leaves its
+trajectory and no final state.
 
 `mpx_census` covers the `pyalcs` variant with the multiplexer defaults. In `resume` mode it
 saves only at the end of `max_trials` and prints no `traj:` lines, so a long run goes in steps.
@@ -578,7 +592,9 @@ the peak near 42 M and a solve at 460-930 M, beyond what the chain can reach at 
 Both numbers rest on a peak nobody has observed, so **neither is a forecast**. What is known: the
 chain's hard end is **about 2027-04-07** and its reach at current throughput is **~198 M trials**. The
 thesis is due March 2027, so the thesis cannot depend on this run — which is why it is additional
-research. Report the measured boundary if that is what it turns out to be.
+research. Report the measured boundary if that is what it turns out to be. (Written for the
+original program. `mpx_census` carries the run on at 9-11 million trials an hour with a
+measurement every 5,000, so the reach no longer depends on the chain.)
 
 ### What the k=264 rules are made of, read from two checkpoints (2026-12-28)
 
@@ -925,7 +941,10 @@ ceremony:
 For checkpointing specifically, point the reviewer at the determinism property: a
 save/restore that is subtly non-identical will pass a casual reading.
 
-### Step 3 — k=264 — RUNNING since 2026-09-11, seed 42
+### Step 3 — k=264 — chain stopped 2026-12-29 at 105.2 M trials, seed 42
+
+**The chain ran from 2026-09-11 to 2026-12-29 and is not to be resubmitted**: `mpx_census` carries
+the same run on (§6). The rest of this step records how the chain was set up.
 
 **The chain is submitted: job 5872532 plus nine `afterany` successors (5872872-5872880),
 500 h each.** Two things were measured before it went out and both changed the command
@@ -950,7 +969,9 @@ The chain therefore runs with `ACCURACY_EVERY=20` and `RSS_CAP_GB=13` added, eve
 else as step 3 specified. Its first measurements: checkpoint **24,905,571 B for 13,394
 classifiers**, peak RSS **397.50 MB**, and the render does **not** need to stream yet.
 
-### The decision this run walks into, and it should not be made in its last week
+### The decision this run walked into — settled 2026-12-29 by stopping the chain
+
+What follows was written while the chain was the only way to reach this size.
 
 The chain ends around **2027-04-09**: segment 4 closes about 2026-12-04, then six segments
 of 20.83 days each. At 10.7 trials/s and falling it arrives at roughly **190-195 M trials**.

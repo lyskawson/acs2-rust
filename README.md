@@ -294,8 +294,8 @@ mapping in `experiments/grid/agent_names.json`; the CLI rejects old names with t
 replacements.
 
 All learning agents live in `acs2-agents`, with one module directory per family and
-variants within it. Shared mechanisms stay in shared crates. The running MPX chain
-continues from its separate branch and clone; these moves do not rebuild it. The HER
+variants within it. Shared mechanisms stay in shared crates. The 264-bit MPX chain ran
+from its separate branch and clone, so these moves never rebuilt it. The HER
 experiment is complete: validation tuning, the twenty-seed grid and matched-proportion
 controls used 34.6125 of sixty CPU-hours. Its registration and analysis tools are in
 `experiments/her-variants/`; [hindsight copy updates and held-pair replay results](docs/ARCHITECTURE.md#hindsight-copy-updates-and-held-pair-replay-results)
