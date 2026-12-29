@@ -409,3 +409,44 @@ fn indexed_counts_equal_pairwise_literal_test() {
         assert_eq!(result[tier]["n"], n);
     }
 }
+
+#[test]
+fn reject_tampered_seal_on_an_otherwise_parseable_state() {
+    let path = std::env::temp_dir().join(format!("tamper-{}.ckpt", std::process::id()));
+    let rng = || ChaChaRandomSource::from_seed(14);
+    let mut engine = Engine::<1>::new(
+        Configuration {
+            do_ga: true,
+            ..Configuration::mpx()
+        },
+        6,
+        rng(),
+        Events::new(2, None, false),
+    );
+    let state = RunState::<7> {
+        identity: "test".into(),
+        eval_interval: 1,
+        trials_used: 0,
+        time: 0,
+        trials_since_eval: 0,
+        peak_macro_population: 0,
+        peak_rss_bytes: 0,
+        wall_seconds: 0.,
+        final_knowledge: 0.,
+        knowledge_trials: None,
+        verdict: None,
+        env_rng: rng().capture_state().unwrap(),
+        agent: Agent::<7, _>::new(engine.c.clone(), rng()).capture(),
+    };
+    checkpoint::save(&path, &state, &engine, b'0');
+    checkpoint::load::<7, 1>(&path, &mut engine, b'0');
+    let mut bytes = std::fs::read(&path).unwrap();
+    let i = bytes.len() - 2;
+    bytes[i] = if bytes[i] == b'0' { b'1' } else { b'0' };
+    std::fs::write(&path, bytes).unwrap();
+    let failed = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        checkpoint::load::<7, 1>(&path, &mut engine, b'0')
+    }));
+    std::fs::remove_file(path).unwrap();
+    assert!(failed.is_err());
+}

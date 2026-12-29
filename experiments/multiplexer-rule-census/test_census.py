@@ -46,7 +46,7 @@ class CensusTests(unittest.TestCase):
         self.assertEqual(concordance(values,'TK'),dict(other='TK',same=3,reversed=2,tie_T2=1,tie_other=0,tie_both=0,missing=4))
 
     def test_checksum_and_every_learning_byte(self):
-        def write(p,run='trials=1',payload='rng 2',wall='0',rss=4):
+        def write(p,run='trials=1 peak_pop=7',payload='rng 2',wall='0',rss=4):
             text=f'v\ni\nrun {run} peak_rss={rss} wall={wall*16} k=0\n{payload}\n'
             p.write_text(text+'sha256 '+hashlib.sha256(text.encode()).hexdigest()+'\n')
         with tempfile.TemporaryDirectory() as d:
@@ -54,7 +54,7 @@ class CensusTests(unittest.TestCase):
             write(a)
             write(b,wall='f',rss=800)
             compare(a,b)
-            for args in [dict(payload='rng 3'),dict(run='trials=2'),dict(payload='rng 2\nc')]:
+            for args in [dict(payload='rng 3'),dict(run='trials=2 peak_pop=7'),dict(run='trials=1 peak_pop=8'),dict(payload='rng 2\nc')]:
                 write(b,**args)
                 with self.assertRaises(ValueError):
                     compare(a,b)
@@ -66,7 +66,7 @@ class CensusTests(unittest.TestCase):
     def test_siblings_both_parents_edits_and_absorption(self):
         buf=io.StringIO()
         for i in range(1,54):
-            birth=(3,1,2,3,1,5) if i==3 else (1,1,0,1,1,3) if i in (4,53) else (0,0,0,0,0,0)
+            birth=(3,1,2,3,1,5) if i==3 else (1,1,0,1,1,3) if i in (4,53) else (1,2,0,1,1,3) if i==5 else (0,0,0,0,0,0)
             op,*fields=birth
             buf.write(','.join(map(str,[op,i,i,*fields]))+'\n')
             if i==53:
@@ -79,6 +79,7 @@ class CensusTests(unittest.TestCase):
         buf.seek(0)
         data=genealogy(buf,70)
         x=data['ancestors'][2]
+        self.assertEqual(x['siblings'],2)
         self.assertEqual((x['siblings_dead'],x['lifetime'],x['depth'],x['absorbed']),(1,67,1,1))
         self.assertEqual(data['roots'][0]['ancestors'],2)
         self.assertEqual([e['operator'] for e in data['edits'] if e['id']==3],['mutation','crossover','parent_generalization'])

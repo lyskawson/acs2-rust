@@ -416,3 +416,43 @@ fn prefer<const W: usize>(r: &Rule<W>, old: &Rule<W>) -> bool {
             && ((r.marked() && !old.marked())
                 || ((r.marked() || !old.marked()) && r.tav > old.tav)))
 }
+
+#[test]
+fn genetic_events_record_the_other_parent_only_when_crossed() {
+    for cross in [false, true] {
+        let dir = std::env::temp_dir().join(format!("genetic-{}-{cross}", std::process::id()));
+        std::fs::create_dir(&dir).unwrap();
+        let c = Configuration {
+            chi: f64::from(cross),
+            mu: 0.,
+            do_ga: true,
+            ..Configuration::mpx()
+        };
+        let mut engine = Engine::<1>::new(
+            c,
+            6,
+            ChaChaRandomSource::from_seed(47),
+            Events::new(2, Some(&dir), true),
+        );
+        let mut r = Rule::cover(0, Some(b'1'), 6, 1, &engine.c);
+        r.id = 1;
+        engine.log.next_id = 1;
+        engine.log.t = 5;
+        engine.set.push(engine.pop.insert(r));
+        engine.ga(500);
+        engine.log.finish();
+        let out = std::process::Command::new("zstd")
+            .arg("-dc")
+            .arg(dir.join("lineage.zst"))
+            .output()
+            .unwrap();
+        assert!(out.status.success());
+        for (i, birth) in out.stdout[..16].chunks_exact(8).enumerate() {
+            assert_eq!(
+                birth,
+                [GENETIC as u8, 5, 2 + i as u8, 1, u8::from(cross), 0, 0, 0]
+            );
+        }
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+}

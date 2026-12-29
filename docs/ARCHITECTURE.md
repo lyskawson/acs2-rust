@@ -1722,6 +1722,20 @@ preceded T2 only for seed 42. Dropping extra checkpoint-only points at 70 change
 one T2, outcome seed 43 from .25 M to .27 M. It turns one reversed pair into a tie
 against each clock.
 
+Here positive knowledge means the first nonzero sample, just .0002–.0008
+and 1–4 reliable rules at 135. All eight peak-first flip runs peaked at
+trials 306–445 (37 seeds 45, 46, 48–51 and 70 seeds 44, 48).
+A post hoc check uses W, the first of three consecutive samples with
+knowledge ≥ .01, and S, the peak after excluding the first 10,000 trials.
+
+| Size and encoding | Observed order (counts) |
+|---|---|
+| 37 flip | W → T2 → S (7), W → S → T2 (3, seeds 44, 45, 48) |
+| 37 outcome | W → S → T2 (10) |
+| 70 flip | W → T2 → S (10) |
+| 70 outcome | W → S → T2 (9), S → W → T2 (1, seed 42) |
+| 135 outcome | W = T2 → S (3), T2 → W → S (seed 46, 2.00 vs 2.16 M) |
+
 Across all three intervals split at T2 and T99, expected-case proposals were
 the most frequent origin in each run. Action-set deletion accounted for over
 99.99% of macro deaths in each interval. At 135 the median across seeds of mean
