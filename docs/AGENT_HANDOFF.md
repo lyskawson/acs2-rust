@@ -6,10 +6,10 @@ project is, `docs/ARCHITECTURE.md` how it is built, `reports/MPX_final.md` is th
 scientific narrative, `reports/MPX<k>_runs.md` every run at a size in one table. This
 file carries only the **live state**.
 
-**Your task is §8 step 3: run the 264-bit multiplexer.** Checkpointing — the only thing
-that was blocking it — is merged, reviewed six times and proven on the cluster. The WCSS
-grant increase landed on 2026-09-11, so the budget is no longer a constraint either. Start
-the chain, watch it, and keep an eye on the k=135 job still running.
+**The 264-bit chain of §8 step 3 no longer sets the pace.** `mpx_census` learns identically
+to the program that runs it and replayed all of its trials in under five hours (§6, "The
+chain was replayed from zero"). Plan k=264 work with that program; the time and cost
+estimates in §5, §6 and §8 describe the old one.
 
 **Branch: `feature/mpx264`**, cut from `main` on 2026-09-11 — checkpointing is merged and
 `main` is level with it. `feature/checkpointing`, `feature/mpx`, `feature/mpx264` (the
@@ -507,6 +507,25 @@ the trajectory-utility line also runs here.
 It is not checkpointed — it predates the feature, and restarting it to gain resumability
 would throw away a month of trials. The first chained run is k=264.
 
+### The chain was replayed from zero with `mpx_census` (2026-12-29)
+
+`acs2-bench/src/bin/mpx_census/` keeps rules as bit masks beside a matching index
+(`experiments/multiplexer-rule-census/README.md`). Started from an empty population with the
+chain's seed and options, it reached **the chain's own state, byte for byte** except
+`peak_rss`, `wall` and the checksum line, at both saved points: 80,618,000 trials (131,237
+rules) and 103,370,000 trials (134,506 rules). The replay took **4 h 56 min on one
+`lem-cpu-normal` core**, 5,300-5,600 trials/s at 130,000 rules. The chain needed about 107
+days for the same trials.
+
+Read every 10 M trials from 10 M to 103 M, the population shows no trend that precedes
+learning at k=135: address enrichment stays between 1.03 and 1.08, the correlation of quality
+with true accuracy between 0.07 and 0.09, no rule is reliable at any of these points, and one
+to five rules have a true accuracy of at least 0.6. Mean specificity creeps from 13.9 to
+15.2. One run, one seed, not a ceiling.
+
+`mpx_census` covers the `pyalcs` variant with the multiplexer defaults. In `resume` mode it
+saves only at the end of `max_trials` and prints no `traj:` lines, so a long run goes in steps.
+
 ### Read a k=264 run by its population, not by its knowledge
 
 All five k=135 `outcome` seeds have the same shape, and it is the reason a long stretch of
@@ -564,8 +583,8 @@ research. Report the measured boundary if that is what it turns out to be.
 ### What the k=264 rules are made of, read from two checkpoints (2026-12-28)
 
 The chain logs no diagnostics, so the population itself was read, at 80,618,000 and at
-103,370,000 trials. The reading was done once, outside the repository, and has not been
-reviewed. For a multiplexer the probability that a rule is right when it matches follows
+103,370,000 trials. The table was reproduced on 2026-12-28 by `mpx_census` and once more
+by independent code. For a multiplexer the probability that a rule is right when it matches follows
 exactly from its condition, so "true accuracy" below is computed, not sampled. Specificity
 counts input attributes only; the archived `diag:` lines also count the validation attribute.
 
@@ -588,7 +607,11 @@ counts input attributes only; the archived `diag:` lines also count the validati
   the child with every attribute the parent had. 70% of the rules are above the limit; those
   with 14 or more attributes are 57% of the population and 4% of action-set membership.
 
-**Address enrichment is an earlier indicator than the population.** In the archived `diag:`
+**Address enrichment moves before the population collapses, not before knowledge.** The first
+lasting knowledge (three points at or above 0.01) precedes enrichment 2 in all 40 runs at k=37
+and k=70; at k=135 the two fall on the same point in three runs of four and 0.16 M trials apart
+in the fourth. What moves earlier at k=135 is enrichment 1.2 (0.60-0.84 M trials) and a
+correlation of quality with true accuracy of 0.2 (0.84-1.32 M). In the archived `diag:`
 lines at k=135 it reaches 2 (three points in a row) at 2.0-2.9 M trials in all five `outcome`
 seeds with `u_max` 11, while knowledge reaches 0.99 at 18.7-25.7 M in the four that finished.
 Under `flip` the same moment depends strongly on `u_max`: 200 M trials at 10, 9-28 M at 11,
@@ -735,6 +758,10 @@ columns. Check the raw evidence and distinguish candidates from reliable rules.
   reached 518.64 M — 114 M past that point — with `a0_nochange` still at exactly 0.0000.
   The reasoning was sound and the prediction was wrong; a fresh seed is now the cheaper
   expectation, not the dearer one.
+- **Address enrichment of 2 is not an early sign of learning.** This file called it the
+  earlier indicator. On a finer grid it comes after the first lasting knowledge at k=37 and
+  k=70 and together with it at k=135 (§6). At k=70 it does not order the seeds by when they
+  finish either, so a run there cannot be judged by it.
 - **The k=135 ACS2ER runs were cancelled too early.** They looked dead at one
   evaluation point per day, but the eval interval had been sized for ACS2's
   throughput. The one point they did produce showed ER touching the starved class
