@@ -48,3 +48,12 @@ Post hoc, descriptive levels and shares are fractions. Unless the table specifie
 pooling, each maze has equal weight. Each interval uses the 20 seed values
 (42–61), paired for differences, with a two-sided 95% Student t interval on
 19 degrees of freedom. Optimal best moves use seeds 42–46 only.
+
+For the original post hoc, descriptive delivery the first analysis stopped
+after A because it looked up fixed-goal controls for seeds above 42 in the
+many-goal continuation. All 1,920 controls belong to the initial delivery.
+The corrected `dispatch.py start` uses that source for every seed.
+Only the pinned failed export can use `finish.py start COMMIT` and
+`finish.py status COMMIT`. This path verifies the earlier ledger and binary,
+recomputes A byte for byte, and adds B–G without launching any measurements.
+The combined ledger is `reduction/final-accounting.json`.

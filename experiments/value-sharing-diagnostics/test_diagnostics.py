@@ -225,3 +225,49 @@ class Driver(unittest.TestCase):
         item = next(r for r in rows if "share_removed" in r)
         self.assertAlmostEqual(item["share_removed"], 1 - 0.1 / 0.375)
         self.assertAlmostEqual(item["full_observation_minus"], 0.05)
+
+    def test_control_archive_all_seeds(self):
+        import pairs
+        import tempfile
+        from pathlib import Path
+
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            spec = parent.assignment("mazema", "moves_by_shared", 61, (1, 2))
+            name = "runs/mazema-moves_by_shared-61-1-2/measurements.jsonl"
+            path = root / name
+            path.parent.mkdir(parents=True)
+            path.write_bytes(b"fixed")
+            with patch.object(
+                parent, "source_index", return_value=(root, {name: parent.digest(path)})
+            ) as index:
+                self.assertEqual(pairs.control_source(spec), path)
+                index.assert_called_once_with(0)
+                path.write_bytes(b"changed")
+                with self.assertRaises(ValueError):
+                    pairs.control_source(spec)
+
+    def test_reduction_only(self):
+        import finish
+
+        plan = finish.manifest("revision")
+        self.assertEqual(plan["runs"], [])
+        self.assertEqual(len(plan["inputs"]), 20)
+        state = dict(pending=[], reserved_seconds=0, spent_seconds=838, records=[], failed=[])
+        for i in range(22):
+            state["records"].append(
+                dict(
+                    JobIDRaw=str(i),
+                    JobID=str(i),
+                    State="COMPLETED",
+                    ExitCode="0:0",
+                    CPUTimeRAW=str(39 if i < 21 else 19),
+                )
+            )
+        state["records"][0].update(JobIDRaw="6755683", State="FAILED", ExitCode="1:0")
+        state["failed"].append(state["records"][0])
+        finish.verify_prior(state, copy.deepcopy(state))
+        changed = copy.deepcopy(state)
+        changed["records"][-1]["JobIDRaw"] = "0"
+        with self.assertRaises(ValueError):
+            finish.verify_prior(state, changed)

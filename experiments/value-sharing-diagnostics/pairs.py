@@ -53,12 +53,21 @@ def goal_mean(results, starts):
     return mean(mean(results[s, g] for s in cells) for g, cells in starts.items() if cells)
 
 
+def control_source(spec):
+    require(spec["goal"] is not None, "control goal")
+    folder, members = parent.source_index(0)
+    member = f"runs/{parent.key(spec)}/measurements.jsonl"
+    path = folder / member
+    require(parent.digest(path) == members[member], f"control digest {member}")
+    return path
+
+
 def controls(task, starts, seed):
     steps = {checkpoint(task, m) for m in ("last", "equal_steps")}
     data = {step: {v: {} for v in set(CONTROL.values())} for step in steps}
     for g in starts:
         spec = parent.assignment(task, SHARED, seed, g)
-        path, _ = parent.accepted(spec, "measurements.jsonl")
+        path = control_source(spec)
         with path.open("rb") as stream:
             for step, line in zip(spec["targets"], stream):
                 if step not in steps:
