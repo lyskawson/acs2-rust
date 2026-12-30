@@ -75,6 +75,11 @@ pub fn measure(
     let fixed: Option<Cell> = serde_json::from_value(spec["goal"].clone()).unwrap();
     let seed = spec["seed"].as_u64().unwrap();
     let targets: Vec<u64> = serde_json::from_value(spec["targets"].clone()).unwrap();
+    let decision_targets = spec.get("decision_targets").map(|list| {
+        let steps: Vec<u64> = serde_json::from_value(list.clone()).unwrap();
+        assert!(fixed.is_none() && steps.iter().all(|t| targets.contains(t)));
+        steps
+    });
     let test = if let Some(goal) = fixed {
         assert_eq!(arm, Arm::Shared);
         restrict(&mut dist.training, goal)
@@ -194,10 +199,15 @@ pub fn measure(
         let frozen = Frozen::new(&agent.agent, task, seed, fixed.is_some());
         let cache_cpu = thread_cpu_seconds() - start;
         let values = frozen.record(&blocks, &test, &archive);
-        if fixed.is_none()
-            && seed <= 46
-            && (matches!(target, 30000 | 100000) || Some(&target) == targets.last())
-        {
+        let write_table = match &decision_targets {
+            Some(steps) => steps.contains(&target),
+            None => {
+                fixed.is_none()
+                    && seed <= 46
+                    && (matches!(target, 30000 | 100000) || Some(&target) == targets.last())
+            }
+        };
+        if write_table {
             frozen.decisions(target, decisions);
         }
         let mut row = json!({"assignment":spec,"commit":metadata.commit,"source_state":metadata.source_state,

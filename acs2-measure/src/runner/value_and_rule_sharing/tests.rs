@@ -253,3 +253,44 @@ fn exact_policy_decision_scores_keep_their_own_columns() {
         assert_eq!(r["scores"][7], json!(observation), "{cell:?} {action}");
     }
 }
+
+#[test]
+fn explicit_tables_replace_the_default_schedule_without_changing_training() {
+    for seed in [46, 47] {
+        let mut spec = json!({"task":"mazema","arm":"moves_by_shared","cap":9,
+            "protocol":MAZE_PAIR_PROTOCOL_ID,"seed":seed,"targets":[75,125,225],"goal":null});
+        let run = |assignment: &Value| {
+            let (mut rows, mut decisions) = (Vec::new(), Vec::new());
+            measure(
+                assignment,
+                &RunMetadata::test("unit"),
+                &mut rows,
+                &mut decisions,
+                true,
+            );
+            let mut rows = parse(&rows);
+            for row in &mut rows {
+                stable(row);
+                row.as_object_mut().unwrap().remove("assignment");
+            }
+            (rows, decisions)
+        };
+        let (original, default) = run(&spec);
+        assert_eq!(default.is_empty(), seed == 47);
+        spec["decision_targets"] = json!([225]);
+        let (_, last) = run(&spec);
+        if seed == 46 {
+            assert_eq!(default, last);
+        }
+        spec["decision_targets"] = json!([75, 125]);
+        let (explicit, decisions) = run(&spec);
+        compare_bits(&original.into(), &explicit.into());
+        let rows = parse(&decisions);
+        assert_eq!(rows.len(), 2 * 15 * 14 * 8);
+        for (i, row) in rows.iter().enumerate() {
+            assert_eq!(row["step"], [75, 125][i / (15 * 14 * 8)]);
+        }
+        spec["decision_targets"] = json!([]);
+        assert!(run(&spec).1.is_empty());
+    }
+}
