@@ -6672,6 +6672,46 @@ The grid, build and analysis used 75.028333 CPU-hours. The
 document the two verified copies under `tu_runs/value-and-rule-sharing`
 on WCSS and `Desktop/tu-runs/value-and-rule-sharing` locally.
 
+## Post hoc descriptive diagnostics of value sharing
+
+The [post hoc, descriptive diagnostics](../experiments/value-sharing-diagnostics/)
+report associations without causal attribution. The optional many-goal
+`decision_targets` field controls only the write after frozen evaluation.
+Without that field, seeds up to 46 still emit decisions at 30k, 100k and
+the last checkpoint. The post hoc, descriptive grid requests decisions at
+1k, 3k, 10k and 30k for both arms and seeds 42–61 on nine unaliased mazes.
+All 1,440 measurements match the prior runs under their original identity
+exceptions. The 460,480 overlapping decision rows match byte for byte.
+
+For the post hoc, descriptive wall comparison, a self-loop in the geometry
+identifies a wall move at the current cell. After filtering, winning rules
+supply tie weights for rule policies, winning moves for the action table.
+The finite-horizon calculation starts with mass one at the goal and zero
+elsewhere, then applies the stationary transition kernel L times with the
+goal absorbing. The largest post hoc, descriptive difference from sampled
+success across unmodified policies was 0.7144 percentage points in absolute
+value. At 30k the post hoc, descriptive difference in success between
+`full_observation` and `observation_goal` was 86.05% smaller with walls
+excluded in both policies under `moves_by_shared` and 80.73% smaller
+under `moves_by_goal`.
+
+The post hoc, descriptive one-goal comparison covers 413 test pairs for
+94 of 96 control goals after filtering by perception reachability and L.
+The post hoc, descriptive success split on aliased mazes assigns 44.34%
+of test weight to goals sharing their eight-symbol observation with
+another cell under equal maze weights. In that post hoc, descriptive
+split, those goals account for 72.60% and 69.72% of the final
+`action_table` minus `state_list` gap in shared and goal arm order.
+
+For the post hoc, descriptive unaliased split, five test pairs carry
+2.0045% of group weight and have no reachable training perception for
+their goal. The post hoc, descriptive tables also retain the exact
+random-policy floors, both success horizons with seed intervals, the
+two contributions to G1–G3 and the final entry counts. The group curves
+use common checkpoints and a separate final row, where Woods14 alone
+uses 4M steps. See the [post hoc, descriptive table guide](../experiments/value-sharing-diagnostics/README.md)
+for weighting and archive provenance.
+
 ## Clippy — the determinism invariants, checked by machine
 
 `clippy.toml` at the workspace root turns two claims this document makes into lints:
