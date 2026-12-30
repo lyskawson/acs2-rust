@@ -81,7 +81,12 @@ class RegisteredAnalysis(unittest.TestCase):
             row = mazes["mazema",arm,"F1","final"]
             self.assertAlmostEqual(row["raw_mean"], contrast(fixture(arm, 51.5, CONFIG["mazema"]["targets"][-1]),"F1"))
             self.assertNotEqual(row["raw_mean"], mazes["mazema",arm,"F1","primary"]["raw_mean"])
-            self.assertEqual(len(time["no_aliasing",arm,"F4",30000]),20)
+            interaction = time["no_aliasing", arm, "F4", 30000]
+            self.assertEqual(len(interaction),20)
+            for seed, actual in zip(SEEDS, interaction):
+                a = fixture(arm, seed, 30000)
+                self.assertAlmostEqual(actual, (a[OG]-a[G])-(a[O]-a[S]))
+            self.assertGreater(summarize(interaction)["se"], 0)
         self.assertGreater(mazes["mazema","moves_by_shared","F1","final"]["raw_mean"],
                            mazes["mazema","moves_by_goal","F1","final"]["raw_mean"])
         self.assertEqual(len(summary),64)

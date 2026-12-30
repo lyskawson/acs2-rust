@@ -2,7 +2,7 @@ import json
 from collections import Counter, defaultdict
 from statistics import mean
 
-from protocol import VALUES, key, read, require
+from protocol import VALUES, key, require
 from control import metadata
 from decisions import optimal
 from protocols import geometries

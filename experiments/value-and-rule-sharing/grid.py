@@ -235,20 +235,24 @@ def status():
         print(SUBMIT_STOP.read_text())
 
 
+def main(args):
+    if len(args) == 2 and args[0] == "start":
+        start(args[1])
+    elif args == ["status"]:
+        status()
+    elif args == ["plan"]:
+        print(json.dumps(schedule(), indent=2))
+    elif len(args) == 3 and args[0] == "worker":
+        _, path, sha = args
+        try:
+            worker(Path(path), sha)
+        except BaseException as error:
+            if not SUBMIT_STOP.exists():
+                stop_phase(STOP, dict(operation=str(path), error=str(error), job=os.environ.get("SLURM_JOB_ID")))
+            raise
+    else:
+        raise SystemExit("grid.py [start COMMIT | status | plan]")
+
+
 if __name__ == "__main__":
-    match sys.argv[1:]:
-        case ["start", commit]:
-            start(commit)
-        case ["status"]:
-            status()
-        case ["plan"]:
-            print(json.dumps(schedule(), indent=2))
-        case ["worker", path, sha]:
-            try:
-                worker(Path(path), sha)
-            except BaseException as error:
-                if not SUBMIT_STOP.exists():
-                    stop_phase(STOP, dict(operation=str(path), error=str(error), job=os.environ.get("SLURM_JOB_ID")))
-                raise
-        case _:
-            raise SystemExit("grid.py [start COMMIT | status | plan]")
+    main(sys.argv[1:])
