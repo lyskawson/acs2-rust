@@ -131,3 +131,125 @@ fn fixed_goal_all_rows_and_exact_paths() {
         .all(|row| row["verification"]["fixed_goal"] == true
             && row["models"]["full_condition"] == row["models"]["full_observation"]));
 }
+
+struct ExactPolicyEpisode {
+    start: State,
+    outcome: State,
+    action: usize,
+    reward: f64,
+}
+
+impl Environment<10> for ExactPolicyEpisode {
+    fn reset(&mut self) -> State {
+        self.start
+    }
+
+    fn step(&mut self, action: usize) -> StepOutcome<10> {
+        assert_eq!(action, self.action);
+        StepOutcome {
+            observation: self.outcome,
+            reward: self.reward,
+            terminated: true,
+            truncated: false,
+            info: (),
+        }
+    }
+}
+
+fn exact_policy_fixture(task: &Maze) -> (Model, Cell, [Goal<2>; 2], [usize; 2]) {
+    let topology = task.maze.template.topology();
+    let cells = topology.walkable_cells();
+    let start = cells[0];
+    let goals = [cells[1], cells[2]].map(|cell| task.maze.template.goal_at(cell));
+    let before = topology.perception_at(start);
+    let after = topology.perception_at(cells[1]);
+    assert_ne!(before, after);
+    let (seed, [a, b]) = (0..1000)
+        .find_map(|seed| {
+            let mut rng = ChaChaRandomSource::from_seed(seed);
+            let [a, b, c] = std::array::from_fn(|_| {
+                rng.gen_bool(1.);
+                rng.gen_range(8)
+            });
+            (a != b && b == c).then_some((seed, [a, b]))
+        })
+        .unwrap();
+    let mut config = Preset::thesis().config(8);
+    config.epsilon = 1.;
+    let mut model = Model::new(
+        Arm::Shared,
+        config,
+        &goals,
+        ChaChaRandomSource::from_seed(seed),
+        true,
+        false,
+    );
+    for (time, goal, action, reward) in [
+        (0, goals[0], a, 100.),
+        (1, goals[0], b, 98.),
+        (2, goals[1], b, 40.),
+    ] {
+        let mut episode = ExactPolicyEpisode {
+            start: Layout::join(&before, &goal),
+            outcome: Layout::join(&after, &goal),
+            action,
+            reward,
+        };
+        model.train_episode(&mut episode, time);
+    }
+    (model, start, goals, [a, b])
+}
+
+#[test]
+fn exact_policy_rollouts_keep_their_own_population() {
+    let dist = distributions(&json!({"task":"mazema","cap":9,"protocol":MAZE_PAIR_PROTOCOL_ID}));
+    let (model, start, [g1, g2], [a, b]) = exact_policy_fixture(&dist.test);
+    let frozen = Frozen::new(&model, &dist.test, 42, false);
+    let pairs = vec![(start, g1, 0.5), (start, g2, 0.5)];
+    let own = frozen.evaluate(0, 9, &pairs);
+    let rows = frozen.record(&[], &pairs, &json!({"evaluation_blocks":{"test":own}}));
+    for cap in ["L", "extended"] {
+        let first = |name: &str| {
+            rows[name][cap]["starts"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|r| r["first_action"].as_u64().unwrap() as usize)
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(first("full_condition"), [a, b], "{cap}");
+        assert_eq!(first("full_observation"), [b, b], "{cap}");
+    }
+}
+
+#[test]
+fn exact_policy_decision_scores_keep_their_own_columns() {
+    let dist = distributions(&json!({"task":"mazema","cap":9,"protocol":MAZE_PAIR_PROTOCOL_ID}));
+    let (model, start, [g1, g2], [a, b]) = exact_policy_fixture(&dist.test);
+    let frozen = Frozen::new(&model, &dist.test, 42, false);
+    let mut decisions = Vec::new();
+    frozen.decisions(100, &mut decisions);
+    let rows = parse(&decisions);
+    let quality = 0.5 + 0.05 * (1. - 0.5);
+    for (goal, action, condition, observation) in [
+        (g1, a, Some(2.5), Some(2.5)),
+        (
+            g1,
+            b,
+            Some(0.5 * (0.05 * 98.)),
+            Some(quality * (0.05 * 98.)),
+        ),
+        (g2, a, None, Some(0.)),
+        (g2, b, Some(1.), Some(quality * 2.)),
+    ] {
+        let cell = goal.symbols.map(|s| usize::from(s.token().unwrap()));
+        let r = rows
+            .iter()
+            .find(|r| {
+                r["start"] == json!(start) && r["goal"] == json!(cell) && r["action"] == action
+            })
+            .unwrap();
+        assert_eq!(r["scores"][6], json!(condition), "{cell:?} {action}");
+        assert_eq!(r["scores"][7], json!(observation), "{cell:?} {action}");
+    }
+}

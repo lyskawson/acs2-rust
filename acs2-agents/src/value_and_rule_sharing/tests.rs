@@ -218,3 +218,23 @@ fn observation_and_observation_goal_are_entry_and_choice_identical_with_one_goal
         assert_eq!(a.capture_state(), b.capture_state());
     }
 }
+
+#[test]
+fn full_observation_choice_reads_the_requested_goal() {
+    let mut exact = ExactRules::new(Configuration::default_protocol(), &[g(1), g(2)], false);
+    for (time, goal, reward) in [(1, 1, 40.), (2, 2, 120.)] {
+        let s = Step {
+            state: p(0, goal),
+            next_state: p(1, goal),
+            reward,
+            ..step(true)
+        };
+        exact.learn(&s, time);
+    }
+    let quality = 0.5 + 0.05 * (1. - 0.5);
+    for (goal, value) in [(1, 2.), (2, 6.)] {
+        let [condition, observation] = exact.choices(&p(0, goal));
+        assert_eq!(condition.scores[2], Some(0.5 * value));
+        assert_eq!(observation.scores[2], Some(quality * value));
+    }
+}

@@ -6632,13 +6632,27 @@ arms. The model shared across goals contributed +3.60 and +3.65 points
 exact observation conditions (G2). At 30k G1 was +1.09 and +0.92 points
 with positive intervals in both arms. At the final point MazeF2 was the
 sole eligible maze for G1 and G3 without aliasing. Both contrasts were
-+7.86 points in both arms there. G4 improved in the checkpoint mean
++7.86 points in both arms there. P6 covers all test pairs. On pairs
+whose start perception can occur in training with that goal, G1 at 30k
+was +0.10 [−0.22, +0.43] points under `moves_by_shared` and +0.05
+[−0.31, +0.41] under `moves_by_goal`. On these pairs G3 was still
+positive (+0.99 and +1.11) and G2 offset it (−0.88 and −1.06). The rest
+of the 30k effect comes from five test pairs, one in each of five mazes,
+whose start perception cannot occur in training with that goal. The
+final gain on MazeF2 comes from such a pair alone: on its other pairs
+`observation_goal`, `full_observation` and `full_condition` all end at
+100%. In the checkpoint mean G1 on trainable pairs was +1.53 and +1.44
+points and improved in both arms. G4 improved in the checkpoint mean
 without aliasing. Its final verdict for MazeF2 was no clear effect.
 G4 had mixed verdicts under aliasing.
 
 With aliasing, G1 improved in the checkpoint mean under
 `moves_by_shared` (+1.95 points) and had a mixed verdict under
-`moves_by_goal`. Both final G1 verdicts were mixed. The best success
+`moves_by_goal`. Both final G1 verdicts were mixed. G2 and G3 were
+mixed in both measures and both arms. At the final point with aliasing
+mean knowledge was 64.4–64.5% for the main population, 60.5–60.7% for
+`full_condition` and 61.3% for `full_observation`, with about 5,750,
+4,080 and 144 rules. The best success
 achievable with this perception is unknown. At 30k without aliasing,
 knowledge in the shared-move and goal-move arms was 97.16% and 97.88%
 for the main population, 26.52% and 24.33% for `full_condition` and
