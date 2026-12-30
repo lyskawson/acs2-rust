@@ -6573,6 +6573,91 @@ and `figures/index.html`. Two generations matched byte for byte.
 Both packed deliveries have verified copies. The cumulative charge was
 71.770278 CPU-hours including the initial failed export and all analysis.
 
+## Separating value sharing from rule generalization
+
+[Value and rule sharing](../experiments/value-and-rule-sharing/registration.md)
+adds three passive policies to the archived maze training streams. A fourth
+valuation of the main rules, `observation`, completes the 2 × 2 design.
+Its sparse row is indexed by the interned eight-symbol observation. ALP
+inserts the child's inherited row or the covering rule's empty row before RL.
+The bootstrap reads the next observation and the action-set update writes the
+current one. The same rules and moves underlie all four factorial valuations.
+
+Two further populations receive the same moves and perform ACS2 ALP and RL.
+`full_condition` stores all ten symbols in each covering condition and one
+value per rule. `full_observation` stores eight symbols and keeps one value
+per goal. ALP operates on eight attributes in this population. Both use a
+map from the exact condition to a local ordered rule population. This
+limits matching and preserves insertion order for shuffling while keeping its
+counts out of the archived training counters. Quality, the expected and
+unexpected cases, absorption and removal use the ACS2 operators. Each new
+policy uses an independent evaluation stream.
+
+The study driver checks the archived fields and decision rows for every assignment.
+On a deterministic scout maze it checks a unit-quality full-condition
+population against the action table with no-change rules in the bootstrap.
+At one fixed goal it checks the two exact-condition populations after
+projection to the same attributes. It also checks the same-goal observation
+entries and complete action paths under common initialization. Both
+rule contrasts and the factorial interaction are paired within seed.
+Model measures use the same transitions with concrete goals.
+
+All six registered predictions were supported in both training arms. At L,
+separating goals raised success with separate observations (F2), and
+separating goals gave a larger gain than separating observations alone
+(F3). Both results held in both maze groups for the checkpoint mean and
+the final point. F1 improved in the checkpoint mean without aliasing for
+`moves_by_shared`, by 0.57 percentage points averaged over the nine mazes.
+Five mazes had positive intervals.
+
+| MazeMA test pairs at L | shared | goal | observation | observation_goal |
+| --- | ---: | ---: | ---: | ---: |
+| Fixed goal, accepted control at 300k | 66.78% | 66.78% | 100% | 100% |
+| Many goals, `moves_by_shared` at 2M | 27.22% | 66.67% | 27.56% | 100% |
+| Many goals, `moves_by_goal` at 2M | 26.44% | 67.22% | 26.33% | 100% |
+
+On MazeMA, separating observations sufficed with a fixed goal. With many
+goals, the final F3 was +39.11 points under `moves_by_shared` and +40.89
+under `moves_by_goal`. Across the nine mazes without aliasing at 30k,
+separating observations paid off mainly once goals were separate. F1 was
++0.34 and +0.15 points in the respective arms, and the accepted
+`observation_goal − goal` was +36.28 and +32.95. The paired F4 intervals
+were [+35.26, +36.60] and [+32.23, +33.37] points. The final F4 verdict
+without aliasing has MazeMA as its sole eligible maze.
+
+With separate values, generalizing the rules raised success in the
+checkpoint mean without aliasing. G1 was +2.51 and +2.35 points in the two
+arms. The model shared across goals contributed +3.60 and +3.65 points
+(G3). ACS2's own rule learning cost 1.09 and 1.30 points compared with
+exact observation conditions (G2). At 30k G1 was +1.09 and +0.92 points
+with positive intervals in both arms. At the final point MazeF2 was the
+sole eligible maze for G1 and G3 without aliasing. Both contrasts were
++7.86 points in both arms there. G4 improved in the checkpoint mean
+without aliasing. Its final verdict for MazeF2 was no clear effect.
+G4 had mixed verdicts under aliasing.
+
+With aliasing, G1 improved in the checkpoint mean under
+`moves_by_shared` (+1.95 points) and had a mixed verdict under
+`moves_by_goal`. Both final G1 verdicts were mixed. The best success
+achievable with this perception is unknown. At 30k without aliasing,
+knowledge in the shared-move and goal-move arms was 97.16% and 97.88%
+for the main population, 26.52% and 24.33% for `full_condition` and
+99.996% and 100% for `full_observation`. The latter used 184 rules on
+average in each arm. The corresponding `full_condition` means were
+4,542 and 4,554 rules. The model tables retain reliable counts, each
+checkpoint and crossings of 0.95.
+
+The 1,120 many-goal runs matched 9,000 archived checkpoints and 5,437,440
+decision rows over both arms. The 15 seed-42 fixed-goal MazeMA runs passed
+the old-result, entry and path checks at 90 checkpoints. The deterministic
+MazeMA scout compared the unit-quality model and table over 2,000,005
+steps. The rule decompositions were checked within each seed. Holm's
+correction retained 388 positive and 50 negative intervals out of 896.
+The grid, build and analysis used 75.028333 CPU-hours. The
+[study driver and table guide](../experiments/value-and-rule-sharing/README.md)
+document the two verified copies under `tu_runs/value-and-rule-sharing`
+on WCSS and `Desktop/tu-runs/value-and-rule-sharing` locally.
+
 ## Clippy — the determinism invariants, checked by machine
 
 `clippy.toml` at the workspace root turns two claims this document makes into lints:
