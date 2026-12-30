@@ -11,10 +11,7 @@ anything else**, because the cluster rules below belong to one of them:
 MPX scaling is additional research, not the thesis. If nobody told you which line you are
 on, ask before touching anything.
 
-Both lines work in one checkout, `~/Desktop/acs2-rust`, one agent at a time. Run
-`git branch --show-current` first and switch to your line's branch before anything else,
-and only with a clean tree. `./tools/sync_runs.sh --commit` commits to the current branch,
-so run it only on `feature/mpx264`.
+Each line has its own checkout: ~/Desktop/acs2-rust on feature/trajectory-utility and ~/Desktop/acs2-rust-mpx on feature/mpx264, one agent at a time in each. Work only in your line's checkout, run git branch --show-current first and never switch it to the other line's branch. ./tools/sync_runs.sh --commit commits to the current branch, so run it only on feature/mpx264.
 
 `docs/AGENT_HANDOFF.md` is the live state of the MPX line: results, what is running on the
 cluster, which claims were corrected, and how the user works. Read it first if you are on
@@ -56,7 +53,7 @@ and are worth archiving.
 ## Gates — before any change to the core
 
 ```bash
-cargo test --workspace --release          # 102 on feature/mpx264, 465 on feature/trajectory-utility
+cargo test --workspace --release          # 102 on feature/mpx264, 474 on feature/trajectory-utility
 uv run --project tools python -B -m unittest discover -s tools -p 'test_*.py'  # 47 tests
 cargo build --release --bin acs2-bench
 ./target/release/acs2-bench               # P9 maze: learning columns byte-identical

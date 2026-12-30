@@ -14,3 +14,4 @@ pub mod acs2_per_goal_reward;
 pub mod q_learning;
 pub mod acs_svl;
 pub mod shared_population_valuations;
+pub mod value_and_rule_sharing;

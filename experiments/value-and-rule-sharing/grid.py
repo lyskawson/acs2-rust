@@ -1,0 +1,254 @@
+import json
+import os
+import shutil
+import subprocess
+import sys
+import time
+from pathlib import Path
+from uuid import uuid4
+
+from protocol import (
+    ARMS, CONFIG, HERE, OLD_PLAN, PARENT, REPO, ROOT, assignment, assignments, controls,
+    digest, key, load_plan, read, require, verify,
+)
+import execute as prior
+from pilot import batches, reservation
+from grid_protocol import atomic_json, require_budget, stop_phase
+from delivery import seal
+
+BUDGET = 280
+REGISTRATION = "b73d440d5dab84074dffc794b55fa4b72b38d99f00a9d9827ff7ea9005cd9b68"
+STOP = ROOT / "STOP.json"
+SUBMIT_STOP = ROOT / "SUBMIT-STOP.json"
+BINARY = ROOT / "build" / HERE.name
+SLOT_LIMIT = 190
+SUBMIT_LIMIT = 484
+SCOUT = ("mazema", "woods100_alcs")
+
+
+def scaled(seconds):
+    return 60 * ((seconds * 13 + 599) // 600)
+
+
+def schedule():
+    require(digest(HERE / "registration.md") == REGISTRATION, "registration drift")
+    plan = load_plan(PARENT / "plan.json", OLD_PLAN)
+    require(plan["partition"] == prior.PARTITION and plan["max_concurrent"] == SLOT_LIMIT, "accepted plan")
+    scout, grid = [], []
+    for pack in plan["packs"]:
+        task, arm, seeds = (pack[k] for k in ("task", "arm", "seeds"))
+        runs = [assignment(task, arm, seed) for seed in seeds]
+        if task in SCOUT and seeds == list(range(43, 48)):
+            if task == "mazema" and arm == "moves_by_shared":
+                runs[0]["check_table"] = True
+            scout.append(dict(limit=scaled(pack["limit_seconds"]), runs=runs))
+        else:
+            grid.append(dict(limit=scaled(pack["limit_seconds"]), runs=runs))
+    require(len(scout) == 4 and len({p["limit"] for p in scout}) == 1, "scout layout")
+    require({CONFIG[task]["group"] for task in SCOUT} == {"aliasing", "no_aliasing"}, "scout groups")
+    initial = controls()
+    scout_limit = scout[0]["limit"]
+    scout.extend(dict(limit=scout_limit, runs=initial[i:i + 3]) for i in range(0, len(initial), 3))
+    for task in CONFIG:
+        part = next((name for name in ("e1", "e2", "e3") if task == f"maze{name}_alcs"), "short")
+        for arm in ARMS:
+            grid.append(dict(limit=scaled(prior.LIMITS[part] * 60), runs=[assignment(task, arm, 42)]))
+
+    def manifest(limit, slots, items, memory=4096):
+        return dict(limit=limit, slots=slots, runs=[item["runs"] for item in items], memory=memory)
+
+    parts = {
+        "build": manifest(20 * 60, 1, [], 8192),
+        "scout": manifest(scout_limit, len(scout), scout),
+    }
+    for limit, slots, items in batches(grid, SLOT_LIMIT):
+        parts[f"grid-{limit}"] = manifest(limit, slots, items, plan["memory_mib"])
+    parts["analysis"] = manifest(6 * 3600, 1, [], 16384)
+    all_runs = [key(run) for part in parts.values() for pack in part["runs"] for run in pack]
+    expected = [key(run) for run in assignments() + controls()]
+    require(len(all_runs) == len(expected) == 1135 and set(all_runs) == set(expected), "grid coverage")
+    require(sum(part["slots"] for name, part in parts.items() if name.startswith("grid-"))
+            <= SLOT_LIMIT, "study slots")
+    require(sum(reservation(p) for p in parts.values()) <= BUDGET * 3600, "study reservation")
+    return parts
+
+
+def ledger(scheduler):
+    state = prior.account(ROOT / "submissions", scheduler)
+    require_budget(0, state, 0, BUDGET)
+    return state
+
+
+def guard():
+    require(not STOP.exists() and not SUBMIT_STOP.exists(), "study STOP")
+    require(ROOT.resolve().is_relative_to(Path("/lustre/pd03")), "Lustre required")
+
+
+def manifest(part, commit):
+    return dict(
+        **schedule()[part], part=part, commit=commit, registration=REGISTRATION,
+        prior_plan=OLD_PLAN, budget=BUDGET, wrapper=digest(prior.JOB),
+        sources={path.name: digest(path) for path in sorted(HERE.iterdir()) if path.suffix in (".py", ".sh")},
+    )
+
+
+def submit(part, commit, chain, scheduler):
+    guard()
+    names = list(schedule())
+    require(list(chain) == names[:names.index(part)] and all(
+        read(ROOT / "submissions" / f"{name}.json")["job"] == job for name, job in chain.items()
+    ), "fresh dependency chain")
+    info = manifest(part, commit)
+    path = ROOT / "assignments" / f"{part}.json"
+    receipt = ROOT / "submissions" / path.name
+    require(not path.exists() and not receipt.exists(), "existing submission")
+    atomic_json(path, info)
+    name = f"tu-vrs-{part}-{uuid4().hex[:8]}"
+    n = len(info["runs"])
+    cmd = [
+        "sbatch", "--parsable", "--partition=" + prior.PARTITION, "--cpus-per-task=1", "--no-requeue",
+        "--job-name=" + name, "--time=" + str(info["limit"] // 60), "--mem=" + str(info["memory"]) + "M",
+        "--chdir=" + str(REPO), "--output=" + str(ROOT / "logs/%A_%a.out"),
+        "--error=" + str(ROOT / "logs/%A_%a.err"),
+    ]
+    if n:
+        cmd.append(f"--array=0-{n - 1}%{info['slots']}")
+    if part == "build":
+        cmd.append("--hold")
+    else:
+        deps = chain.values() if part == "analysis" else [chain["build" if part == "scout" else "scout"]]
+        cmd.extend(["--dependency=afterok:" + ":".join(map(str, deps)), "--kill-on-invalid-dep=yes"])
+    sha = digest(path)
+    cmd.extend([str(prior.JOB), str(Path(__file__).resolve()), str(path), sha])
+    state = ledger(scheduler)
+    require(not state["failed"], "failed allocation")
+    seconds = reservation(info)
+    bound = require_budget(0, state, seconds, BUDGET)
+    quota = prior.grant(seconds, n or 1, scheduler)
+    require(quota["account_tasks"] + (n or 1) <= SUBMIT_LIMIT, "account slots")
+    require(load_plan(path, sha) == manifest(part, commit), "manifest drift")
+    test = prior.admission(scheduler, cmd)
+    guard()
+    quota = prior.grant(seconds, n or 1, scheduler)
+    require(quota["account_tasks"] + (n or 1) <= SUBMIT_LIMIT, "account slots after test-only")
+    require(load_plan(path, sha) == manifest(part, commit), "manifest drift after test-only")
+    evidence = dict(job=None, manifest=info, command=cmd, grant=quota, prior=state, test=test, bound=bound)
+    atomic_json(receipt, evidence)
+    try:
+        job, response = scheduler.submit(cmd, prior.USER, name)
+    except prior.SubmissionAbsent as error:
+        atomic_json(receipt, dict(evidence, submission_state="not_accepted", error=str(error)))
+        raise
+    atomic_json(receipt, dict(evidence, job=job, response=response))
+    print(part, job, "bound CPU-h", round(bound / 3600, 3), flush=True)
+    return job
+
+
+def start(commit):
+    prior.pin(commit)
+    require(not ROOT.exists(), "fresh study required")
+    parts = schedule()
+    ROOT.mkdir()
+    try:
+        guard()
+        for folder in ("logs", "submissions", "assignments", "runs", "slurm-commands", "build"):
+            (ROOT / folder).mkdir()
+        scheduler = prior.Slurm(ROOT / "slurm-commands")
+        seconds = sum(reservation(x) for x in parts.values())
+        tasks = sum(len(x["runs"]) or 1 for x in parts.values())
+        quota = prior.grant(seconds, tasks, scheduler)
+        require(quota["account_tasks"] + tasks <= SUBMIT_LIMIT, "whole grid submission limit")
+        project = subprocess.check_output(["lfs", "project", "-d", str(ROOT.resolve())], text=True).split()[0]
+        atomic_json(ROOT / "preflight.json", dict(
+            seconds=seconds, tasks=tasks, grant=quota,
+            disk=subprocess.check_output(["lfs", "quota", "-p", project, "/lustre/pd03"], text=True),
+        ))
+        chain = {}
+        for part in parts:
+            chain[part] = submit(part, commit, chain, scheduler)
+        guard()
+        scheduler.release(chain["build"], prior.USER)
+    except BaseException as error:
+        stop_phase(SUBMIT_STOP, dict(operation="submit", error=str(error)))
+        raise
+
+
+def binary_identity(commit):
+    build = read(BINARY.parent / "binary.json")
+    require(build == dict(commit=commit, sha256=digest(BINARY)), "measuring binary identity")
+    return build
+
+
+def measure(run, binary, allocation, deadline):
+    guard()
+    folder = ROOT / "runs" / key(run)
+    folder.mkdir()
+    job = os.environ["SLURM_JOB_ID"]
+    cmd = [str(BINARY), json.dumps(run, separators=(",", ":")), str(folder)]
+    atomic_json(folder / "intent.json", dict(run=run, job=job, command=cmd, allocation=allocation))
+    usage = prior.process(cmd, folder, deadline - time.monotonic(), STOP)
+    identity = verify(folder, run, binary["commit"])
+    atomic_json(folder / "receipt.json", dict(
+        run=run, job=job, binary=binary, identity=identity, usage=usage,
+        rows=digest(folder / "measurements.jsonl"), decisions=digest(folder / "decisions.jsonl"),
+    ))
+
+
+def worker(path, sha):
+    guard()
+    info = load_plan(path, sha)
+    part, commit = info["part"], info["commit"]
+    prior.pin(commit)
+    require(path == ROOT / "assignments" / f"{part}.json" and info == manifest(part, commit), "manifest")
+    scheduler = prior.Slurm(ROOT / "slurm-commands")
+    index, allocation, seconds = prior.verify_allocation(info, len(info["runs"]), info["memory"], scheduler)
+    require(os.environ["SLURM_JOB_PARTITION"] == prior.PARTITION
+            and prior.EXPECTED_CPU in Path("/proc/cpuinfo").read_text(), "compute node")
+    if part == "build":
+        subprocess.run(["bash", str(HERE / "build.sh"), str(REPO), commit], check=True)
+        shutil.copy2(REPO / "target/x86_64-unknown-linux-musl/release" / HERE.name, BINARY)
+        atomic_json(BINARY.parent / "binary.json", dict(commit=commit, sha256=digest(BINARY)))
+    elif part == "analysis":
+        from study_analysis import generate
+        state = ledger(scheduler)
+        require(not state["failed"] and set(state["pending"]) == {os.environ["SLURM_JOB_ID"]}, "analysis dependency")
+        atomic_json(ROOT / "accounting.json", state)
+        generate(ROOT, ROOT / "tables", binary_identity(commit), state)
+        guard()
+        seal(ROOT)
+    else:
+        binary = binary_identity(commit)
+        deadline = time.monotonic() + seconds
+        for run in info["runs"][index]:
+            measure(run, binary, allocation, deadline)
+
+
+def status():
+    state = ledger(prior.Slurm(ROOT / "slurm-commands"))
+    if not state["pending"]:
+        atomic_json(ROOT / "final-accounting.json", state)
+    for k in ("spent_seconds", "reserved_seconds", "pending", "failed"):
+        print(k, len(state[k]) if isinstance(state[k], list) else state[k])
+    if STOP.exists():
+        print(STOP.read_text())
+    if SUBMIT_STOP.exists():
+        print(SUBMIT_STOP.read_text())
+
+
+if __name__ == "__main__":
+    match sys.argv[1:]:
+        case ["start", commit]:
+            start(commit)
+        case ["status"]:
+            status()
+        case ["plan"]:
+            print(json.dumps(schedule(), indent=2))
+        case ["worker", path, sha]:
+            try:
+                worker(Path(path), sha)
+            except BaseException as error:
+                if not SUBMIT_STOP.exists():
+                    stop_phase(STOP, dict(operation=str(path), error=str(error), job=os.environ.get("SLURM_JOB_ID")))
+                raise
+        case _:
+            raise SystemExit("grid.py [start COMMIT | status | plan]")
