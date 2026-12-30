@@ -112,3 +112,61 @@ class WeightTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             grid.gate_passed(control[1:])
         self.assertEqual([len(t) for t in groups['comparison']['tasks']],[76]*10)
+
+    def test_only_confirmed_continuation_timeout_can_use_the_last_panel(self):
+        from analysis import continuation_panel
+        r=next(x for x in pilot() if x['arm']=='plain_continued')
+        with tempfile.TemporaryDirectory() as tmp:
+            d=Path(tmp)
+            (d/'allocation.json').write_text(json.dumps(dict(job='123',options=r)))
+            accounting=d/'accounting.psv'
+            def state(value):
+                accounting.write_text('JobIDRaw|JobName|State\n123|mpx-w-continuation|'+value+'\n')
+            def points(ts):
+                (d/'panel.jsonl').write_text(''.join(json.dumps(dict(trial=t,knowledge=.01,accuracy=.5,
+                    E=1,rules=i+10,train_cpu=i+3,eval_cpu=i+1))+'\n' for i,t in enumerate(ts)))
+            state('RUNNING')
+            points([103375000,103380000,103385000])
+            with self.assertRaisesRegex(ValueError,'timeout'):
+                continuation_panel(d,r,accounting)
+            state('TIMEOUT')
+            a=continuation_panel(d,r,accounting)
+            self.assertEqual((a['W'],a['trials'],a['rules'],a['train_cpu']),(103375000,103385000,12,5))
+            self.assertIsNone(a['peak'][0])
+            self.assertFalse(a['archive'])
+            points([103375000,103385000])
+            with self.assertRaisesRegex(ValueError,'grid'):
+                continuation_panel(d,r,accounting)
+
+    def test_extra_grid_is_checked_and_exported_separately(self):
+        from analysis import additional
+        from protocol import HERE
+        import csv
+        expected=[dict(r,seed=r['seed']+5) for r in grid.read(HERE/'runs.json') if r['part']=='C2']
+        with tempfile.TemporaryDirectory() as tmp:
+            d=Path(tmp)
+            (d/'registered').mkdir()
+            (d/'extra').mkdir()
+            plan={'binary':'b','commit':'c'}
+            (d/'registered/plan.json').write_text(json.dumps(plan))
+            plan['groups']={'extra':{'tasks':[[r] for r in expected]}}
+            path=d/'extra/plan.json'
+            path.write_text(json.dumps(plan))
+            for r in expected:
+                out=d/'extra/runs'/key(r)
+                out.mkdir(parents=True)
+                t=r['grid']
+                stats=dict(TK=t,T99=None,W=None,trials=t,train_cpu=r['seed'],eval_cpu=2,
+                  peak=[5000,t],rules=3000,E=3,reliable=300,imperfect_reliable=0,rank=5000)
+                (out/'row.json').write_text(json.dumps(dict(r,**stats)))
+                (out/'complete.json').write_text('{}')
+                (out/'panel.jsonl').write_text(json.dumps(dict(trial=t,knowledge=1,accuracy=1)))
+            additional(d,d)
+            with (d/'additional_arms.csv').open() as f:
+                self.assertEqual([(r['part'],r['k'],r['n']) for r in csv.DictReader(f)],
+                                 [('additional','521','5'),('additional','1034','5')])
+            self.assertFalse((d/'criteria.json').exists())
+            expected[0]['u']+=1
+            path.write_text(json.dumps(plan))
+            with self.assertRaisesRegex(ValueError,'grid drift'):
+                additional(d,d)

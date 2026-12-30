@@ -25,10 +25,35 @@ def read(path):
     return json.loads(path.read_text())
 
 
+def continuation_panel(directory,options,accounting):
+    allocation=read(directory/'allocation.json')
+    if options['arm']!='plain_continued' or options['part']!='D' or allocation['options']!=options:
+        raise ValueError('only the specified continuation can use the panel')
+    with accounting.open() as f:
+        states=[v['State'] for v in csv.DictReader(f,delimiter='|')
+                if v['JobIDRaw']==allocation['job'] and v['JobName']=='mpx-w-continuation']
+    if states!=['TIMEOUT']:
+        raise ValueError('missing continuation timeout')
+    begin=103370000
+    with (directory/'panel.jsonl').open() as f:
+        points=list(map(json.loads,f))
+    for i,point in enumerate(points,1):
+        if point['trial']!=begin+i*options['grid'] or point['trial']>options['max_trials']:
+            raise ValueError('continuation grid')
+    last=points[-1]
+    return dict(options,**endpoints(points),begin=begin,trials=last['trial'],last_grid=last['trial'],
+                train_cpu=last['train_cpu'],eval_cpu=last['eval_cpu'],rules=last['rules'],E=last['E'],
+                peak=[None,None],rank=None,reliable=None,imperfect_reliable=None,archive=False,
+                verdict='TIMEOUT_PANEL',success=False)
+
+
 def load(base, expected):
     for r in expected:
         p=base/'runs'/key(r)
         if not (p/'complete.json').exists():
+            if r['arm']=='plain_continued':
+                yield continuation_panel(p,r,base.parent/'accounting.psv')
+                continue
             raise ValueError(f'not complete {p}')
         row=read(p/'row.json')
         if any(row[k]!=v for k,v in r.items() if v!='B'):
@@ -36,7 +61,7 @@ def load(base, expected):
         with (p/'panel.jsonl').open() as f:
             if any(row[k]!=v for k,v in endpoints(map(json.loads,f)).items()):
                 raise ValueError('endpoint drift')
-        yield row
+        yield dict(row,archive=True)
 
 
 def verify_pilot(root,include_d=True):
@@ -150,6 +175,19 @@ def export(rows,dest):
     table(dest/'paired.csv',paired(rows))
 
 
+def additional(raw,dest):
+    plan=read(raw/'extra/plan.json')
+    reference=read(raw/'registered/plan.json')
+    if any(plan[k]!=reference[k] for k in ('binary','commit')):
+        raise ValueError('executable mismatch')
+    expected=[dict(r,seed=r['seed']+5) for r in read(HERE/'runs.json') if r['part']=='C2']
+    if plan['groups']['extra']['tasks']!=[[r] for r in expected]:
+        raise ValueError('additional grid drift')
+    extra=[enrich(dict(r,part='additional')) for r in load(raw/'extra',expected)]
+    table(dest/'additional_runs.csv',extra)
+    table(dest/'additional_arms.csv',by_arm(extra))
+
+
 def main(raw,dest,mode):
     dest.mkdir(exist_ok=True)
     pilot_rows,choices=verify_pilot(raw/'pilot',mode!='freeze')
@@ -172,6 +210,8 @@ def main(raw,dest,mode):
         rows+=list(load(raw/'registered',[r for r in expected if r['part']=='C2']))
     export(rows,dest)
     save(dest/'criteria.json',result)
+    if (raw/'extra/plan.json').exists():
+        additional(raw,dest)
 
 
 if __name__=='__main__':

@@ -61,3 +61,18 @@ the count of TK events before invoking the learner. Run
 `analysis.py RAW TABLES report` once D and all authorised comparisons have
 finished. Report paired ratios as arm divided by tuned plain. A missing ratio
 can have a one-sided bound. The range columns give observed events only.
+
+## Incomplete continuation and additional seeds
+
+The continued run exhausted its allocation before the next population save.
+Only a matching TIMEOUT in `RAW/accounting.psv` enables the panel fallback.
+Its trial, rule count, E and CPU fields refer to the last complete scheduled
+observation. The exact peak, final population archive and reliability counts
+are unavailable. No other arm admits this fallback.
+
+After the five large-size results were known, seeds 105–109 were added at
+both sizes with the identical executable and arguments apart from the seed.
+They live under `RAW/extra` and retain the original command's part tag.
+The report validates their manifest against the frozen seeds shifted by five
+and writes separate `additional_runs.csv` and `additional_arms.csv` files.
+They enter neither selection nor the four criteria.
