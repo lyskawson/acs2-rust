@@ -1764,6 +1764,82 @@ in both stricter tiers. Neither reading establishes a limit on future learning.
 The study charged 2.117222 CPU-hours for the registered runs. Verification and
 gates are accounted separately. The branch does not install this binary for the chain.
 
+## Attribute weights in multiplexer learning
+
+The [study](../experiments/multiplexer-attribute-weights/README.md) isolates
+four interventions in `mpx_census`. The two action-specific pair matrices see
+only random-branch trials. They use signed input pairs, a constant validation
+column and the sign of the observed validation symbol after the action.
+A refresh includes both partial batches. Only inputs receive weights. Address
+indices and their count are used for diagnostics, outside the learner.
+`choice` weights one expected-case draw. `full` also weights removals, reduces
+mutation of high-scoring inputs and includes selected inputs at covering.
+The quota control credits marked hits and delays ALP proposals until four
+own errors. The archive prefix prevents resumption without the extra state.
+
+The 1,026 pilot runs used seeds from 42–51. Exploratory results on 901–904
+were known when the thresholds were set. The choices, executable digest and
+800 registered runs were fixed in `f3d51f3` before using seeds 100–129.
+All clocks refer to a fixed sample of 50,000 inputs. TK is the first point
+with knowledge 1. T99 and W date the first of three consecutive points with
+greedy accuracy at least .99 and knowledge at least .01 respectively.
+Censoring ranks above events. Only flip supports conventional MPX comparisons.
+E is descriptive because the intervention itself changes address enrichment.
+
+### Registered results
+
+All four criteria held. The table gives medians for full in flip. Trial
+counts are in millions. CPU seconds exclude evaluation. The rank clock dates
+the first of three refreshes with all address inputs ranked first.
+
+| Bits | u_max | TK events | Rank | T99 | TK | TK range | CPU s | Final rules |
+|---:|---:|---:|---:|---:|---:|---|---:|---:|
+| 37 | 6 | 30/30 | .003 | .012 | .0345 | .027–.063 | .17 | 349 |
+| 70 | 7 | 30/30 | .007 | .030 | .110 | .080–.200 | .61 | 623.5 |
+| 135 | 9 | 30/30 | .019 | .080 | .420 | .320–.500 | 3.12 | 1,116.5 |
+| 264 | 10 | 30/30 | .049 | .250 | 1.950 | 1.450–2.800 | 24.89 | 2,099 |
+| 521 | 11 | 5/5 | .133 | .800 | 8.500 | 7.500–9.800 | 249.98 | 4,060 |
+| 1034 | 12 | 5/5 | .413 | 2.250 | 33.750 | 26.250–35.500 | 4,090.28 | 8,115 |
+
+- C1. Tuned plain median TK was 8.30 M at 70 (30 seeds) and 111.15 M at
+  135 (10 seeds). Dividing by the full medians gives 75.45 and 264.64.
+- C2. All 30 full flip runs at 264 reached TK by 2.8 M, enabling both
+  larger sizes on seeds 100–104.
+- C3. At 264 and u_max 12, choice reached T99 in all 30 seeds per encoding
+  by 20 M. The medians were 2.10 M in flip and .95 M in outcome. TK occurred
+  in 0/30 and 30/30 respectively. No plain control reached W. Twelve ran
+  to 30 M and one continued from 103.37 M on its own 5,000-trial grid.
+  Its allocation expired after the point at 293.505 M, with 144,069 rules.
+  Peak sampled knowledge in this interval was .00011. Only this run lacks
+  a final archive. Neither quota nor shuffled choice reached W at 264 by
+  30 M. These are finite observation windows.
+- C4. At 135 the paired full pilot median T99 was .08 M in flip and .16 M
+  in outcome. All ten shuffled runs per encoding were censored at 50 M,
+  giving lower bounds of 625 and 312.5 on the median ratios.
+
+### Additional flip seeds after observing the registered results
+
+After seeing the first five results at each size, five more seeds (105–109)
+were run per size with the same executable, settings and caps. These
+observations are excluded from the registered list and criteria.
+
+| Bits | TK events | Median T99 (M) | Median TK (M) | TK range (M) | Median CPU s | Median final rules |
+|---:|---:|---:|---:|---|---:|---:|
+| 521 | 5/5 | .70 | 8.30 | 7.30–10.00 | 281.36 | 4,057 |
+| 1034 | 5/5 | 2.25 | 34.00 | 27.00–41.25 | 4,156.06 | 8,012 |
+
+On a second 50,000-input sample per size (seed 2736789654), all 70
+registered and 10 additional full populations at 264 and above covered both
+actions everywhere and no reliable rule made an error. For choice at 264,
+16 flip and 26 outcome populations contained reliable rules that were wrong
+on at least one fresh input. Knowledge counts coverage by a correct reliable
+rule even if another reliable rule disagrees. The two samples provide no
+exhaustive coverage guarantee.
+
+SLURM charged 149.658333 CPU-hours before the additional seeds and 6.150556
+for the additional runs. This includes all experiment attempts. Gates and
+checks are separate.
+
 ## Goal port
 
 Added on `feature/trajectory-utility`. HER, trajectory utility and every agent compared with
