@@ -8,8 +8,9 @@ use acs2_envs::{goal::maze::Coordinates, maze::topology::Cell, roles::ResearchTa
 use archive::Driver;
 use evaluation::{Frozen, Pairs};
 use std::io::Write;
-#[path = "../shared_population/archive.rs"]
-mod archive;
+mod archive {
+    include!("../shared_population/archive.rs");
+}
 mod evaluation;
 #[cfg(test)]
 mod tests;
