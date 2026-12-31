@@ -6712,6 +6712,48 @@ use common checkpoints and a separate final row, where Woods14 alone
 uses 4M steps. See the [post hoc, descriptive table guide](../experiments/value-sharing-diagnostics/README.md)
 for weighting and archive provenance.
 
+## Wall moves in frozen policies
+
+The [registered controls](../experiments/wall-move-control/registration.md)
+separate two sources of self-loops in the successor graph. A missing
+change prediction triggers a random choice. A zero-score winner still
+selects by rules. `random_open` restricts the fallback to changing actions.
+`rules_open` reranks predicted changes among changing actions, preserving
+rule multiplicity in ties. If none remain, a blocked decision draws a
+uniform changing action. Neither control alters training or random streams.
+
+For each goal the analysis starts with one unit of mass per test start
+and propagates surviving mass through the frozen transition probabilities.
+First arrivals accumulate through L and 100. Visits before arrival through
+decision L weight the event counts. Counts are summed before division.
+Only blocked ratios use the visits and denominators from `rules_open`.
+A second view weights every reachable nonterminal pair once.
+
+On the nine mazes without aliasing, both registered predictions hold
+for the within-run checkpoint mean at L. In shared and goal arm order,
+`full_condition` needs random choices 12.08 and 12.53 percentage points
+more often than `full_observation`. Restricting random moves reduces
+G3 from 3.65 and 3.64 points to 1.62 and 1.48. Restricting rule choices
+leaves G3 unchanged. False changes account for 5.21 and 5.12 points more
+decisions with `observation_goal` than with `full_observation`. Restricting
+rule choices moves G2 from −1.16 and −1.21 points to −0.29 and −0.34.
+Restricting random choices leaves −1.15 and −1.20. Both mechanisms
+explain part of the corresponding difference. All four residual intervals
+exclude zero. The same seeds informed the hypotheses.
+
+With aliasing even ungeneralized rules can anticipate false changes because
+different cells can look alike. There were no predictions for this group.
+With equal maze weights on seeds 42–61, goals with another cell of the
+same appearance account for 66.18% and 64.69% of the final difference
+in optimal move probability between `action_table` and `state_list`.
+
+The [driver and tables](../experiments/wall-move-control/README.md)
+cover 1,120 runs, 9,000 checkpoints and 58,108,800 action rows.
+Both overlapping decision archives matched byte for byte.
+The largest group discrepancy between exact and sampled success was
+0.7144 percentage points at L and 0.2776 at 100. The complete chain
+used 73.6875 CPU-hours.
+
 ## Clippy — the determinism invariants, checked by machine
 
 `clippy.toml` at the workspace root turns two claims this document makes into lints:
