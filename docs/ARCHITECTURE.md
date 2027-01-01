@@ -6741,8 +6741,21 @@ Restricting random choices leaves −1.15 and −1.20. Both mechanisms
 explain part of the corresponding difference. All four residual intervals
 exclude zero. The same seeds informed the hypotheses.
 
-With aliasing even ungeneralized rules can anticipate false changes because
-different cells can look alike. There were no predictions for this group.
+Rules that specify the whole observation never anticipate a change for a
+wall move, also with aliasing. The agent sees the eight adjacent cells, so
+cells that look alike have walls on the same sides: the 28 mazes have 66
+views shared by several cells and no mismatch, and the false-change shares
+of full_observation and full_condition are zero. In Cassandra4x4, MazeE2,
+MazeE3 and Woods1 such rules can still anticipate a change of view that does
+not occur, when a move leads to another cell that looks the same. That move
+changes the cell, so it is not a false change here.
+
+There were no predictions for this group. In the checkpoint mean,
+restricting random moves reduced G3 from 2.70 and 2.32 points to 1.40 and
+0.99, and restricting rule choices moved G2 from −0.72 and −0.97 to −0.31
+and −0.56. At the final point G3 was −0.35 [−0.88, 0.19] and −0.29 [−1.00,
+0.42], and −0.89 [−1.43, −0.35] and −0.84 [−1.55, −0.13] with random moves
+restricted.
 With equal maze weights on seeds 42–61, goals with another cell of the
 same appearance account for 66.18% and 64.69% of the final difference
 in optimal move probability between `action_table` and `state_list`.

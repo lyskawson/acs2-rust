@@ -265,9 +265,9 @@ class Driver(unittest.TestCase):
                             levels = {}
                             for v, m in walks.VARIANTS:
                                 x = 0.5 + seed / 500 + step / 1e8
-                                if v == OG and m == "original":
+                                if v == OG and m in ("original", "random_open"):
                                     x -= 0.1
-                                if v == FC and m == "original":
+                                if v == FC and m in ("original", "rules_open"):
                                     x -= 0.2
                                 levels[v + "/" + m] = {"L": x, "100": x + 0.1}
                             records.append(

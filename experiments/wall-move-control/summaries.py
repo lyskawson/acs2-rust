@@ -30,7 +30,7 @@ from frozen import check_sample
 from grid_protocol import T19
 from inputs import archived
 
-WARNING = "With aliasing even ungeneralized rules can anticipate false changes because cells can look alike."
+WARNING = "No predictions with aliasing. Rules that specify the whole observation never anticipate a change at a wall."
 GAPS = {"G1": (OG, FC), "G2": (OG, FO), "G3": (FO, FC)}
 VIEWS = ("episodes", "pairs")
 PARTS = {"W1": ("random_all", FC, "G3", "random_open", -1), "W2": ("false_all", OG, "G2", "rules_open", 1)}

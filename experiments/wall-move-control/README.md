@@ -38,8 +38,20 @@ command above. For a table-only recomputation in a separate directory on a
 WCSS compute node, keep the original receipts, runs, accounting and pinned
 archives in place. The command below builds all tables once. Each command
 in the index selects one result. All levels and differences are fractions.
-With aliasing even ungeneralized rules can anticipate false changes because
-different cells can look alike.
+
+Rules that specify the whole observation never anticipate a change for a
+wall move, also with aliasing. The agent sees the eight adjacent cells, so
+cells that look alike have walls on the same sides: the 28 mazes have 66
+views shared by several cells and no mismatch, and the false-change shares
+of full_observation and full_condition are zero. In Cassandra4x4, MazeE2,
+MazeE3 and Woods1 such rules can still anticipate a change of view that does
+not occur, when a move leads to another cell that looks the same. That move
+changes the cell, so it is not a false change here.
+
+The registration and the note column of the delivered tables say that
+ungeneralized rules can anticipate false changes with aliasing. For false
+changes as defined here, wall moves chosen by rules, that note is wrong. No
+number depends on it.
 
 ```sh
 export PYTHONPATH="$PWD/experiments/wall-move-control"
