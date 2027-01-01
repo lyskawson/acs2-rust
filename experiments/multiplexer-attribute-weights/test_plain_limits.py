@@ -33,3 +33,30 @@ class PlainLimitsTests(unittest.TestCase):
             (d/'panel.jsonl').write_text(json.dumps(dict(trial=30050000)))
             check_run(d,r)
             validate.assert_called_once_with(['zstd','-qt',d/'30100000.ckpt.zst'],check=True)
+
+    def test_event_straddles_resume_and_window_is_aligned_to_last_observation(self):
+        from plain_analysis import joined, windows, endpoints
+        points=[dict(trial=i*50000,knowledge=.01 if i>=600 else .0,E=i,accuracy=.5)
+                for i in range(1,604)]
+        result=joined(points[:600],points[600:])
+        self.assertEqual(endpoints(result)['W'],30000000)
+        self.assertEqual(windows(result)['E_last_5M'],553.5)
+        self.assertEqual(windows(result)['E_previous_5M'],453.5)
+        with self.assertRaises(ValueError):
+            joined(points[:600],points[601:])
+
+    def test_ratios_use_matched_pilot_seeds_and_respect_censoring(self):
+        from plain_analysis import compare
+        def series(offset,times):
+            return [dict(seed=offset+i,TK=t,T99=5+i,trials=t or 100,k=135,arm='x',part='P3')
+                    for i,t in enumerate(times)]
+        a=series(42,[20,10,None])
+        b=series(42,[40,60,30])
+        c=series(42,[1,5,4])
+        row=compare(a,b,c)
+        self.assertEqual(row['TK_new_over_full'],5.)
+        self.assertEqual(row['TK_reduction_from_chosen_pct'],50.)
+        a[0]['TK']=None
+        self.assertIsNone(compare(a,b,c)['TK_new_over_full'])
+        with self.assertRaises(ValueError):
+            compare(a,b,series(43,[1,5,4]))
