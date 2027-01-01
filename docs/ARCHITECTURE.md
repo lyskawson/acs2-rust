@@ -1807,7 +1807,8 @@ the first of three refreshes with all address inputs ranked first.
   larger sizes on seeds 100–104.
 - C3. At 264 and u_max 12, choice reached T99 in all 30 seeds per encoding
   by 20 M. The medians were 2.10 M in flip and .95 M in outcome. TK occurred
-  in 0/30 and 30/30 respectively. No plain control reached W. Twelve ran
+  in 0/30 and 30/30 respectively. No plain control reached W within its
+  original observation window. Twelve ran
   to 30 M and one continued from 103.37 M on its own 5,000-trial grid.
   Its allocation expired after the point at 293.505 M, with 144,069 rules.
   Peak sampled knowledge in this interval was .00011. Only this run lacks
@@ -1846,6 +1847,59 @@ exhaustive coverage guarantee.
 SLURM charged 149.658333 CPU-hours before the additional seeds and 6.150556
 for the additional runs. This includes all experiment attempts. Gates and
 checks are separate.
+
+### Plain ACS2 beyond the initial tuning range
+
+The [follow-up](../experiments/multiplexer-attribute-weights/plain_limits.md)
+added 28 runs after the original results were known. The executable was
+unchanged. These observations leave the choices, registration and C1–C4
+unchanged. At 264 bits the four outcome runs resumed from their 30 M states
+with ε=.8. The next observation was at 30.05 M in each. Flip ran from zero
+with ε=1. Times below are cumulative millions of trials. A dash means the
+event was absent through the last observation. No run reached TK.
+
+| Encoding | u_max | Seed | W | T99 | Stop | Last observation | Knowledge | E |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| outcome | 13 | 42 | 45.70 | 284.90 | 300 | 300 | .74241 | 6.048 |
+| outcome | 13 | 43 | — | — | 220.160 | 220.15 | 0 | 1.070 |
+| outcome | 14 | 42 | 56.30 | — | 102.400 | 102.40 | .47056 | 4.747 |
+| outcome | 14 | 43 | 54.40 | — | 109.579 | 109.55 | .68903 | 4.868 |
+| flip | 13 | 42 | — | — | 300 | 300 | 0 | 1.030 |
+| flip | 13 | 43 | — | — | 300 | 300 | 0 | .944 |
+| flip | 14 | 42 | — | — | 300 | 300 | 0 | 1.049 |
+| flip | 14 | 43 | — | — | 300 | 300 | 0 | 1.012 |
+
+Plain ACS2 can start at 264 bits in outcome with a looser u_max. The
+original 30 M window ended before all three observed starts. Both u=14
+runs still gained knowledge and E in their final 10 M before the CPU cap.
+Knowledge rose from .42877 to .47056 and .64125 to .68903 respectively.
+At u=13 seed 42 gained slightly (.74085 to .74241) while E fluctuated near
+6. Seed 43 had zero knowledge throughout its last 10 M, with E near 1.08.
+In flip all four runs had zero knowledge over the final 10 M. E fluctuated
+near 1, with no consistent rise across endpoints and 5 M window medians.
+
+For flip at smaller sizes, each comparison uses the same pilot seeds
+within a size. Ratios divide each median in millions of trials by the
+corresponding full median. All plain settings below use ε=1.
+
+| Bits | Seeds | Setting | TK events | TK | T99 | TK / full | T99 / full |
+|---:|---|---|---:|---:|---:|---:|---:|
+| 135 | 42–46 | full | 5/5 | .400 | .080 | 1 | 1 |
+| 135 | 42–46 | chosen u=13, β=.05 | 5/5 | 125.9 | 110.2 | 314.75 | 1377.5 |
+| 135 | 42–46 | u=14, β=.05 | 5/5 | 148.2 | 119.5 | 370.5 | 1493.75 |
+| 135 | 42–46 | u=13, β=.1 | 3/5 | 424.9 | 316.3 | 1062.25 | 3953.75 |
+| 70 | 42–51 | full | 10/10 | .110 | .030 | 1 | 1 |
+| 70 | 42–51 | chosen u=8, β=.05 | 10/10 | 8.600 | 7.350 | 78.18 | 245 |
+| 70 | 42–51 | u=8, β=.1 | 10/10 | 7.775 | 6.750 | 70.68 | 225 |
+
+At 135 neither alternative improved the chosen setting. Two runs at β=.1
+were censored for TK at 500 M. At 70 the registered plain comparator was
+suboptimal on these pilot seeds. Increasing β to .1 reduced median TK by
+9.59% and T99 by 8.16%. The alternative has no registered-seed comparison.
+
+The extension used 82.785556 CPU-hours across 23 completed tasks. All 28
+final populations were saved. Total experiment usage was 858,940 CPU-seconds
+(238.594444 hours).
 
 ## Goal port
 
