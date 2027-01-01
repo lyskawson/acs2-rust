@@ -1811,8 +1811,15 @@ the first of three refreshes with all address inputs ranked first.
   to 30 M and one continued from 103.37 M on its own 5,000-trial grid.
   Its allocation expired after the point at 293.505 M, with 144,069 rules.
   Peak sampled knowledge in this interval was .00011. Only this run lacks
-  a final archive. Neither quota nor shuffled choice reached W at 264 by
-  30 M. These are finite observation windows.
+  a final archive. At 264 the four quota runs had no W by 30 M. The four
+  shuffled-choice runs had no W by 20 M. The driver assigned the weighted
+  cap of 20 M instead of the planned 30 M because choice was enabled.
+  These four controls enter no criterion and were left as observed. An audit
+  of all 1,836 original allocations found no other configured cap mismatch.
+  In outcome at u=13, seed 42 had positive knowledge at all 74 observations
+  from 26.35 to 30 M, ending at .00064. E rose from 1.072 at 26 M to 1.218
+  at 30 M. Of 11 reliable rules, five were incorrect on some compatible
+  inputs. The W threshold therefore misses an early change in this run.
 - C4. At 135 the paired full pilot median T99 was .08 M in flip and .16 M
   in outcome. All ten shuffled runs per encoding were censored at 50 M,
   giving lower bounds of 625 and 312.5 on the median ratios.
