@@ -8,8 +8,18 @@ file carries only the **live state**.
 
 **The 264-bit chain of §8 step 3 was stopped on 2026-12-29** at 105,245,000 trials with
 knowledge 0. `mpx_census` learns identically, replayed all of its trials in under five hours
-(§6, "The chain was replayed from zero") and carries the same run on. Plan k=264 work with
-that program; the time and cost estimates in §5, §6 and §8 describe the old one.
+(§6, "The chain was replayed from zero") and carried the same run on to 293.5 M trials, still
+without a start. Plan k=264 work with that program; the time and cost estimates in §5, §6 and
+§8 describe the old one.
+
+**k=264 is no longer only this chain.** `experiments/multiplexer-attribute-weights` weights the
+attribute draws of ACS2 by pair statistics from its own trials: under `flip` it reached sampled
+knowledge 1 on 30 of 30 seeds at k=264 (median 1.95 M trials) and on all ten seeds run at each
+of 521 and 1034. Plain ACS2 in the same program does start at k=264 under `outcome` with a
+looser `u_max`: three of four runs at 13 and 14 held knowledge above 0.01 from 46-56 M trials
+on, one reached accuracy 0.99 at 284.9 M, none reached knowledge 1. Under `flip` four runs had
+not started within 300 M. Numbers and limits: `docs/ARCHITECTURE.md`, "Attribute weights in
+multiplexer learning".
 
 **Branch: `feature/mpx264`**, cut from `main` on 2026-09-11 — checkpointing is merged and
 `main` is level with it. `feature/checkpointing`, `feature/mpx`, `feature/mpx264` (the
@@ -500,16 +510,13 @@ Three things that cost days before:
 Verified live on 2026-09-11. `./slurm/mpx_status.sh`; logs in `~/mpx_runs/`. **Pull them
 into the repo with `./tools/sync_runs.sh --commit`** — nothing does it automatically.
 
-**Grant: 12,490 h of 20,000 spent on 2026-12-29.** Stopping the k=264 chain that day released
+**Grant: 12,757 h of 20,000 spent on 2027-01-01.** Stopping the k=264 chain that day released
 the roughly 2,400 h its remaining segments could still have used; the trajectory-utility line
 also runs here.
 
 | Job | State, 2026-09-11 | Why it matters |
 |---|---|---|
-| `k264` (5872532 + 5872872-80) | **stopped 2026-12-29** in segment 6 of 10 (5872876; 5872877-80 cancelled while pending), 105,245,000 trials, knowledge 0.0000, reliable 0 since 75.97 M, pop 132,889. Mean pop is 131,929 over 80-90 M and 132,518 over 90-100 M; the highest measured is 136,158 at 95.58 M. The grid is continuous at 5,000 across all six segments. The last checkpoint, 105,170,000 trials, stays in `~/mpx_runs/checkpoints/`. | **The 264-bit run of the original program.** `outcome`, `u_max=12`, `EVAL_INTERVAL=5000`, `ACCURACY_EVERY=20`, `RSS_CAP_GB=13`, `CHECKPOINT_EVERY=100000`. Every segment ran clean, each resuming from its checkpoint. `mpx_census` carries the same run on, see below. Read it by what its rules are made of, then by the population and `reliable`, not by knowledge. |
-
-It is not checkpointed — it predates the feature, and restarting it to gain resumability
-would throw away a month of trials. The first chained run is k=264.
+| `k264` (5872532 + 5872872-80) | **stopped 2026-12-29** in segment 6 of 10 (5872876; 5872877-80 cancelled while pending), 105,245,000 trials, knowledge 0.0000, reliable 0 since 75.97 M, pop 132,889. Mean pop is 131,929 over 80-90 M and 132,518 over 90-100 M; the highest measured is 136,158 at 95.58 M. The grid is continuous at 5,000 across all six segments. The last checkpoint, 105,170,000 trials, stays in `~/mpx_runs/checkpoints/`. | **The 264-bit run of the original program.** `outcome`, `u_max=12`, `EVAL_INTERVAL=5000`, `ACCURACY_EVERY=20`, `RSS_CAP_GB=13`, `CHECKPOINT_EVERY=100000`. Every segment ran clean, each resuming from its checkpoint. `mpx_census` carried the same run on, see below. Read it by what its rules are made of, then by the population and `reliable`, not by knowledge. |
 
 ### The chain was replayed from zero with `mpx_census` (2026-12-29)
 
@@ -528,14 +535,14 @@ to five rules have a true accuracy of at least 0.6. Mean specificity creeps from
 15.2. One run, one seed, not a ceiling.
 
 **The chain was then stopped, on 2026-12-29 with the user's approval**, because the new program
-repeats its work in hours. The same run goes on from the state at 103,370,000 trials to at most
-300 M as the `plain_continued` arm of `experiments/multiplexer-attribute-weights` (job 6739695,
+repeats its work in hours. The same run went on from the state at 103,370,000 trials as the
+`plain_continued` arm of `experiments/multiplexer-attribute-weights` (job 6739695,
 started 2026-12-29 13:50, grid 5,000). Past the saved state the two programs still agree: at all
 375 points both measured, from 103,375,000 to 105,245,000 trials, the rule counts are
-identical. At 192,940,000 trials its knowledge was 0 and had never passed 0.0001. A mid-run
-reading, not a ceiling. The job's time limit falls on 2026-12-30 at 09:50, at the present pace
-near 296 M trials, and the program saves its state only at the end: a run cut there leaves its
-trajectory and no final state.
+identical. The job's time limit cut it on 2026-12-30 at 09:50. Its last point is at 293,505,000
+trials with knowledge 0, at most 0.00011 on the way, and 144,069 rules. The program saves its
+state only at the end, so the trajectory is all that is left. One seed with `u_max` 12, not a
+ceiling.
 
 `mpx_census` covers the `pyalcs` variant with the multiplexer defaults. In `resume` mode it
 saves only at the end of `max_trials` and prints no `traj:` lines, so a long run goes in steps.
@@ -563,8 +570,11 @@ knowledge signal.** At 3.815 M trials k=264 sits at 96,603 — already above eve
 peak — with growth decelerating from +19,362 per 500 k trials early on to about +4,000 now.
 That is the bloat phase behaving as it did at k=135, not a stalled run.
 
-What this does **not** establish: that k=264 collapses at all, or when. No k=264 run has yet
-reached a peak, and the k=135 shape is an analogy, not a measurement of this size.
+What this does **not** establish: that this run collapses at all, or when. It never reached a
+peak. One plain k=264 run has shown the whole shape since: `outcome`, `u_max` 13, seed 42 peaked
+at 221,728 rules at 42.9 M trials with knowledge 0.005, was down to 16,367 rules and knowledge
+0.67 at 200 M, and ended at 9,599 rules and 0.74 at 300 M. The collapse took over 100 M trials
+there, not 5 M.
 
 **At 79.5 M trials, what has and has not happened.** The population has not collapsed; it
 still creeps upward, from 120,113 averaged over 20-30 M to 130,231 over 70-80 M, peaking at
@@ -579,9 +589,8 @@ reliable rules within 1.3 M trials.
 **A better-anchored estimate than the one withdrawn below.** The ratio from first reliable
 rule to solution is measurable on every solved seed, and unlike the population peak, k=264's
 first reliable rule *is* known (4.245 M). At k=135 that ratio is **42x to 60x** (seeds 46,
-45, 43, 42), which puts a k=264 solution at **178-255 M trials**. The chain reaches about
-195 M, so it covers the low end of that band and not the high end. This is an extrapolation
-from one size step, not a forecast.
+45, 43, 42), which put a k=264 solution at **178-255 M trials**. **That band was missed**: the
+continued run passed 293.5 M trials without a start. It was an extrapolation from one size step.
 
 **An estimate was made from this analogy and withdrawn.** On 2026-09-27 the population's local
 maximum at 15.4 M trials was taken for the peak, and the k=135 peak-to-solve ratio of 11-22x gave
@@ -593,8 +602,8 @@ Both numbers rest on a peak nobody has observed, so **neither is a forecast**. W
 chain's hard end is **about 2027-04-07** and its reach at current throughput is **~198 M trials**. The
 thesis is due March 2027, so the thesis cannot depend on this run — which is why it is additional
 research. Report the measured boundary if that is what it turns out to be. (Written for the
-original program. `mpx_census` carries the run on at 9-11 million trials an hour with a
-measurement every 5,000, so the reach no longer depends on the chain.)
+original program. `mpx_census` carried the run to 293.5 M trials in under a day, so the reach no
+longer depends on the chain.)
 
 ### What the k=264 rules are made of, read from two checkpoints (2026-12-28)
 
@@ -632,7 +641,9 @@ lines at k=135 it reaches 2 (three points in a row) at 2.0-2.9 M trials in all f
 seeds with `u_max` 11, while knowledge reaches 0.99 at 18.7-25.7 M in the four that finished.
 Under `flip` the same moment depends strongly on `u_max`: 200 M trials at 10, 9-28 M at 11,
 3.7-4.9 M at 12, 4.1 M at 13, 12 M at 14, 15 M at 16, and not at all within 9.5 M at 9. So
-`u_max` 12 may be too tight for k=264. That is a hypothesis, and no k=264 run has tested it.
+`u_max` 12 may be too tight for k=264. Later runs under `outcome` fit that: with 13 and 14 three of
+four started by 56 M trials, with 12 the one seed had not by 293.5 M. Two seeds per setting
+against one do not isolate `u_max` as the cause.
 
 **Throughput is bound by moving rules, not by learning.** A k=264 rule is 7,504 bytes inline
 and each removal shifts every later one. On an M1 with 40,000 such rules one removal takes
@@ -943,7 +954,7 @@ save/restore that is subtly non-identical will pass a casual reading.
 
 ### Step 3 — k=264 — chain stopped 2026-12-29 at 105.2 M trials, seed 42
 
-**The chain ran from 2026-09-11 to 2026-12-29 and is not to be resubmitted**: `mpx_census` carries
+**The chain ran from 2026-09-11 to 2026-12-29 and is not to be resubmitted**: `mpx_census` carried
 the same run on (§6). The rest of this step records how the chain was set up.
 
 **The chain is submitted: job 5872532 plus nine `afterany` successors (5872872-5872880),
