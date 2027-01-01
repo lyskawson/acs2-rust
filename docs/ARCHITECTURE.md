@@ -6760,6 +6760,12 @@ With equal maze weights on seeds 42–61, goals with another cell of the
 same appearance account for 66.18% and 64.69% of the final difference
 in optimal move probability between `action_table` and `state_list`.
 
+Post hoc at L (shared/goal arms), no optimal move had a rule in 10.17/10.16% of full_condition
+rule decisions without aliasing and 7.45/7.36% with it. Full_observation (both_open) minus full_condition
+(known_moves) averaged +0.01/−0.01 and +0.49/+0.17 points. With aliasing it went from +1.28/+0.84 at 30k to −0.89/−0.84 at the end.
+Equal weights for tied observation_goal moves in rules_open left G2 at −0.07/−0.07 and −0.15/−0.37 points respectively.
+Zero scores accounted for 99.68/99.84% and 99.54/99.54% of observation_goal false changes on average.
+
 The [driver and tables](../experiments/wall-move-control/README.md)
 cover 1,120 runs, 9,000 checkpoints and 58,108,800 action rows.
 Both overlapping decision archives matched byte for byte.
