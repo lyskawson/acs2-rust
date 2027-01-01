@@ -36,12 +36,16 @@ class PlainLimitsTests(unittest.TestCase):
 
     def test_event_straddles_resume_and_window_is_aligned_to_last_observation(self):
         from plain_analysis import joined, windows, endpoints
-        points=[dict(trial=i*50000,knowledge=.01 if i>=600 else .0,E=i,accuracy=.5)
+        points=[dict(trial=i*50000,knowledge=.01 if i>=600 else i/100000,E=i,accuracy=.5)
                 for i in range(1,604)]
         result=joined(points[:600],points[600:])
         self.assertEqual(endpoints(result)['W'],30000000)
         self.assertEqual(windows(result)['E_last_5M'],553.5)
         self.assertEqual(windows(result)['E_previous_5M'],453.5)
+        self.assertEqual(windows(result)['E_10M_ago'],403)
+        self.assertEqual(windows(result)['knowledge_10M_ago'],.00403)
+        self.assertNotIn('E_10M_ago',windows(result[-200:]))
+        self.assertEqual(windows(result[-201:])['E_10M_ago'],403)
         with self.assertRaises(ValueError):
             joined(points[:600],points[601:])
 

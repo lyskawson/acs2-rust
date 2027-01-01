@@ -508,24 +508,32 @@ fn wide_addresses_and_refresh_streaks() {
 }
 
 #[test]
-fn intervention_archives_cannot_resume_even_as_plain() {
+fn checkpoint_rejects_missing_intervention_state_in_both_directions() {
     for options in [
         serde_json::json!({"quota":true}),
         serde_json::json!({"places":["choice"]}),
     ] {
         let path = std::env::temp_dir().join(format!("archive-{}.ckpt", std::process::id()));
         let rng = || ChaChaRandomSource::from_seed(23);
-        let mut engine = Engine::<1>::new(
-            super::configuration(&options, 3),
-            6,
-            rng(),
-            Events::new(2, None, false),
-        );
+        let fresh = || {
+            Engine::<1>::new(
+                super::configuration(&options, 3),
+                6,
+                rng(),
+                Events::new(2, None, false),
+            )
+        };
+        let mut engine = fresh();
+        let mut env = Multiplexer::<7>::with_encoding(Box::new(rng()), Encoding::Flip);
+        for t in 1..=31 {
+            engine.trial(&mut env, t);
+        }
+        assert!(engine.pop.len() > 0);
         let state = RunState::<7> {
             identity: "test".into(),
             eval_interval: 1,
-            trials_used: 0,
-            time: 0,
+            trials_used: 31,
+            time: 31,
             trials_since_eval: 0,
             peak_macro_population: 0,
             peak_rss_bytes: 0,
@@ -533,9 +541,23 @@ fn intervention_archives_cannot_resume_even_as_plain() {
             final_knowledge: 0.,
             knowledge_trials: None,
             verdict: None,
-            env_rng: rng().capture_state().unwrap(),
+            env_rng: env.rng().capture_state().unwrap(),
             agent: Agent::<7, _>::new(engine.c.clone(), rng()).capture(),
         };
+        checkpoint::save(&path, &state, &engine, b'0');
+        let mut plain = fresh();
+        let restored = checkpoint::load::<7, 1>(&path, &mut plain, b'0');
+        assert_eq!(restored.trials_used, 31);
+        assert_eq!(plain.pop.len(), engine.pop.len());
+        let mut changed = fresh();
+        changed.attributes =
+            super::weights::Weights::new(6, 23, super::weights::Options::parse(&options));
+        let refused = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            checkpoint::load::<7, 1>(&path, &mut changed, b'0')
+        }));
+        std::fs::remove_file(&path).unwrap();
+        assert!(refused.is_err());
+        assert_eq!(changed.pop.len(), 0);
         engine.attributes =
             super::weights::Weights::new(6, 23, super::weights::Options::parse(&options));
         checkpoint::save(&path, &state, &engine, b'0');

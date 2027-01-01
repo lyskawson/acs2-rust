@@ -35,6 +35,13 @@ class WeightTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             select(main)
 
+    def test_four_historical_shuffled_choice_limits_differ_from_the_card(self):
+        controls=[r for r in pilot() if r['part']=='D' and r['k']==264 and 'input' not in r]
+        self.assertEqual(len(controls),20)
+        actual={key(r):r['max_trials'] for r in controls if r['max_trials']!=30000000}
+        self.assertEqual(actual,{f'D_264_{enc}_shuffled_choice_{seed}':20000000
+                                 for enc in ('flip','outcome') for seed in (42,43)})
+
     def test_ranking_and_fallback(self):
         rows=[dict(k=70,encoding='flip',part='A',arm=name,seed=seed,u=u,TK=tk,T99=t99)
               for name,u,ts,t99 in [('default',8,[100,200,None,None,None],1),('u7',7,[20,None,50,60,None],11)]
@@ -69,6 +76,24 @@ class WeightTests(unittest.TestCase):
             setup([10,30])
             with self.assertRaisesRegex(ValueError,'grid'):
                 grid.measured(root,r)
+
+    def test_empty_population_fails_with_an_otherwise_valid_panel(self):
+        r=dict(next(pilot()),grid=10,late_grid=10,max_trials=10)
+        with tempfile.TemporaryDirectory() as tmp, patch('grid.subprocess.run') as proc:
+            root=Path(tmp)
+            def fake(*args,stdout,**kw):
+                json.dump(dict(trials=10,begin=0,success=False),stdout)
+            proc.side_effect=fake
+            (root/'panel.jsonl').write_text(json.dumps(dict(trial=10,knowledge=.3,accuracy=.8,E=2)))
+            archive=root/'10.ckpt.zst'
+            archive.touch()
+            with self.assertRaisesRegex(ValueError,'invalid population'):
+                grid.measured(root,r)
+            self.assertFalse((root/'row.json').exists())
+            (root/'result.json').unlink()
+            archive.write_bytes(b'population')
+            grid.measured(root,r)
+            self.assertEqual(grid.read(root/'row.json')['last_grid'],10)
 
     def test_verdict_boundaries_and_same_seed_pairs(self):
         from analysis import criterion, paired, summary
