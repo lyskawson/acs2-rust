@@ -101,3 +101,35 @@ decisions. Copy final-accounting.json separately after the allocation closes.
 ```sh
 python3 -B experiments/goal-value-baselines/delivery.py "$delivery" "$sha" "$destination"
 ```
+
+## Post hoc analysis of remaining differences
+
+The post hoc command reads the pinned delivery manifest and verifies each
+compressed decision stream on WCSS. It requires fresh post hoc output paths
+and the detached TU clone. It writes `~/tu_runs/wall-move-control/posthoc.csv`
+beside the original tables directory. The ten readers and one dependent
+reduction reserve 3.5 CPU-hours. Use status after the last allocation ends.
+
+```sh
+study=experiments/wall-move-control
+python3 -B "$study/posthoc_jobs.py" start "$(/usr/bin/git -C "$PWD" rev-parse HEAD)"
+python3 -B "$study/posthoc_jobs.py" status
+```
+
+All post hoc rows use fractions at L. The table gives paired seed means
+and marginal 95% t(19) intervals with the same checkpoint and maze weights
+as the original study. The empty column counts omitted maze, seed and
+checkpoint ratios. Each of the following measures is descriptive and
+post hoc.
+
+- `no optimal/rules` counts decisions by rules in original full_condition
+  with no rule on any distance-reducing action, divided by decisions by
+  rules. A zero score still covers that action. The `known` difference is
+  full_observation with both_open minus full_condition with known_moves.
+- In the two `OG ties by moves` differences, observation_goal chooses
+  uniformly among tied best actions. Subtract full_observation with its
+  original rule weights in the corresponding variant. Opening only rule
+  decisions preserves the uniform fallback over eight for random decisions.
+- `at zero/all` and `above zero/all` split original observation_goal false
+  changes by the winning score and divide by all expected decisions.
+  `at zero/false` divides the first count by all false changes.
