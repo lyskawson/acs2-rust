@@ -1771,7 +1771,8 @@ four interventions in `mpx_census`. The two action-specific pair matrices see
 only random-branch trials. They use signed input pairs, a constant validation
 column and the sign of the observed validation symbol after the action.
 A refresh includes both partial batches. Only inputs receive weights. Address
-indices and their count are used for diagnostics, outside the learner.
+indices and their count are used for diagnostics outside the learner.
+The environment uses the address to compute the correct response.
 `choice` weights one expected-case draw. `full` also weights removals, reduces
 mutation of high-scoring inputs and includes selected inputs at covering.
 The quota control credits marked hits and delays ALP proposals until four
@@ -1780,11 +1781,20 @@ own errors. The archive prefix prevents resumption without the extra state.
 The 1,026 pilot runs used seeds from 42–51. Exploratory results on 901–904
 were known when the thresholds were set. The choices, executable digest and
 800 registered runs were fixed in `f3d51f3` before using seeds 100–129.
-All clocks refer to a fixed sample of 50,000 inputs. TK is the first point
+TK, T99 and W use a fixed sample of 50,000 inputs. TK is the first point
 with knowledge 1. T99 and W date the first of three consecutive points with
 greedy accuracy at least .99 and knowledge at least .01 respectively.
 Censoring ranks above events. Only flip supports conventional MPX comparisons.
 E is descriptive because the intervention itself changes address enrichment.
+
+The environment and agent use separate ChaCha8 objects initialized with
+the same seed on stream zero, including in plain arms and older programs.
+Their draws cannot be assumed independent. With ε=1 the first action
+equalled input bit 0 for all 100,000 seeds checked. In 37-bit flip choice
+on seeds 100–129 the agreement was 30/30 on trial 1, 1,493/2,970 on trials
+2–100 and 148,406/297,000 on trials 101–10,000. Bit 0 is observable. These
+counts do not establish leakage of the correct response or quantify an
+effect on the criteria. The streams were left unchanged.
 
 ### Registered results
 
@@ -1808,8 +1818,8 @@ the first of three refreshes with all address inputs ranked first.
 - C3. At 264 and u_max 12, choice reached T99 in all 30 seeds per encoding
   by 20 M. The medians were 2.10 M in flip and .95 M in outcome. TK occurred
   in 0/30 and 30/30 respectively. No plain control reached W within its
-  original observation window. Twelve ran
-  to 30 M and one continued from 103.37 M on its own 5,000-trial grid.
+  original observation window. Twelve ran to 30 M and one continued
+  from 103.37 M on its own 5,000-trial grid.
   Its allocation expired after the point at 293.505 M, with 144,069 rules.
   Peak sampled knowledge in this interval was .00011. Only this run lacks
   a final archive. At 264 the four quota runs had no W by 30 M. The four
@@ -1821,7 +1831,16 @@ the first of three refreshes with all address inputs ranked first.
   from 26.35 to 30 M, ending at .00064. E rose from 1.072 at 26 M to 1.218
   at 30 M. Of 11 reliable rules, five were incorrect on some compatible
   inputs. The W threshold therefore misses an early change in this run.
-- C4. At 135 the paired full pilot median T99 was .08 M in flip and .16 M
+  Extending four outcome controls gave three W events and one T99. This
+  refutes the claim that blind attribute choice prevents learning beyond
+  135 bits in outcome. Plain learning was much slower in these observations.
+  Weighting one repeatedly used draw was sufficient for T99 at 264 in both
+  encodings. C3 compares different thresholds, seeds and observation windows.
+  It does not identify a unique or primary obstacle. In the 135-bit flip
+  ablation at u=9, cut + mutation + covering reached median T99 in .10 M
+  without weighted choice, versus .53 M for choice alone. This ablation
+  used the full pilot's u, whereas registered choice at 135 used u=11.
+- C4. At 135 on seeds 42–51 the full pilot median T99 was .08 M in flip and .16 M
   in outcome. All ten shuffled runs per encoding were censored at 50 M,
   giving lower bounds of 625 and 312.5 on the median ratios.
 
@@ -1856,7 +1875,7 @@ unchanged. These observations leave the choices, registration and C1–C4
 unchanged. At 264 bits the four outcome runs resumed from their 30 M states
 with ε=.8. The next observation was at 30.05 M in each. Flip ran from zero
 with ε=1. Times below are cumulative millions of trials. A dash means the
-event was absent through the last observation. No run reached TK.
+event was absent through the last observation. None of these eight reached TK.
 
 | Encoding | u_max | Seed | W | T99 | Stop | Last observation | Knowledge | E |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -1875,7 +1894,10 @@ runs still gained knowledge and E in their final 10 M before the CPU cap.
 Knowledge rose from .42877 to .47056 and .64125 to .68903 respectively.
 At u=13 seed 42 gained slightly (.74085 to .74241) while E fluctuated near
 6. Seed 43 had zero knowledge throughout its last 10 M, with E near 1.08.
-In flip all four runs had zero knowledge over the final 10 M. E fluctuated
+In flip there were three isolated positive knowledge readings. At u=13
+seed 43 had .00004 at 74.75 M. At u=14 seed 42 had .00430 at 82.35 M
+and .00004 at 227.60 M. Each returned to zero at the next observation.
+All four runs had zero knowledge over the final 10 M. E fluctuated
 near 1, with no consistent rise across endpoints and 5 M window medians.
 
 For flip at smaller sizes, each comparison uses the same pilot seeds
@@ -1898,7 +1920,7 @@ suboptimal on these pilot seeds. Increasing β to .1 reduced median TK by
 9.59% and T99 by 8.16%. The alternative has no registered-seed comparison.
 
 The extension used 82.785556 CPU-hours across 23 completed tasks. All 28
-final populations were saved. Total experiment usage was 858,940 CPU-seconds
+final populations were saved. Experiment usage through this extension was 858,940 CPU-seconds
 (238.594444 hours).
 
 ## Goal port
