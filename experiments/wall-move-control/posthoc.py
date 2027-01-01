@@ -13,6 +13,7 @@ from walks import (
     SEEDS,
     VALUES,
     block,
+    choose,
     full_run,
     geometries,
     parent,
@@ -35,7 +36,7 @@ METRICS = (
     "at zero/false",
 )
 MODES = ("original", "rules_open")
-KERNELS = ("FC", "known", "FO open", "FO", "OG", "original", "rules_open")
+KERNELS = ("FC", "known", "FO both_open", "FO rules_open", "FO", "OG", "original", "rules_open")
 
 
 def by_move(scores, successors, current, mode):
@@ -63,11 +64,13 @@ def decision(rows, geo, i, j):
         x is not None and distance is not None and geo["distances"][k][j] == distance - 1
         for x, k in zip(fc, successors)
     )
+    fo, _, _ = choose(rows, successors, i, FO)
     policies = {
         "FC": probabilities(rows, successors, i, FC),
         "known": probabilities(rows, successors, i, FC, "known_moves"),
-        "FO open": probabilities(rows, successors, i, FO, "no_wall"),
-        "FO": probabilities(rows, successors, i, FO),
+        "FO both_open": fo["both_open"],
+        "FO rules_open": fo["rules_open"],
+        "FO": fo["original"],
         "OG": probabilities(rows, successors, i, OG),
     }
     for m in MODES:
@@ -123,8 +126,8 @@ def point(task, stream, step):
             METRICS,
             (
                 missing / rules if rules else None,
-                (hits["FO open"] - hits["known"]) / n,
-                (hits["rules_open"] - hits["FO open"]) / n,
+                (hits["FO both_open"] - hits["known"]) / n,
+                (hits["rules_open"] - hits["FO rules_open"]) / n,
                 (hits["original"] - hits["FO"]) / n,
                 zero / all_og,
                 positive / all_og,

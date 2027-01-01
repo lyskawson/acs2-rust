@@ -1,3 +1,5 @@
+import functools
+import operator
 import io
 import json
 import tempfile
@@ -7,8 +9,6 @@ from unittest.mock import Mock, patch
 
 import posthoc as ph
 import posthoc_jobs as jobs
-import functools
-import operator
 
 
 def row(fc=None, og=None, ties=1, fo=None):
@@ -76,6 +76,33 @@ class PostHoc(unittest.TestCase):
         self.assertEqual(x["at zero/false"], 0.6)
         self.assertEqual(x["original, OG ties by moves"], -0.5)
         self.assertEqual(x["rules_open, OG ties by moves"], 0)
+
+    def test_rules_open_keeps_fo_random_fallback(self):
+        cells = [[0], [1]]
+        geo = {
+            "walkable_cells": cells,
+            "successors": [[1] + [0] * 7, [0] + [1] * 7],
+            "distances": [[0, 1], [1, 0]],
+        }
+        raw = b"".join(
+            json.dumps(
+                dict(row(og=1 if a == 0 else None), step=1, start=cells[1 - j], goal=g, action=a)
+            ).encode()
+            + b"\n"
+            for j, g in enumerate(cells)
+            for a in range(8)
+        )
+        with (
+            patch.object(ph, "geometries", return_value={"t": geo}),
+            patch.object(ph, "CONFIG", {"t": {"cap": 1}}),
+            patch.object(ph, "universe", return_value={((0,), (1,))}),
+        ):
+            x = ph.point("t", io.BytesIO(raw), 1)
+        self.assertEqual(x["known"], 0)
+        self.assertEqual(x["rules_open, OG ties by moves"], 7 / 8)
+        self.assertEqual(x["original, OG ties by moves"], 7 / 8)
+        self.assertIsNone(x["no optimal/rules"])
+        self.assertIsNone(x["at zero/false"])
 
     def test_seed_intervals_and_empty_ratios(self):
         def fake(seed, task):
